@@ -1,0 +1,606 @@
+
+<!-- 10 stage 4 -->
+<section class="slide dark" data-part="4" aria-label="Stage 4: Preprocess">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="4">4</div><div class="of">Stage 4 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Preprocess</div><p class="q">Clean data is correct. Is it in a shape a model can read?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Four things most models expect</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">num</span><span><b>Numbers only</b>Text categories like <span class="mono">district</span> must be encoded.</span></li>
+        <li><span class="k">scale</span><span><b>Comparable scales</b>Area in hundreds and rooms in single digits confuse distance-based and gradient-based models.</span></li>
+        <li><span class="k">split</span><span><b>No peeking</b>Every transform learns from the training rows only.</span></li>
+        <li><span class="k">repeat</span><span><b>Repeatable steps</b>New listings next month must go through exactly the same transforms.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 4: المعالجة المسبقة</h4>
+    <p>التنظيف جعل البيانات <b>صحيحة</b>. المعالجة المسبقة تجعلها <b>مناسبة للنموذج</b>.</p>
+    <ul>
+      <li>النموذج يفهم <b>أرقاماً فقط</b>، فنحول النصوص (مثل اسم المنطقة) إلى أرقام.</li>
+      <li>نجعل الأعمدة <b>بمقاييس متقاربة</b>، لأن المساحة (مئات) أكبر بكثير من عدد الغرف (آحاد).</li>
+      <li>نتعلم التحويلات من بيانات <b>التدريب فقط</b>.</li>
+      <li>نحفظ الخطوات لنطبقها بنفس الطريقة على أي بيانات جديدة.</li>
+    </ul>
+    <div class="eg"><strong>تشبيه</strong>التنظيف = غسل الخضار. المعالجة المسبقة = تقطيعها بالحجم المناسب للطبخة.</div>
+  </aside>
+</section>
+
+<!-- 11 encoding -->
+<section class="slide" data-part="4" aria-label="Encoding categories">
+  <div class="head" style="margin-bottom:32px">
+    <h2>Encoding: turn categories into numbers</h2>
+  </div>
+  <div class="enc">
+    <table class="tbl" data-a="fade">
+      <thead><tr><th>district</th></tr></thead>
+      <tbody><tr><td><span>Karrada</span></td></tr><tr><td><span>Mansour</span></td></tr><tr><td><span>Zayouna</span></td></tr><tr><td><span>Jadriya</span></td></tr><tr><td><span>Mansour</span></td></tr></tbody>
+    </table>
+    <div class="arrow" data-a="wipe" data-delay="250"></div>
+    <table class="tbl" data-a="wipe" data-delay="450">
+      <thead><tr><th class="n">Karrada</th><th class="n">Mansour</th><th class="n">Zayouna</th><th class="n">Jadriya</th><th class="n">Adhamiya</th></tr></thead>
+      <tbody>
+        <tr><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="kinds" data-build="up">
+    <div><b>One-hot</b><p>One 0/1 column per category. No fake order between districts.</p><p class="use">For unordered categories with few values. <span class="mono">OneHotEncoder</span></p></div>
+    <div><b>Ordinal</b><p>Map ordered levels to 0, 1, 2: finish quality basic, good, luxury.</p><p class="use">Only when the order is real. <span class="mono">OrdinalEncoder</span></p></div>
+    <div><b>Target or frequency</b><p>Replace each district with its mean price or its count.</p><p class="use">For hundreds of categories. Learn it on training rows only. <span class="mono">TargetEncoder</span></p></div>
+  </div>
+  <aside class="ex">
+    <h4>الترميز (Encoding)</h4>
+    <p>النموذج لا يفهم كلمة "Mansour"، لذلك نحولها إلى أرقام. أشهر 3 طرق:</p>
+    <ul>
+      <li><b>One-hot:</b> نصنع عموداً لكل منطقة، فيه 1 إذا كانت الشقة في هذه المنطقة و 0 إذا لا (انظر الجدول).</li>
+      <li><b>Ordinal:</b> نعطي أرقاماً مرتبة (0، 1، 2) فقط عندما يكون هناك ترتيب حقيقي، مثل: عادي، جيد، فاخر.</li>
+      <li><b>Target encoding:</b> نضع بدل اسم المنطقة معدل السعر فيها. مفيد عندما يكون عدد الفئات كبيراً جداً.</li>
+    </ul>
+    <div class="eg"><strong>خطأ شائع</strong>لو أعطينا الكرادة = 1، المنصور = 2، زيونة = 3، سيظن النموذج أن زيونة "أكبر" من الكرادة! لذلك نستخدم One-hot للفئات غير المرتبة.</div>
+  </aside>
+</section>
+
+<!-- 12 scaling -->
+<section class="slide" data-part="4" data-hook="scale" aria-label="Scaling numbers">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Scaling changes the units, not the shape</h2>
+  </div>
+  <div class="scaler fill">
+    <div class="plot" data-a="fade">
+      <svg class="chart" id="scaleSvg" viewBox="0 0 900 380" role="img" aria-label="Apartment areas plotted on a number line under the selected scaling"></svg>
+      <p class="caption">Nine cleaned listings, two columns on one shared axis. The yellow dot is listing 105 (210 m², 5 rooms). The largest flat is 330 m².</p>
+    </div>
+    <div data-a="up" data-delay="150">
+      <div class="seg" role="group" aria-label="Scaling method" id="scaleSeg">
+        <button aria-pressed="true" data-m="raw">Raw</button>
+        <button aria-pressed="false" data-m="minmax">Min-max</button>
+        <button aria-pressed="false" data-m="z">Standard</button>
+        <button aria-pressed="false" data-m="robust">Robust</button>
+      </div>
+      <div class="formula" id="scaleF">x</div>
+      <p class="sm">Listing 105 becomes area <b id="scaleV" class="mono">210</b>, rooms <b id="scaleR" class="mono">5</b></p>
+      <div class="when" id="scaleWhen" style="margin-top:16px"></div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>توحيد المقاييس (Scaling)</h4>
+    <p>اضغط على الأزرار وراقب النقاط: <b>الترتيب والمسافات النسبية لا تتغير</b>، فقط الأرقام على المحور تتغير.</p>
+    <ul>
+      <li><b>Min-max:</b> يضع كل القيم بين 0 و 1.</li>
+      <li><b>Standard (z-score):</b> يجعل المعدل = 0 والانحراف المعياري = 1.</li>
+      <li><b>Robust:</b> يستخدم الوسيط و IQR، فلا يتأثر كثيراً بالقيم الشاذة.</li>
+    </ul>
+    <div class="eg"><strong>متى نحتاجه؟</strong>نماذج مثل KNN و SVM والانحدار الخطي مع regularization والشبكات العصبية تحتاجه. أما نماذج الأشجار (Decision Tree, Random Forest) فلا تحتاجه.</div>
+  </aside>
+</section>
+
+<!-- 13 leakage -->
+<section class="slide" data-part="4" aria-label="Split first, then fit">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Split first, then fit every transform on the training rows</h2>
+  </div>
+  <div class="flow fill">
+    <div>
+      <div class="split-bar" data-a="wipe"><div class="tr">Train 80%: the model learns here</div><div class="te">Test 20%</div></div>
+      <p class="xs muted" data-a="fade" data-delay="300" style="margin-bottom:22px">The test rows play the role of next month's listings. Nothing may be learned from them.</p>
+      <div class="verdict no" data-a="up" data-delay="400"><i>✕</i><span><b>Scale the whole table, then split</b>The scaler's mean already includes the test rows. Test scores come out too good.</span></div>
+      <div class="verdict no" data-a="up" data-delay="480"><i>✕</i><span><b>Fill missing values with the overall median</b>Same leak, quieter.</span></div>
+      <div class="verdict yes" data-a="up" data-delay="560"><i>✓</i><span><b>Put every step in a Pipeline</b>fit() learns from training rows. predict() reuses what it learned.</span></div>
+    </div>
+    <pre class="code tight" data-a="up" data-delay="200"><span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.compose <span class="k">import</span> ColumnTransformer
+<span class="k">from</span> sklearn.pipeline <span class="k">import</span> Pipeline
+
+X_tr, X_te, y_tr, y_te = <span class="f">train_test_split</span>(
+    X, y, test_size=<span class="s">0.2</span>, random_state=<span class="s">42</span>)
+
+prep = <span class="f">ColumnTransformer</span>([
+  (<span class="s">"num"</span>, <span class="f">Pipeline</span>([
+      (<span class="s">"fill"</span>, <span class="f">SimpleImputer</span>(strategy=<span class="s">"median"</span>)),
+      (<span class="s">"scale"</span>, <span class="f">StandardScaler</span>())]),
+   [<span class="s">"area_m2"</span>, <span class="s">"rooms"</span>, <span class="s">"age"</span>]),
+  (<span class="s">"cat"</span>, <span class="f">OneHotEncoder</span>(handle_unknown=<span class="s">"ignore"</span>),
+   [<span class="s">"district"</span>]),
+])
+model = <span class="f">Pipeline</span>([(<span class="s">"prep"</span>, prep),
+                  (<span class="s">"reg"</span>, <span class="f">LinearRegression</span>())])
+model.<span class="f">fit</span>(X_tr, y_tr)      <span class="c"># learns from train only</span>
+model.<span class="f">score</span>(X_te, y_te)    <span class="c"># honest test score</span></pre>
+  </div>
+  <aside class="ex">
+    <h4>تسرب البيانات (Data Leakage)</h4>
+    <p>نقسم البيانات إلى <b>تدريب 80%</b> و <b>اختبار 20%</b>. بيانات الاختبار تمثل "المستقبل"، يعني شققاً لم يرها النموذج.</p>
+    <p><b>التسرب</b> يحدث عندما تصل معلومة من بيانات الاختبار إلى النموذج أثناء التدريب. النتيجة: درجة عالية في الاختبار، وفشل في الواقع.</p>
+    <ul>
+      <li>خطأ: نحسب المعدل للـ scaling من <b>كل</b> البيانات ثم نقسم.</li>
+      <li>صحيح: نقسم أولاً، ثم نحسب كل شيء من بيانات التدريب فقط.</li>
+    </ul>
+    <div class="eg"><strong>تشبيه</strong>مثل طالب رأى أسئلة الامتحان قبل الامتحان: درجته عالية، لكن هذا لا يعني أنه فهم المادة.</div>
+  </aside>
+</section>
+
+<!-- 14 stage 5 -->
+<section class="slide dark" data-part="5" aria-label="Stage 5: Explore">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="5">5</div><div class="of">Stage 5 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Explore (EDA)</div><p class="q">What does the data actually look like, and what surprised you?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Exploratory data analysis asks four kinds of question</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">1 col</span><span><b>One column at a time</b>Shape, centre, spread, skew. Histograms and box plots.</span></li>
+        <li><span class="k">2 cols</span><span><b>Two columns together</b>Does price rise with area? Scatter plots and correlation.</span></li>
+        <li><span class="k">groups</span><span><b>Across groups</b>Is Mansour more expensive than Zayouna? Grouped box plots.</span></li>
+        <li><span class="k">time</span><span><b>Over time</b>Did prices jump after a certain year? Line charts.</span></li>
+      </ul>
+      <p class="xs muted" data-a="fade" data-delay="700" style="margin-top:22px">EDA often sends you back to stage 3: a strange spike in a histogram is usually a cleaning problem.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 5: التحليل الاستكشافي EDA</h4>
+    <p>هنا <b>نرسم</b> البيانات لنفهمها قبل بناء أي نموذج. نسأل 4 أنواع من الأسئلة:</p>
+    <ul>
+      <li><b>عمود واحد:</b> كيف تتوزع الأسعار؟ (Histogram)</li>
+      <li><b>عمودان:</b> هل السعر يزيد مع المساحة؟ (Scatter)</li>
+      <li><b>مجموعات:</b> هل المنصور أغلى من زيونة؟ (Box plot)</li>
+      <li><b>الزمن:</b> هل تغيرت الأسعار مع السنين؟ (Line chart)</li>
+    </ul>
+    <div class="eg"><strong>ملاحظة</strong>كثيراً ما يكشف الـ EDA مشكلة لم نلاحظها، فنرجع للتنظيف. هذا طبيعي جداً.</div>
+  </aside>
+</section>
+
+<!-- 15 histogram -->
+<section class="slide" data-part="5" data-hook="hist" aria-label="Distribution of prices">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Prices are skewed, so the mean misleads</h2>
+  </div>
+  <div class="grid hist-wrap fill">
+    <div data-a="fade">
+      <svg class="chart" id="histSvg" viewBox="0 0 900 420" role="img" aria-label="Histogram of 400 apartment prices"></svg>
+      <div class="key"><span><i></i>Mean</span><span><i class="md"></i>Median</span></div>
+    </div>
+    <div data-a="up" data-delay="150">
+      <div class="seg" role="group" aria-label="Price scale" id="histSeg">
+        <button aria-pressed="true" data-m="raw">Price</button>
+        <button aria-pressed="false" data-m="log">log(1 + price)</button>
+      </div>
+      <div class="stat-row">
+        <div><b id="hMean">0</b><span>Mean</span></div>
+        <div><b id="hMed">0</b><span>Median</span></div>
+        <div><b id="hSkew">0</b><span>Skewness</span></div>
+      </div>
+      <p class="sm" id="histNote"></p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>التوزيع والالتواء (Skewness)</h4>
+    <p>الرسم يوضح أسعار 400 شقة. أغلب الشقق رخيصة نسبياً، وقليل منها غالٍ جداً، فيصبح للرسم "ذيل" طويل على اليمين. هذا اسمه <b>التواء موجب</b>.</p>
+    <ul>
+      <li>الذيل يسحب <b>المعدل</b> (الخط الأحمر) إلى اليمين بعيداً عن أغلب الشقق.</li>
+      <li><b>الوسيط</b> (الخط الأخضر) يبقى في المنتصف الحقيقي.</li>
+      <li>اضغط <b>log</b>: يصبح الشكل أقرب للتماثل، والمعدل والوسيط يقتربان.</li>
+    </ul>
+    <div class="eg"><strong>الفائدة</strong>تحويل log يساعد النماذج الخطية كثيراً عندما يكون الهدف ملتوياً، مثل الأسعار والرواتب.</div>
+  </aside>
+</section>
+
+<!-- 16 relationships -->
+<section class="slide" data-part="5" data-hook="rel" aria-label="Relationships between columns">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Area explains price better than any other column</h2>
+  </div>
+  <div class="grid rel fill">
+    <div data-a="fade">
+      <svg class="chart" id="relSvg" viewBox="0 0 900 430" role="img" aria-label="Scatter plot of area against price for 200 apartments"></svg>
+    </div>
+    <div data-a="up" data-delay="150">
+      <h3 class="sm" style="margin-bottom:12px">Pearson correlation, same 200 listings</h3>
+      <div class="heat" id="heat"></div>
+      <p class="xs muted" style="margin-top:20px">Correlation measures straight-line relationships only, and it says nothing about cause. Older flats are cheaper here, but age alone does not make a flat cheap.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>العلاقة بين الأعمدة</h4>
+    <p>رسم <b>Scatter</b>: كل نقطة = شقة. المحور الأفقي المساحة، والعمودي السعر. النقاط تصعد معاً، إذن العلاقة <b>موجبة</b>.</p>
+    <p><b>معامل الارتباط r</b> رقم بين −1 و +1:</p>
+    <ul>
+      <li>قريب من <b>+1</b>: علاقة طردية قوية (المساحة والسعر).</li>
+      <li>قريب من <b>−1</b>: علاقة عكسية (العمر والسعر).</li>
+      <li>قريب من <b>0</b>: لا توجد علاقة خطية.</li>
+    </ul>
+    <div class="eg"><strong>تحذير</strong>الارتباط لا يعني السببية. مبيعات المثلجات وحوادث الغرق ترتفعان معاً في الصيف، لكن المثلجات لا تسبب الغرق.</div>
+  </aside>
+</section>
+
+<!-- 17 anscombe -->
+<section class="slide" data-part="5" data-hook="ans" aria-label="Anscombe's quartet">
+  <div class="head" style="margin-bottom:28px">
+    <h2>Same statistics, four different stories</h2>
+    <p class="lede">Anscombe's quartet (1973): four datasets whose summary numbers match almost exactly. Only a plot shows the difference.</p>
+  </div>
+  <div class="ans" id="ans" data-build="up"></div>
+  <div class="same" id="ansSame" data-a="fade" data-delay="700"></div>
+  <aside class="ex">
+    <h4>رباعية أنسكومب</h4>
+    <p>هذه 4 مجموعات بيانات حقيقية مشهورة. لها <b>نفس</b> المعدل، ونفس التباين، ونفس معامل الارتباط، ونفس خط الانحدار تقريباً.</p>
+    <ul>
+      <li><b>I:</b> علاقة خطية عادية.</li>
+      <li><b>II:</b> علاقة منحنية، الخط المستقيم خطأ هنا.</li>
+      <li><b>III:</b> علاقة خطية تامة، لكن نقطة شاذة واحدة غيّرت الخط.</li>
+      <li><b>IV:</b> لا توجد علاقة أصلاً، نقطة واحدة صنعت كل الارتباط.</li>
+    </ul>
+    <div class="eg"><strong>الدرس</strong>لا تكتفِ بالأرقام. <b>ارسم بياناتك دائماً.</b></div>
+  </aside>
+</section>
+
+<!-- 18 stage 6 -->
+<section class="slide dark" data-part="6" aria-label="Stage 6: Engineer features">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="6">6</div><div class="of">Stage 6 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Engineer features</div><p class="q">What do you know about apartments that the raw columns do not say directly?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Five ways to make a better input</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">extract</span><span><b>Extract</b>From <span class="mono">built</span> get <span class="mono">age</span>. From a listing date get month and weekday.</span></li>
+        <li><span class="k">combine</span><span><b>Combine</b>Ratios and products: <span class="mono">area_m2 / rooms</span> says how spacious each room is.</span></li>
+        <li><span class="k">transform</span><span><b>Transform</b>log, square root or powers to straighten a curved relationship.</span></li>
+        <li><span class="k">bin</span><span><b>Bin</b>Turn age into bands: new, 5–20 years, older. Fewer, sturdier groups.</span></li>
+        <li><span class="k">aggregate</span><span><b>Aggregate</b>Median price in the same district, computed on training rows.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 6: هندسة الميزات</h4>
+    <p>هندسة الميزات = <b>صنع أعمدة جديدة</b> من الأعمدة الموجودة، باستخدام معرفتنا بالموضوع.</p>
+    <ul>
+      <li><b>استخراج:</b> من سنة البناء نحسب عمر البناية.</li>
+      <li><b>دمج:</b> المساحة ÷ عدد الغرف = حجم الغرفة.</li>
+      <li><b>تحويل:</b> مثل log.</li>
+      <li><b>تقسيم لفئات:</b> جديد، متوسط، قديم.</li>
+      <li><b>تجميع:</b> متوسط السعر في نفس المنطقة.</li>
+    </ul>
+    <div class="eg"><strong>لماذا هذا مهم؟</strong>غالباً ميزة واحدة ذكية تحسّن النموذج أكثر من تغيير النموذج نفسه.</div>
+  </aside>
+</section>
+
+<!-- 19 FE in practice -->
+<section class="slide fe" data-part="6" aria-label="New features on the cleaned table">
+  <div class="head" style="margin-bottom:28px">
+    <h2>Three new columns from the cleaned table</h2>
+  </div>
+  <div data-a="fade">
+    <table class="tbl">
+      <thead><tr><th>id</th><th>district</th><th class="n">area_m2</th><th class="n">rooms</th><th class="n">built</th><th class="n">price</th><th class="n new">age</th><th class="n new">area_per_room</th><th class="n new">is_new</th></tr></thead>
+      <tbody>
+        <tr><td><span>101</span></td><td><span>Karrada</span></td><td class="n"><span>120</span></td><td class="n"><span>3</span></td><td class="n"><span>2015</span></td><td class="n"><span>210</span></td><td class="n new"><span>11</span></td><td class="n new"><span>40.0</span></td><td class="n new"><span>0</span></td></tr>
+        <tr><td><span>102</span></td><td><span>Mansour</span></td><td class="n"><span>145</span></td><td class="n"><span>4</span></td><td class="n"><span>2009</span></td><td class="n"><span>340</span></td><td class="n new"><span>17</span></td><td class="n new"><span>36.3</span></td><td class="n new"><span>0</span></td></tr>
+        <tr><td><span>105</span></td><td><span>Jadriya</span></td><td class="n"><span>210</span></td><td class="n"><span>5</span></td><td class="n"><span>2019</span></td><td class="n"><span>620</span></td><td class="n new"><span>7</span></td><td class="n new"><span>42.0</span></td><td class="n new"><span>1</span></td></tr>
+        <tr><td><span>106</span></td><td><span>Adhamiya</span></td><td class="n"><span>85</span></td><td class="n"><span>3</span></td><td class="n"><span>1998</span></td><td class="n"><span>95</span></td><td class="n new"><span>28</span></td><td class="n new"><span>28.3</span></td><td class="n new"><span>0</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid fe-grid">
+    <pre class="code" data-a="up" data-delay="250">df[<span class="s">"age"</span>]           = <span class="s">2026</span> - df[<span class="s">"built"</span>]
+df[<span class="s">"area_per_room"</span>] = df[<span class="s">"area_m2"</span>] / df[<span class="s">"rooms"</span>]
+df[<span class="s">"is_new"</span>]        = (df[<span class="s">"built"</span>] >= <span class="s">2018</span>).<span class="f">astype</span>(int)</pre>
+    <div class="trap" data-a="up" data-delay="400">
+      <b>A tempting feature that leaks</b>
+      <p><code>price / area_m2</code> predicts price almost perfectly, because it is made from the price. For a new listing you do not have the price yet. Ask of every feature: would I know this at prediction time?</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>أمثلة عملية</h4>
+    <ul>
+      <li><b>age</b> = 2026 − سنة البناء. الشقة 106 عمرها 28 سنة.</li>
+      <li><b>area_per_room</b> = المساحة ÷ الغرف. الشقة 105 غرفها واسعة (42 م² لكل غرفة).</li>
+      <li><b>is_new</b> = 1 إذا بُنيت في 2018 أو بعدها.</li>
+    </ul>
+    <div class="eg"><strong>فخ مشهور</strong>ميزة "السعر لكل متر" تبدو ممتازة، لكنها محسوبة من السعر نفسه! عندما يأتي إعلان جديد لا نعرف سعره، فلا يمكننا حساب هذه الميزة. هذا تسرب بيانات. اسأل دائماً: هل سأعرف هذه القيمة وقت التوقع؟</div>
+  </aside>
+</section>
+
+<!-- 20 stage 7 -->
+<section class="slide dark" data-part="7" aria-label="Stage 7: Select features">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="7">7</div><div class="of">Stage 7 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Select features</div><p class="q">Which inputs earn their place?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Fewer features train faster, explain more easily and overfit less</h3>
+      <div class="sel" data-build="up">
+        <div><b>Filter</b><p><strong>Score each feature alone</strong>, before any model. Drop near-constant columns and one of each highly correlated pair.</p><code>VarianceThreshold<br>mutual_info_regression</code></div>
+        <div><b>Wrapper</b><p><strong>Try subsets with a real model</strong> and keep the best. Accurate but slow on many features.</p><code>RFE<br>SequentialFeatureSelector</code></div>
+        <div><b>Embedded</b><p><strong>Let the model choose while it trains.</strong> Lasso pushes weak weights to zero, trees rank splits.</p><code>Lasso<br>feature_importances_</code></div>
+      </div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 7: اختيار الميزات</h4>
+    <p>ليس كل عمود مفيداً. الأعمدة الزائدة تبطئ النموذج وتجعله يحفظ الضوضاء. 3 عائلات من الطرق:</p>
+    <ul>
+      <li><b>Filter (التصفية):</b> نقيّم كل عمود وحده، مثل الارتباط مع الهدف. سريعة وبسيطة.</li>
+      <li><b>Wrapper (التغليف):</b> نجرب مجموعات من الأعمدة مع نموذج حقيقي ونختار الأفضل. دقيقة لكن بطيئة.</li>
+      <li><b>Embedded (المدمجة):</b> النموذج نفسه يختار أثناء التدريب، مثل Lasso أو أهمية الميزات في الأشجار.</li>
+    </ul>
+    <div class="eg"><strong>مثال</strong>إذا كان عمودا "المساحة بالمتر" و "المساحة بالقدم" موجودين، فهما نفس المعلومة. نحذف واحداً منهما.</div>
+  </aside>
+</section>
+
+<!-- 21 stage 8 -->
+<section class="slide dark" data-part="8" aria-label="Stage 8: Model and evaluate">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="8">8</div><div class="of">Stage 8 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Model and evaluate</div><p class="q">Does it beat a naive guess on data it has never seen?</p></div>
+    </div>
+    <div class="body">
+      <div class="ladder" data-build="up">
+        <div><b>Baseline</b><p>Predict the median training price for every flat. Every model must beat this.</p></div>
+        <div><b>Simple model</b><p>Linear regression. Fast, and its weights can be read and explained.</p></div>
+        <div><b>Stronger model</b><p>Random forest or gradient boosting, for curves and interactions.</p></div>
+      </div>
+      <div class="metrics" data-a="up" data-delay="500">
+        <div>
+          <h3>Predicting a number</h3>
+          <dl><dt>MAE</dt><dd>Average size of the error, in M IQD</dd><dt>RMSE</dt><dd>Like MAE, punishes big misses more</dd><dt>R²</dt><dd>Share of the variation the model explains</dd></dl>
+        </div>
+        <div>
+          <h3>Predicting a class</h3>
+          <dl><dt>Precision</dt><dd>Of the flats flagged overpriced, how many were</dd><dt>Recall</dt><dd>Of the overpriced flats, how many we caught</dd><dt>F1</dt><dd>One number balancing both</dd></dl>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 8: بناء النموذج وتقييمه</h4>
+    <p>نبدأ دائماً بـ <b>خط الأساس (Baseline)</b>: تخمين غبي، مثل "كل شقة سعرها = الوسيط". إذا لم يتفوق نموذجنا على هذا التخمين، فهو بلا فائدة.</p>
+    <p>ثم نجرب نموذجاً بسيطاً، ثم نموذجاً أقوى.</p>
+    <ul>
+      <li><b>MAE:</b> متوسط الخطأ. إذا MAE = 20، يعني نخطئ بـ 20 مليون في المعدل.</li>
+      <li><b>RMSE:</b> مثل MAE لكنه يعاقب الأخطاء الكبيرة أكثر.</li>
+      <li><b>R²:</b> نسبة ما يفسره النموذج (1 = ممتاز، 0 = مثل التخمين بالمعدل).</li>
+      <li>للتصنيف: <b>Precision</b> و <b>Recall</b> و <b>F1</b>.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 22 CV -->
+<section class="slide" data-part="8" data-stagger="45" data-hook="cv" aria-label="Cross-validation">
+  <div class="head">
+    <h2>Cross-validation: every row gets a turn as test data</h2>
+  </div>
+  <div class="grid cv-wrap fill">
+    <div>
+      <div class="folds" data-build="up">
+        <div class="fold"><span class="lb">Round 1</span><span class="b v"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="sc">MAE <i>21.4</i></span></div>
+        <div class="fold"><span class="lb">Round 2</span><span class="b"></span><span class="b v"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="sc">MAE <i>18.9</i></span></div>
+        <div class="fold"><span class="lb">Round 3</span><span class="b"></span><span class="b"></span><span class="b v"></span><span class="b"></span><span class="b"></span><span class="sc">MAE <i>23.7</i></span></div>
+        <div class="fold"><span class="lb">Round 4</span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b v"></span><span class="b"></span><span class="sc">MAE <i>20.2</i></span></div>
+        <div class="fold"><span class="lb">Round 5</span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b v"></span><span class="sc">MAE <i>19.8</i></span></div>
+        <div class="fold tot"><span class="lb"><b>Report</b></span><span style="grid-column:span 5" class="xs muted">mean ± standard deviation of the five rounds</span><span class="sc"><i>20.8</i> ± 1.7</span></div>
+      </div>
+      <div class="cv-key" data-a="fade" data-delay="700"><span><i></i>Train on these</span><span><i class="v"></i>Score on this</span></div>
+    </div>
+    <div>
+      <pre class="code tight" data-a="up" data-delay="200"><span class="k">from</span> sklearn.model_selection <span class="k">import</span> (
+    cross_val_score)
+
+scores = -<span class="f">cross_val_score</span>(
+    model, X_tr, y_tr, cv=<span class="s">5</span>,
+    scoring=<span class="s">"neg_mean_absolute_error"</span>)
+
+scores.<span class="f">mean</span>(), scores.<span class="f">std</span>()</pre>
+      <p class="sm" data-a="fade" data-delay="400" style="margin-top:24px">One split can be lucky. Five rounds show how much the score moves. Use cross-validation to compare models and tune settings, and touch the test set once, at the very end.</p>
+      <p class="xs muted" data-a="fade" data-delay="500" style="margin-top:14px">Scores shown are an example.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>التحقق المتقاطع (Cross-validation)</h4>
+    <p>بدل أن نقسم البيانات مرة واحدة فقط، نقسم بيانات التدريب إلى <b>5 أجزاء</b>:</p>
+    <ul>
+      <li>في كل جولة: نتدرب على 4 أجزاء، ونختبر على الجزء الخامس (الأصفر).</li>
+      <li>نكرر 5 مرات، كل مرة جزء مختلف.</li>
+      <li>نأخذ <b>المعدل</b> و <b>الانحراف المعياري</b> للنتائج.</li>
+    </ul>
+    <div class="eg"><strong>لماذا؟</strong>لأن تقسيمة واحدة قد تكون "محظوظة". مثل أن تحكم على طالب من امتحان واحد فقط. 5 امتحانات تعطي صورة أدق.</div>
+  </aside>
+</section>
+
+<!-- 23 overfit -->
+<section class="slide" data-part="8" data-hook="overfit" aria-label="Underfitting and overfitting">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Too simple misses the pattern, too complex memorises the noise</h2>
+  </div>
+  <div class="grid of-wrap fill">
+    <div data-a="fade">
+      <svg class="chart" id="ofSvg" viewBox="0 0 900 420" role="img" aria-label="Training and validation error as model complexity increases"></svg>
+      <div class="key"><span><i style="background:var(--fg)"></i>Training error</span><span><i></i>Validation error</span></div>
+    </div>
+    <div data-a="up" data-delay="150">
+      <label class="sm" for="ofRange"><b>Model complexity</b></label>
+      <input class="range" type="range" id="ofRange" min="1" max="12" step="1" value="2">
+      <div class="range-l"><span>Straight line</span><span>Very deep tree</span></div>
+      <p class="verdict-big" id="ofVerdict">Underfitting</p>
+      <p class="why" id="ofWhy"></p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>Underfitting و Overfitting</h4>
+    <p>حرّك المؤشر وراقب الخطين:</p>
+    <ul>
+      <li><b>الخط الأسود:</b> الخطأ على بيانات التدريب، ينزل دائماً كلما زاد تعقيد النموذج.</li>
+      <li><b>الخط الأحمر:</b> الخطأ على بيانات جديدة، ينزل ثم يصعد.</li>
+    </ul>
+    <ul>
+      <li><b>Underfitting:</b> النموذج بسيط جداً، لم يتعلم حتى الأساسيات. كطالب لم يدرس.</li>
+      <li><b>Overfitting:</b> النموذج حفظ البيانات حفظاً بدل أن يفهمها. كطالب حفظ أجوبة امتحان السنة الماضية، ففشل عندما تغيرت الأسئلة.</li>
+      <li><b>الأفضل:</b> المنطقة الصفراء، حيث خطأ البيانات الجديدة في أقل قيمة.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 24 stage 9 -->
+<section class="slide dark" data-part="9" aria-label="Stage 9: Communicate and deploy">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="9">9</div><div class="of">Stage 9 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Communicate and deploy</div><p class="q">Can someone act on this without reading your notebook?</p></div>
+    </div>
+    <div class="body">
+      <ul class="ticks" data-build="up">
+        <li><span class="k">say</span><span><b>Lead with the answer</b>"A 120 m² flat in Karrada should list near 215 M IQD, give or take 21."</span></li>
+        <li><span class="k">show</span><span><b>One chart, one message</b>Title each chart with its conclusion, not with its axes.</span></li>
+        <li><span class="k">limits</span><span><b>State the limits</b>Which districts and years the data covers, and what was removed while cleaning.</span></li>
+        <li><span class="k">ship</span><span><b>Deploy the whole pipeline</b>Save cleaning, encoding and model together with <span class="mono">joblib</span>, serve them behind an API.</span></li>
+        <li><span class="k">watch</span><span><b>Monitor for drift</b>Prices and districts change. Track live error and retrain when it climbs.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 9: عرض النتائج والنشر</h4>
+    <p>النموذج الممتاز بلا فائدة إذا لم يفهمه أحد. لذلك:</p>
+    <ul>
+      <li><b>ابدأ بالجواب:</b> جملة واضحة، مع هامش الخطأ.</li>
+      <li><b>رسم واحد = رسالة واحدة.</b> عنوان الرسم يقول النتيجة.</li>
+      <li><b>اذكر الحدود:</b> البيانات تغطي أي مناطق وأي سنوات؟</li>
+      <li><b>النشر:</b> نحفظ كل الخطوات (التنظيف والترميز والنموذج) معاً ونشغلها كخدمة.</li>
+      <li><b>المراقبة:</b> الأسعار تتغير مع الزمن (Drift)، فنراقب الخطأ ونعيد التدريب.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 25 loop -->
+<section class="slide" data-part="0" data-hook="loop" aria-label="It is a loop">
+  <div class="head" style="margin-bottom:20px">
+    <h2>In practice the stages form a loop</h2>
+  </div>
+  <div class="grid loop-wrap fill">
+    <div data-a="fade">
+      <svg id="loopSvg" viewBox="-40 0 680 600" role="img" aria-label="The CRISP-DM cycle: business understanding, data understanding, data preparation, modeling, evaluation, deployment"></svg>
+    </div>
+    <div>
+      <p class="sm muted" data-a="fade" data-delay="200" style="margin-bottom:18px">The industry name for this cycle is CRISP-DM. Expect to go round more than once.</p>
+      <ul class="backs" data-build="up">
+        <li><b>EDA to cleaning</b><span>A spike at exactly 100 m² turns out to be a form default.</span></li>
+        <li><b>Modeling to features</b><span>The model keeps missing new buildings, so you add <span class="mono">is_new</span>.</span></li>
+        <li><b>Evaluation to question</b><span>Error is fine on average but huge for villas. Maybe villas need their own model.</span></li>
+        <li><b>Monitoring to collection</b><span>A new district appears in listings, so you gather more data.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>العملية دائرية وليست خطاً مستقيماً</h4>
+    <p>في الواقع لا نمشي من الخطوة 1 إلى 9 مرة واحدة فقط. كثيراً ما <b>نرجع للوراء</b>.</p>
+    <p>الإطار المشهور في الصناعة اسمه <b>CRISP-DM</b>، وله 6 مراحل: فهم المشكلة، فهم البيانات، تجهيز البيانات، النمذجة، التقييم، النشر.</p>
+    <div class="eg"><strong>مثال</strong>أثناء الـ EDA لاحظنا أن كثيراً من الشقق مساحتها 100 بالضبط. السبب: الموقع يضع 100 تلقائياً إذا لم يكتب البائع شيئاً. إذن نرجع للتنظيف ونعتبرها مفقودة.</div>
+  </aside>
+</section>
+
+<!-- 26 cheat sheet -->
+<section class="slide" data-part="0" data-stagger="50" aria-label="Cheat sheet">
+  <div class="head" style="margin-bottom:24px">
+    <h2>The whole pipeline on one page</h2>
+  </div>
+  <table class="cheat">
+    <thead><tr><th></th><th>Stage</th><th>The question</th><th>Go-to tools</th></tr></thead>
+    <tbody data-build="up">
+      <tr><td>1</td><td>Define</td><td>What decision, what target, what counts as success?</td><td>a written one-line goal</td></tr>
+      <tr><td>2</td><td>Collect and profile</td><td>What do we have, and what does it mean?</td><td>read_csv, info, describe, isna</td></tr>
+      <tr><td>3</td><td>Clean</td><td>What is wrong in the rows?</td><td>drop_duplicates, astype, str.strip, fillna</td></tr>
+      <tr><td>4</td><td>Preprocess</td><td>Can a model read it without leaks?</td><td>train_test_split, OneHotEncoder, StandardScaler</td></tr>
+      <tr><td>5</td><td>Explore</td><td>What does it look like, what surprised us?</td><td>hist, scatter, corr, groupby</td></tr>
+      <tr><td>6</td><td>Engineer</td><td>What do we know that the columns do not say?</td><td>ratios, dates, log1p, cut</td></tr>
+      <tr><td>7</td><td>Select</td><td>Which inputs earn their place?</td><td>mutual_info, RFE, Lasso</td></tr>
+      <tr><td>8</td><td>Model and evaluate</td><td>Does it beat the baseline on unseen data?</td><td>Pipeline, cross_val_score, MAE</td></tr>
+      <tr><td>9</td><td>Communicate</td><td>Can someone act on it?</td><td>one clear chart, joblib, monitoring</td></tr>
+    </tbody>
+  </table>
+  <aside class="ex">
+    <h4>ملخص في صفحة واحدة</h4>
+    <p>هذا الجدول يلخص كل شيء: لكل خطوة <b>سؤال</b> تجيب عليه، و<b>أدوات</b> تستخدمها في Python.</p>
+    <div class="eg"><strong>نصيحة للامتحان والمشاريع</strong>احفظ "سؤال" كل خطوة. إذا عرفت السؤال، ستعرف ماذا تفعل حتى لو نسيت اسم الدالة.</div>
+  </aside>
+</section>
+
+<!-- 27 close -->
+<section class="slide dark" data-part="0" aria-label="Closing">
+  <div class="close">
+    <div>
+      <p class="display" data-a="up">Questions?</p>
+      <p class="lede" data-a="fade" data-delay="300">Try the nine stages on any public dataset. Kaggle's house price data is a good first run.</p>
+    </div>
+    <div>
+      <h3 data-a="fade" data-delay="200" style="margin-bottom:18px">Three habits worth keeping</h3>
+      <ol class="habits" data-build="up">
+        <li><span><b>Look before you model</b>Profile and plot every column first.</span></li>
+        <li><span><b>Split before you fit</b>The test set stays untouched until the end.</span></li>
+        <li><span><b>Write down every decision</b>Each row you dropped and each value you filled.</span></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخلاصة</h4>
+    <p>ثلاث عادات تجعلك محللاً جيداً:</p>
+    <ol>
+      <li><b>انظر قبل أن تبني:</b> افحص وارسم كل عمود أولاً.</li>
+      <li><b>اقسم قبل أن تدرّب:</b> لا تلمس بيانات الاختبار حتى النهاية.</li>
+      <li><b>وثّق كل قرار:</b> كل صف حذفته وكل قيمة ملأتها.</li>
+    </ol>
+    <div class="eg"><strong>تمرين</strong>حمّل بيانات أسعار البيوت من Kaggle وطبق الخطوات التسع عليها بنفسك.</div>
+  </aside>
+</section>
+
+</div><!-- /slides -->
+
+<aside class="drawer" id="drawer" aria-label="شرح مبسط" aria-hidden="true">
+  <div class="tag" dir="rtl" lang="ar">شرح مبسط</div>
+  <div class="drawer-body ex" id="drawerBody" dir="rtl" lang="ar"></div>
+</aside>
+
+<div class="chrome">
+  <div class="left">
+    <div class="pipe-bar" id="pipeBar" aria-hidden="true"></div>
+    <span id="partLabel">Data analysis, step by step</span>
+  </div>
+  <div class="nav">
+    <button class="ex-btn" id="exBtn" aria-pressed="false" lang="ar" dir="rtl">شرح مبسط <kbd>S</kbd></button>
+    <span class="count" id="count">1 / 27</span>
+    <button class="icon-btn" id="prev" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="icon-btn" id="next" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button class="icon-btn" id="fs" aria-label="Toggle full screen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+</div>
+</main>
+</div>

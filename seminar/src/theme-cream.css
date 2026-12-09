@@ -1,0 +1,31 @@
+/* Cream theme: the same deck printed on warm paper.
+   Ink is deep navy (the old stage colour), the network's verdict is an ink tag with cream type,
+   and red still appears only when the model is fooled, darkened so it reads as text on light paper.
+   The RGB perturbation keeps its full saturation: it is the one loud thing on the page. */
+
+:root {
+  --void: #e2d9c6;      /* letterbox around the stage */
+  --slate: #efe9dc;     /* paper */
+  --slate-2: #e5ddcb;   /* raised surface: image wells, bar tracks */
+  --line: #cdc2aa;      /* rules inside real tables */
+  --muted: #6a6457;     /* secondary text, 4.8:1 on paper */
+  --paper: #1b2233;     /* ink */
+  --r: #c81d38;         /* fooled: 4.8:1 as text on paper, 5.7:1 under white type */
+  --r-rgb: 200, 29, 56;
+  --r-hover: #a8162e;
+  --b: #2f5bd8;
+  --b-ink: #2a4fbf;
+  --g: #1e9e68;
+
+  --bg-rgb: 239, 233, 220;
+  --fg-rgb: 27, 34, 51;
+  --pulse: #2f5bd8;
+  --art-bg: #e5ddcb;
+  --art-sky-a: #c4d2e0;
+  --art-sky-b: #e9edf0;
+  --art-shadow: #d3c8b2;
+  --heat: "239,233,220|222,211,188|178,167,145|101,103,118|27,34,51";
+}
+
+/* the network's view of a pixel: cream chip, ink digits */
+#s-what .cell span { color: var(--paper); }

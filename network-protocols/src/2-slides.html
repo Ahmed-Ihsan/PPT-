@@ -1,0 +1,438 @@
+
+<!-- ============ 1 title ============ -->
+<section class="slide dark title" data-sec="0" data-hook="title" aria-label="Bits on a wire, frames on a link" data-short="Title">
+  <p class="course" data-a="fade"><b>Computer Network Protocols</b>Lectures 2 and 3, Asst. Lec. Leena Sameer Baddour</p>
+  <h1 class="t-h"><span class="ln">Bits on a wire,</span><span class="ln">frames on a link.</span></h1>
+  <div class="trace-wrap">
+    <svg class="trace" id="titleTrace" viewBox="0 0 1408 200" role="img" aria-label="The word LINK as ASCII bits, drawn as a voltage signal: high for 1, low for 0"></svg>
+  </div>
+  <nav class="parts" aria-label="Parts of this deck">
+    <button class="part" type="button" data-go="2" style="--c:var(--or)"><i></i><b>Physical layer</b><span>Lecture 2: standards, signals, duplex modes, multiplexing</span></button>
+    <button class="part" type="button" data-go="5" style="--c:var(--gr)"><i></i><b>Data link layer</b><span>Lecture 3: sublayers, framing, MAC addresses, flow and error control</span></button>
+    <button class="part" type="button" data-go="7" style="--c:#6E97F0"><i></i><b>Multiple access</b><span>Lecture 3: random access, controlled access, channelization, taking turns</span></button>
+  </nav>
+  <div class="ex" lang="ar">
+    <h3>عن هذا العرض</h3>
+    <p>هذا العرض يجمع محاضرتين: <b>المحاضرة الثانية</b> عن الطبقة الفيزيائية، و<b>المحاضرة الثالثة</b> عن طبقة ربط البيانات وطرق مشاركة الوسط بين الأجهزة.</p>
+    <p>الفكرة باختصار: الطبقة الفيزيائية تحوّل الأصفار والواحدات إلى إشارة (كهرباء أو ضوء أو موجة راديو). طبقة ربط البيانات تجمع هذه البتات في <b>إطارات</b> <bdi>(Frames)</bdi> وتتأكد أنها وصلت سليمة.</p>
+    <p>الموجة تحت العنوان هي كلمة <bdi>LINK</bdi> مكتوبة بالبتات: كل حرف = 8 بتات. الواحد = جهد عالٍ، والصفر = جهد منخفض.</p>
+    <p>التنقل: الأسهم أو زر المسافة. زر <bdi>S</bdi> يفتح ويغلق هذا الشرح. الخط في الأسفل يمثل كابل الشبكة، وكل نقطة عليه شريحة.</p>
+  </div>
+</section>
+
+<!-- ============ 2 standards ============ -->
+<section class="slide" data-sec="1" data-hook="std" aria-label="Physical layer protocols" data-short="Standards">
+  <header class="head">
+    <h2>Physical layer protocols set the rules for the signal</h2>
+    <p class="lede">They are the physical, electrical and mechanical rules of a connection. No software here: only how digital data becomes a signal.</p>
+  </header>
+  <div class="rules" data-build="up">
+    <div><b>Cable type</b><span>Copper twisted pair (Ethernet) or fiber optic</span></div>
+    <div><b>Voltage levels</b><span>Which voltage stands for 1 and which for 0</span></div>
+    <div><b>Connector design</b><span>The plug and socket, for example RJ-45</span></div>
+  </div>
+  <div class="std">
+    <div class="std-list" role="tablist" aria-label="Standards" id="stdList" data-build="left"></div>
+    <div class="std-panel" role="tabpanel" id="stdPanel" aria-live="polite" data-a="settle" data-delay="120"></div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>بروتوكولات الطبقة الفيزيائية</h3>
+    <p>هذه البروتوكولات لا تتعامل مع برامج. هي قواعد تحدد: <b>نوع الكابل</b>، <b>مستوى الجهد الكهربائي</b>، و<b>شكل المنفذ</b> مثل <bdi>RJ-45</bdi>.</p>
+    <p><b><bdi>Ethernet (IEEE 802.3)</bdi></b>: للشبكات السلكية المحلية <bdi>LAN</bdi>. يستخدم كابلاً نحاسياً مجدولاً مثل <bdi>Cat6</bdi> أو أليافاً ضوئية. في النحاس البت = تغيّر في الجهد، وفي الألياف البت = نبضة ضوء.</p>
+    <p><b><bdi>Wi-Fi (IEEE 802.11)</bdi></b>: البتات تنتقل عبر موجات راديو.</p>
+    <p><b><bdi>Bluetooth (IEEE 802.15.1)</bdi></b>: لاسلكي لمسافة قصيرة، مثل الهاتف والسماعة. اسم هذه الشبكة الشخصية <bdi>WPAN</bdi>.</p>
+    <p><b><bdi>USB</bdi></b>: سلكي لمسافة قصيرة وبسرعة عالية. يحوّل البتات إلى إشارات كهربائية على سلكين متعاكسين لتقليل الضوضاء.</p>
+    <p>اضغط على أي معيار لترى شكل الإشارة التي يستخدمها.</p>
+  </div>
+</section>
+
+<!-- ============ 3 design issues lab ============ -->
+<section class="slide" data-sec="1" data-hook="lab" aria-label="Protocol design issues" data-short="Design issues">
+  <header class="head">
+    <h2>Three problems to solve before a single bit arrives</h2>
+    <p class="lede">Flip bits, lengthen the cable, let the clock drift, and see what the receiver reads.</p>
+  </header>
+  <div class="lab">
+    <div class="issues" data-build="up">
+      <div class="issue">
+        <h3>Signal modulation</h3>
+        <p>Turn data into a signal. Here a 1 is a high voltage and a 0 is low. Click a bit to flip it.</p>
+        <div class="bits" id="labBits" role="group" aria-label="Bits to send"></div>
+      </div>
+      <div class="issue">
+        <h3>Noise and attenuation</h3>
+        <p>The signal gets weaker and noisier the further it travels. Twisted-pair Ethernet runs up to 100 m.</p>
+        <label class="range"><span class="vh">Cable length</span><input type="range" id="labLen" min="10" max="160" step="5" value="40" aria-describedby="labLenOut"><output id="labLenOut">40 m</output></label>
+      </div>
+      <div class="issue">
+        <h3>Bit synchronization</h3>
+        <p>Sender and receiver must read at the same speed and moment.</p>
+        <button class="switch" type="button" role="switch" id="labClock" aria-checked="false"><i></i><span>Receiver clock drifts</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="scope" data-a="settle" data-delay="120">
+        <svg id="labSvg" viewBox="0 0 860 318" role="img" aria-label="Sent and received signal with the receiver's sample points"></svg>
+      </div>
+      <p class="status" id="labStatus" aria-live="polite"></p>
+    </div>
+  </div>
+  <p class="fixed-h">Each protocol also fixes in advance:</p>
+  <div class="fixed" data-build="up">
+    <div><b>Bit representation</b><span>Is a 1 a voltage, a light pulse or a radio wave?</span></div>
+    <div><b>Data rate</b><span>Bits per second on the cable, e.g. 100 Mbps or 1 Gbps</span></div>
+    <div><b>Clocking</b><span>A timing signal tells the receiver when to sample</span></div>
+    <div><b>Topology and mode</b><span>Mesh, star or bus; simplex, half or full duplex</span></div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>مشاكل تصميم البروتوكول</h3>
+    <p>أي بروتوكول فيزيائي يجب أن يحل ثلاث مشاكل:</p>
+    <p><b>1. التضمين <bdi>(Modulation)</bdi></b>: كيف نحوّل البيانات إلى إشارة. هنا الواحد جهد عالٍ والصفر جهد منخفض. اضغط على أي بت لتغييره.</p>
+    <p><b>2. الضوضاء والتوهين <bdi>(Noise &amp; Attenuation)</bdi></b>: كلما طال الكابل ضعفت الإشارة ودخلت عليها ضوضاء. حرّك طول الكابل فوق 100 متر وشاهد البتات الخاطئة باللون الأحمر.</p>
+    <p><b>3. تزامن البتات <bdi>(Bit synchronization)</bdi></b>: المرسل والمستقبل يجب أن يقرآ بنفس السرعة والتوقيت. إذا انحرفت ساعة المستقبل، يقرأ في اللحظة الخطأ فيأخذ بتاً غير صحيح.</p>
+    <p>النقاط السوداء هي لحظات القراءة. إذا كانت الإشارة فوق الخط المتقطع يقرأ 1، وتحته يقرأ 0.</p>
+    <p>كذلك يحدد البروتوكول مسبقاً: تمثيل البت، سرعة الإرسال، إشارة التوقيت، وشكل التوصيل <bdi>(Mesh, Star, Bus)</bdi> واتجاه الإرسال.</p>
+  </div>
+</section>
+
+<!-- ============ 4 transmission + multiplexing ============ -->
+<section class="slide" data-sec="1" data-hook="duplex" aria-label="Transmission modes and multiplexing" data-short="Duplex and multiplexing">
+  <header class="head">
+    <h2>Which way the signal flows, and how many share it</h2>
+    <p class="lede">Transmission mode sets the direction of flow. Multiplexing lets signals from several sources share one cable or radio channel at once.</p>
+  </header>
+  <div class="two">
+    <div data-build="up">
+      <h3>Transmission modes</h3>
+      <div class="tabs" id="dxTabs" role="group" aria-label="Transmission mode">
+        <button type="button" data-m="simplex" aria-pressed="false">Simplex</button>
+        <button type="button" data-m="half" aria-pressed="true">Half-duplex</button>
+        <button type="button" data-m="full" aria-pressed="false">Full-duplex</button>
+      </div>
+      <div class="panel"><svg id="dxSvg" viewBox="0 0 640 222" role="img" aria-label="Two nodes exchanging data"></svg></div>
+      <table class="cmp-t" id="dxTable">
+        <thead><tr><th>Mode</th><th>Who can send</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr data-m="simplex"><td>Simplex</td><td>One side only</td><td>Radio broadcast</td></tr>
+          <tr data-m="half"><td>Half-duplex</td><td>Both sides, one at a time</td><td>Walkie-talkie</td></tr>
+          <tr data-m="full"><td>Full-duplex</td><td>Both sides at the same time</td><td>Phone call</td></tr>
+        </tbody>
+      </table>
+      <p class="vh" id="dxNote" aria-live="polite"></p>
+    </div>
+    <div data-build="up">
+      <h3>Multiplexing</h3>
+      <div class="tabs" id="muxTabs" role="group" aria-label="Multiplexing type">
+        <button type="button" data-m="fdm" aria-pressed="true">FDM, by frequency</button>
+        <button type="button" data-m="tdm" aria-pressed="false">TDM, by time</button>
+      </div>
+      <div class="panel"><svg id="muxSvg" viewBox="0 0 640 230" role="img" aria-label="Three sources sharing one channel"></svg></div>
+      <table class="cmp-t" id="muxTable">
+        <thead><tr><th>Type</th><th>Splits the channel by</th><th>Each source gets</th></tr></thead>
+        <tbody>
+          <tr data-m="fdm"><td>FDM</td><td>Frequency, like radio stations</td><td>Its own band, all the time</td></tr>
+          <tr data-m="tdm"><td>TDM</td><td>Time</td><td>The whole channel, in its own slot</td></tr>
+        </tbody>
+      </table>
+      <p class="vh" id="muxNote" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>أنماط الإرسال والتجميع</h3>
+    <p><b><bdi>Simplex</bdi></b>: باتجاه واحد فقط، مثل البث الإذاعي.</p>
+    <p><b><bdi>Half-Duplex</bdi></b>: الطرفان يرسلان، لكن واحد فقط في كل مرة، مثل جهاز اللاسلكي (ووكي توكي).</p>
+    <p><b><bdi>Full-Duplex</bdi></b>: الطرفان يرسلان ويستقبلان في نفس الوقت، مثل المكالمة الهاتفية.</p>
+    <p><b>التجميع <bdi>(Multiplexing)</bdi></b>: دمج إشارات من مصادر مختلفة في وسط واحد (كابل أو قناة لاسلكية) لاستغلال عرض الحزمة.</p>
+    <p><b><bdi>FDM</bdi></b>: نقسم الترددات إلى قنوات فرعية، كل مصدر له تردد خاص، مثل محطات الراديو.</p>
+    <p><b><bdi>TDM</bdi></b>: كل مصدر يأخذ فترة زمنية خاصة به، بالتناوب على نفس القناة.</p>
+  </div>
+</section>
+
+<!-- ============ 5 data link + framing ============ -->
+<section class="slide" data-sec="2" data-hook="frame" aria-label="The data link layer and framing" data-short="Framing">
+  <header class="head">
+    <h2>The data link layer turns a noisy bit stream into frames</h2>
+    <p class="lede">Layer 2 of the OSI model takes the error-prone line from the physical layer and gives the network layer a reliable, error-free one.</p>
+  </header>
+  <div class="dl">
+    <div class="stack" data-build="up">
+      <div class="layer"><b>Network layer</b><span>Layer 3, sends packets</span></div>
+      <div class="l2">
+        <b>Data link layer <span>Layer 2, two sublayers</span></b>
+        <dl class="sub">
+          <dt>LLC</dt><dd>Logical Link Control: talks to the network layer, names its protocol, runs flow and error control</dd>
+          <dt>MAC</dt><dd>Media Access Control: decides how a device gets onto the medium, handles hardware addresses</dd>
+        </dl>
+      </div>
+      <div class="layer"><b>Physical layer</b><span>Layer 1, raw bits only</span></div>
+      <div class="svc">
+        <p class="svc-h">The five core services</p>
+        <ol>
+          <li><div class="si"><span class="n">1</span><b>Framing</b><small>here</small></div></li>
+          <li><div class="si"><span class="n">2</span><b>Physical addressing</b><small>here</small></div></li>
+          <li><button type="button" class="si" data-go="6"><span class="n">3</span><b>Flow control</b><small>slide 6</small></button></li>
+          <li><button type="button" class="si" data-go="6"><span class="n">4</span><b>Error control</b><small>slide 6</small></button></li>
+          <li><button type="button" class="si" data-go="7"><span class="n">5</span><b>Access control</b><small>slides 7–9</small></button></li>
+        </ol>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fr-steps" data-a="fade"><span><b>Framing:</b> wrap the packet</span><span><b>Physical addressing:</b> only the matching MAC keeps it</span></div>
+      <div class="frame" id="frame">
+        <div class="f-hd"><small>Header</small><span class="k" id="frDst">To 8C:16:45:E2:04:5D</span><span class="k">From 00:1B:44:11:3A:B7</span></div>
+        <div class="f-pl"><small>From the network layer</small><b>Packet</b></div>
+        <div class="f-tr"><small>Trailer</small><span class="k">CRC-32</span><span class="k" id="frCrc">0000 0000</span></div>
+      </div>
+      <div class="brace" id="frBrace"><span>One frame: boundaries marked by header and trailer</span><span>Error-detection bits</span></div>
+      <div class="lan"><svg id="lanSvg" viewBox="0 0 860 230" role="img" aria-label="A frame travels on a shared link; only the network card with the matching MAC address accepts it"></svg></div>
+      <div class="ctl-row"><button class="btn" type="button" id="frSend"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>Send a frame to the next device</button></div>
+    </div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>طبقة ربط البيانات</h3>
+    <p>هي <b>الطبقة الثانية</b> في نموذج <bdi>OSI</bdi>. وظيفتها: تحويل خط البتات الخام المليء بالأخطاء إلى خط موثوق وخالٍ من الأخطاء لطبقة الشبكة.</p>
+    <p>تتكون من طبقتين فرعيتين: <b><bdi>LLC</bdi></b> تتعامل مع طبقة الشبكة وتدير التحكم بالتدفق والأخطاء، و<b><bdi>MAC</bdi></b> تحدد كيف يصل الجهاز إلى الوسط وتتعامل مع العنوان الفيزيائي.</p>
+    <p><b>التأطير <bdi>(Framing)</bdi></b>: نضيف للحزمة <b>رأساً</b> <bdi>(Header)</bdi> فيه العناوين ومعلومات التحكم، و<b>ذيلاً</b> <bdi>(Trailer)</bdi> فيه بتات كشف الخطأ. الرأس والذيل يحددان بداية ونهاية الإطار.</p>
+    <p><b>العنونة الفيزيائية</b>: كل كرت شبكة له عنوان <bdi>MAC</bdi>. الإطار يمر على الجميع، لكن فقط الجهاز الذي يطابق عنوانه يأخذه، والباقي يتجاهله. اضغط الزر لإرسال إطار لجهاز آخر.</p>
+  </div>
+</section>
+
+<!-- ============ 6 flow + error control ============ -->
+<section class="slide" data-sec="2" data-hook="seq" aria-label="Flow control and error control" data-short="Flow and error control">
+  <header class="head">
+    <h2>Flow and error control keep the receiver in step</h2>
+    <p class="lede">A fast sender must not overrun a slow receiver, and a damaged frame must be caught and sent again.</p>
+  </header>
+  <div class="fe">
+    <div class="fe-text" data-build="up">
+      <div>
+        <h3>Flow control</h3>
+        <p>The sender may send only so much before an acknowledgment (ACK) comes back. <b>Stop-and-Wait</b> sends one frame, then waits. <b>Sliding Window</b> keeps several frames in flight.</p>
+      </div>
+      <div>
+        <h3>Error control</h3>
+        <p>A CRC in the trailer detects bits flipped by noise. A damaged frame is discarded, and Automatic Repeat Request (ARQ) has it sent again.</p>
+      </div>
+      <div class="crc" id="crcCard" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="seq-ctl">
+        <button class="switch" type="button" role="switch" id="seqNoise" aria-checked="true"><i></i><span>Noise hits frame F1</span></button>
+        <button class="btn" type="button" id="seqPlay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Replay</button>
+      </div>
+      <div class="panel"><svg class="seq" id="seqSvg" viewBox="0 0 900 440" role="img" aria-label="Timing diagram comparing Stop-and-Wait and a sliding window of three frames"></svg></div>
+    </div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>التحكم بالتدفق والأخطاء</h3>
+    <p><b>التحكم بالتدفق <bdi>(Flow control)</bdi></b>: يمنع المرسل السريع من إغراق المستقبل البطيء. المرسل يرسل كمية محددة ثم ينتظر إشعار الاستلام <bdi>ACK</bdi>.</p>
+    <p><b><bdi>Stop-and-Wait</bdi></b>: يرسل إطاراً واحداً وينتظر <bdi>ACK</bdi>. <b><bdi>Sliding Window</bdi></b>: يرسل عدة إطارات (هنا 3) قبل أن ينتظر، لذلك ينتهي أسرع.</p>
+    <p><b>التحكم بالأخطاء <bdi>(Error control)</bdi></b>: نضع رمز <bdi>CRC</bdi> في الذيل. المستقبل يعيد حسابه، فإذا اختلف يعني أن بتاً انقلب بسبب الضوضاء، فيرمي الإطار.</p>
+    <p><b><bdi>ARQ</bdi></b>: المرسل لا يستلم <bdi>ACK</bdi>، فينتهي وقت الانتظار <bdi>(Timeout)</bdi> ويعيد إرسال نفس الإطار.</p>
+    <p>قارن الخطين: نفس الإطارات الأربعة، لكن النافذة المنزلقة تنتهي في وقت أقل بكثير.</p>
+  </div>
+</section>
+
+<!-- ============ 7 multiple access, random ============ -->
+<section class="slide" data-sec="3" data-hook="mac" aria-label="Multiple access links and random access" data-short="Random access">
+  <header class="head">
+    <h2>On a shared link, two senders at once means a collision</h2>
+    <p class="lede">On a broadcast link such as Wi-Fi or old coaxial Ethernet, signals sent together interfere and can't be read. MAC protocols decide who sends.</p>
+  </header>
+  <div class="ma">
+    <div>
+      <div class="fam" data-build="up">
+        <div><span class="lt">A</span><b>Random access</b><span>No central control. Send when ready, then handle collisions.</span></div>
+        <div><span class="lt">B</span><b>Controlled access</b><span>Nodes agree on who sends. No collisions.</span></div>
+        <div><span class="lt">C</span><b>Channelization</b><span>Split the bandwidth by frequency, time or code.</span></div>
+      </div>
+      <div class="proto" id="macList" role="group" aria-label="Random access protocols" data-build="left">
+        <button type="button" data-s="aloha" aria-pressed="false"><b>ALOHA</b><span>Send at once; after a collision, wait a random time</span></button>
+        <button type="button" data-s="slotted" aria-pressed="false"><b>Slotted ALOHA</b><span>Same, but only at the start of a time slot</span></button>
+        <button type="button" data-s="cd" aria-pressed="true"><b>CSMA/CD</b><span>Wired Ethernet: listen first, stop on collision, jam</span></button>
+        <button type="button" data-s="ca" aria-pressed="false"><b>CSMA/CA</b><span>Wi-Fi: avoid collisions with RTS and CTS</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="tline" data-a="settle" data-delay="120"><svg id="macSvg" viewBox="0 0 880 352" role="img" aria-label="Channel timeline"></svg></div>
+      <div class="narr"><p id="macNote" aria-live="polite"></p><button class="btn" type="button" id="macPlay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Replay</button></div>
+    </div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>الوصول المتعدد والوصول العشوائي</h3>
+    <p>عندما تشترك عدة أجهزة في وسط واحد (مثل <bdi>Wi-Fi</bdi>) نسميه <b>رابط بث</b> أو <b>رابط وصول متعدد</b>.</p>
+    <p>المشكلة الأساسية هي <b>التصادم <bdi>(Collision)</bdi></b>: إذا أرسل جهازان في نفس اللحظة تتداخل الإشارات ولا يمكن قراءتها (اللون الأحمر في الرسم).</p>
+    <p>عائلات بروتوكولات <bdi>MAC</bdi> ثلاث: الوصول العشوائي، الوصول المتحكم به، والتقسيم <bdi>(Channelization)</bdi>.</p>
+    <p><b><bdi>ALOHA</bdi></b>: أرسل فوراً، وإذا حدث تصادم انتظر وقتاً عشوائياً وأعد. <b><bdi>Slotted ALOHA</bdi></b>: نفس الفكرة لكن الإرسال يبدأ فقط في بداية فترة زمنية.</p>
+    <p><b><bdi>CSMA</bdi></b>: «استمع قبل أن تتكلم». إذا كان الوسط مشغولاً تنتظر.</p>
+    <p><b><bdi>CSMA/CD</bdi></b> (الإيثرنت السلكي): يستمع أثناء الإرسال، إذا اكتشف تصادماً يتوقف فوراً ويرسل إشارة <bdi>Jam</bdi> ثم ينتظر وقتاً عشوائياً.</p>
+    <p><b><bdi>CSMA/CA</bdi></b> (<bdi>Wi-Fi</bdi>): اكتشاف التصادم صعب لاسلكياً، لذلك يتجنبه مسبقاً برسائل <bdi>RTS</bdi> (طلب إرسال) و<bdi>CTS</bdi> (مسموح بالإرسال).</p>
+  </div>
+</section>
+
+<!-- ============ 8 controlled + channelization ============ -->
+<section class="slide" data-sec="3" data-hook="chan" aria-label="Controlled access and channelization" data-short="Controlled and channelization">
+  <header class="head">
+    <h2>Two ways to share without collisions</h2>
+    <p class="lede">Controlled access lets nodes agree on who may send next. Channelization splits the link itself, by frequency, time or code.</p>
+  </header>
+  <div class="cc">
+    <div class="ctrl" data-build="up">
+      <h3 style="font-size:24px">Controlled access</h3>
+      <div>
+        <svg viewBox="0 0 132 78" aria-hidden="true"><rect class="g-mute" x="10" y="22" width="44" height="34" rx="3"/><rect class="g-sec" x="13" y="25" width="8" height="28" rx="1.5"/><rect class="g-mute" x="23" y="25" width="8" height="28" rx="1.5"/><rect class="g-sec" x="33" y="25" width="8" height="28" rx="1.5"/><rect class="g-mute" x="43" y="25" width="8" height="28" rx="1.5"/><rect class="g-sec" x="62" y="22" width="28" height="34" rx="3"/><rect class="g-sec" x="94" y="22" width="28" height="34" rx="3"/></svg>
+        <div><h3>Reservation</h3><p>Time is split into intervals. A station books a future slot in a reservation frame, then sends in it.</p></div>
+      </div>
+      <div>
+        <svg viewBox="0 0 132 78" aria-hidden="true"><circle class="g-ink" cx="30" cy="39" r="13"/><path class="g-line" d="M43 35 96 16M43 39h53M43 43l53 19"/><circle class="g-mute" cx="104" cy="16" r="8"/><circle class="g-sec" cx="104" cy="39" r="8"/><circle class="g-mute" cx="104" cy="62" r="8"/></svg>
+        <div><h3>Polling</h3><p>A master node asks each secondary node in turn whether it has data to send.</p></div>
+      </div>
+      <div>
+        <svg viewBox="0 0 132 78" aria-hidden="true"><circle class="g-line" cx="66" cy="39" r="26"/><circle class="g-mute" cx="66" cy="13" r="7"/><circle class="g-mute" cx="92" cy="39" r="7"/><circle class="g-mute" cx="66" cy="65" r="7"/><circle class="g-mute" cx="40" cy="39" r="7"/><circle cx="85" cy="20" r="5.5" fill="#FFB23F" stroke="#8A4B00" stroke-width="1.2"/></svg>
+        <div><h3>Token passing</h3><p>A small control frame, the token, circles a logical ring. Only its holder may send.</p></div>
+      </div>
+      <div class="cmp">
+        <p><b>Controlled access</b> agrees on turns while the network runs.</p>
+        <p><b>Channelization</b> fixes each user’s share in advance, statically.</p>
+      </div>
+    </div>
+    <div class="chan">
+      <h3 style="font-size:24px">Channelization</h3>
+      <div class="tabs" id="chTabs" role="group" aria-label="Channelization type" data-a="fade">
+        <button type="button" data-m="fdma" aria-pressed="true">FDMA</button>
+        <button type="button" data-m="tdma" aria-pressed="false">TDMA</button>
+        <button type="button" data-m="cdma" aria-pressed="false">CDMA</button>
+      </div>
+      <div class="grid-w" data-a="settle" data-delay="160">
+        <span class="ya">Frequency</span>
+        <div class="cells" id="chCells" role="img" aria-label="How four users share frequency and time"></div>
+        <span class="xa">Time</span>
+      </div>
+      <div class="legend" aria-hidden="true"><span><i class="u1" style="background:var(--or)"></i>User A</span><span><i style="background:var(--gr)"></i>User B</span><span><i style="background:var(--bl)"></i>User C</span><span><i style="background:var(--br)"></i>User D</span></div>
+      <p class="note" id="chNote" aria-live="polite" style="font-size:19px;min-height:56px;color:var(--fg-2)"></p>
+      <div class="codes off" id="chCodes"><span>A: +1 +1 +1 +1</span><span>B: +1 −1 +1 −1</span><span>C: +1 +1 −1 −1</span><span>D: +1 −1 −1 +1</span></div>
+    </div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>الوصول المتحكم به والتقسيم</h3>
+    <p><b>الوصول المتحكم به</b>: الأجهزة تتفق على من يرسل، فلا يحدث تصادم أبداً.</p>
+    <p><b>الحجز <bdi>(Reservation)</bdi></b>: الوقت مقسّم إلى فترات. الجهاز يحجز فترة مستقبلية في إطار الحجز قبل أن يرسل.</p>
+    <p><b>الاستطلاع <bdi>(Polling)</bdi></b>: جهاز رئيسي <bdi>(Master)</bdi> يسأل كل جهاز بالدور: هل لديك بيانات؟</p>
+    <p><b>تمرير الرمز <bdi>(Token passing)</bdi></b>: الأجهزة على حلقة منطقية، ورمز صغير يدور عليها. فقط من يملك الرمز يرسل.</p>
+    <p><b>التقسيم <bdi>(Channelization)</bdi></b>: <bdi>FDMA</bdi> كل مستخدم له حزمة تردد خاصة. <bdi>TDMA</bdi> كل مستخدم له فترة زمنية خاصة. <bdi>CDMA</bdi> الجميع يرسل معاً على نفس التردد، لكن كل مستخدم له <b>كود رياضي فريد</b> يسمح بفصل إشارته.</p>
+  </div>
+</section>
+
+<!-- ============ 9 taking turns ============ -->
+<section class="slide" data-sec="3" data-hook="turns" aria-label="Taking-turns protocols" data-short="Taking turns">
+  <header class="head">
+    <h2>Taking turns: one sender at a time, no collisions</h2>
+    <p class="lede">Under heavy traffic, random access wastes time on collisions. Taking-turns protocols let only one node send at any instant.</p>
+  </header>
+  <div class="tt">
+    <div>
+      <h3>Polling</h3>
+      <p class="how">A master asks each secondary in turn. With data, it sends, then control returns. Without data, it gives a short negative reply.</p>
+      <div class="panel"><svg id="pollSvg" viewBox="0 0 640 208" role="img" aria-label="A master node polling four secondary nodes"></svg><p class="st" id="pollSt" aria-live="polite"></p></div>
+      <div class="ctl-row"><button class="btn warn" type="button" id="pollFail" aria-pressed="false">Make the master fail</button></div>
+      <div class="pc">
+        <div class="pro"><b>Advantages</b><ul><li>No collisions</li><li>Predictable, with a bounded maximum delay</li></ul></div>
+        <div class="con"><b>Disadvantages</b><ul><li>Polling delay on idle nodes</li><li>The master is a single point of failure</li></ul></div>
+      </div>
+    </div>
+    <div>
+      <h3>Token passing</h3>
+      <p class="how">Nodes form a logical ring and a token goes round. A node with data captures it, sends its frames, then passes it on.</p>
+      <div class="panel"><svg id="tokSvg" viewBox="0 0 640 208" role="img" aria-label="A token travelling around a ring of five nodes"></svg><p class="st" id="tokSt" aria-live="polite"></p></div>
+      <div class="ctl-row"><button class="btn warn" type="button" id="tokFail" aria-pressed="false">Crash the token holder</button></div>
+      <div class="pc">
+        <div class="pro"><b>Advantages</b><ul><li>Efficient under heavy load</li><li>Zero collisions</li></ul></div>
+        <div class="con"><b>Disadvantages</b><ul><li>Token loss needs a complex recovery</li><li>Light load: wait for the token to cycle</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>بروتوكولات أخذ الدور</h3>
+    <p>في الحمل العالي يكثر التصادم في الوصول العشوائي وتقل الإنتاجية. لذلك نجعل <b>جهازاً واحداً فقط</b> يرسل في كل لحظة.</p>
+    <p><b><bdi>Polling</bdi></b>: جهاز رئيسي <bdi>(Master)</bdi> يسأل الأجهزة الثانوية بالترتيب: «هل لديك بيانات؟». إذا عنده بيانات يرسلها ثم يرجع التحكم للرئيسي، وإذا لا يرد برد سلبي قصير.</p>
+    <p>المزايا: بدون تصادم وتأخير محدود. العيوب: وقت ضائع في سؤال الأجهزة الخاملة، وإذا تعطل الرئيسي تتوقف الشبكة كلها. جرّب زر تعطيل الرئيسي.</p>
+    <p><b><bdi>Token passing</bdi></b>: الأجهزة في حلقة منطقية، والرمز <bdi>(Token)</bdi> يدور عليها. من يحمل الرمز ولديه بيانات يمسكه ويرسل، ثم يمرره لجاره.</p>
+    <p>المزايا: كفاءة عالية بالحمل العالي وبدون تصادم. العيوب: إذا تعطل الجهاز الذي يحمل الرمز يضيع الرمز، فنحتاج انتخاب جهاز مراقب <bdi>(Monitor)</bdi> يولّد رمزاً جديداً. وفي الحمل الخفيف يجب انتظار دوران الرمز على كل الأجهزة الخاملة.</p>
+  </div>
+</section>
+
+<!-- ============ 10 recap ============ -->
+<section class="slide dark" data-sec="4" aria-label="Recap" data-short="Recap">
+  <header class="head">
+    <h2 class="close-h">From a voltage on a wire to a fair turn on a shared link</h2>
+  </header>
+  <div class="enc" data-build="left" role="img" aria-label="One packet on its way down: the network layer hands over a packet, the data link layer frames it with a header and trailer, the MAC sublayer waits for a turn on the shared link, and the physical layer sends it as bits on a signal">
+    <div class="enc-s" style="--c:#C9D3EE"><span>Network layer hands over</span><div class="enc-o"><i class="pk">Packet</i></div></div>
+    <svg class="enc-a" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 8h28M24 3l6 5-6 5"/></svg>
+    <div class="enc-s" style="--c:#7FD49A"><span>Data link layer frames it</span><div class="enc-o"><i class="hd">H</i><i class="pk">Packet</i><i class="tl">CRC</i></div></div>
+    <svg class="enc-a" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 8h28M24 3l6 5-6 5"/></svg>
+    <div class="enc-s" style="--c:#9DB8FF"><span>MAC waits for its turn</span><div class="enc-o"><svg viewBox="0 0 180 40" aria-hidden="true"><path d="M6 28h168" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/><g fill="#183680" stroke="rgba(255,255,255,.7)" stroke-width="2"><circle cx="30" cy="28" r="8"/><circle cx="150" cy="28" r="8"/></g><circle cx="90" cy="28" r="9" fill="#9DB8FF"/><circle cx="112" cy="12" r="6" fill="#FFB23F" stroke="#8A4B00" stroke-width="1.2"/></svg></div></div>
+    <svg class="enc-a" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 8h28M24 3l6 5-6 5"/></svg>
+    <div class="enc-s" style="--c:#FFA463"><span>Physical layer sends bits</span><div class="enc-o"><svg viewBox="0 0 224 40" aria-hidden="true"><path d="M0 37H28V19H56V37H112V19H168V37H224" fill="none" stroke="#FF9A52" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(255,140,60,.6))"/><g font-family="Red Hat Mono, monospace" font-size="12" fill="#C9D6F5" text-anchor="middle"><text x="14" y="11">0</text><text x="42" y="11" fill="#FFC58F">1</text><text x="70" y="11">0</text><text x="98" y="11">0</text><text x="126" y="11" fill="#FFC58F">1</text><text x="154" y="11" fill="#FFC58F">1</text><text x="182" y="11">0</text><text x="210" y="11">0</text></g></svg></div></div>
+  </div>
+  <div class="recap" data-build="up">
+    <div style="--c:var(--or)">
+      <h3>Physical layer <span>Lecture 2</span></h3>
+      <ul>
+        <li><b>Bits become signals:</b> voltage, light or radio</li>
+        <li><b>Standards:</b> Ethernet 802.3, Wi-Fi 802.11, Bluetooth 802.15.1, USB</li>
+        <li><b>Design issues:</b> modulation, noise and attenuation, synchronization</li>
+        <li><b>Modes:</b> simplex, half duplex, full duplex</li>
+        <li><b>Multiplexing:</b> FDM by frequency, TDM by time</li>
+      </ul>
+    </div>
+    <div style="--c:var(--gr)">
+      <h3>Data link layer <span>Lecture 3</span></h3>
+      <ul>
+        <li><b>Sublayers:</b> LLC above, MAC below</li>
+        <li><b>Framing:</b> header and trailer around a packet</li>
+        <li><b>Physical addressing:</b> MAC addresses</li>
+        <li><b>Flow control:</b> Stop-and-Wait, Sliding Window</li>
+        <li><b>Error control:</b> CRC and ARQ retransmission</li>
+      </ul>
+    </div>
+    <div style="--c:#6E97F0">
+      <h3>Multiple access <span>Lecture 3</span></h3>
+      <ul>
+        <li><b>Random:</b> ALOHA, slotted ALOHA, CSMA, CSMA/CD, CSMA/CA</li>
+        <li><b>Controlled:</b> reservation, polling, token passing</li>
+        <li><b>Channelization:</b> FDMA, TDMA, CDMA</li>
+        <li><b>Taking turns:</b> polling and token passing remove collisions</li>
+      </ul>
+    </div>
+  </div>
+  <p class="quiz-h" data-a="fade">Check yourself</p>
+  <div class="quiz" data-build="up">
+    <details><summary>Why does Wi-Fi use CSMA/CA instead of CSMA/CD?</summary><p>Detecting a collision is hard on radio, so Wi-Fi avoids one in advance with RTS and CTS control frames.</p></details>
+    <details><summary>A frame arrives and its CRC doesn't match. What happens?</summary><p>The receiver discards it. No ACK comes back, so ARQ makes the sender transmit the frame again.</p></details>
+    <details><summary>What if the node holding the token crashes?</summary><p>The token is lost. A recovery protocol elects a monitor node, which creates a new token.</p></details>
+  </div>
+  <div class="ex" lang="ar">
+    <h3>الخلاصة</h3>
+    <p><b>الطبقة الفيزيائية</b> تنقل البتات كإشارات: جهد أو ضوء أو راديو، وتحدد الكابل والمنفذ والسرعة والتوقيت واتجاه الإرسال.</p>
+    <p><b>طبقة ربط البيانات</b> تحوّل البتات إلى إطارات، تضع عناوين <bdi>MAC</bdi>، وتتحكم بالتدفق والأخطاء.</p>
+    <p><b>بروتوكولات الوصول المتعدد</b> تنظم من يرسل على الوسط المشترك: عشوائي، متحكم به، أو بالتقسيم.</p>
+    <p>اختبر نفسك: اضغط على أي سؤال لترى الجواب.</p>
+  </div>
+</section>
+
+  </main>
+</div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="شرح مبسط" lang="ar" dir="rtl" inert>
+    <header class="dr-top">
+      <span class="dr-badge">شرح مبسط</span>
+      <span class="dr-meta" id="drMeta"></span>
+      <button class="dr-x" id="drClose" type="button" aria-label="إغلاق الشرح"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg></button>
+    </header>
+    <div class="dr-body" id="drawerBody"></div>
+    <footer class="dr-foot">
+      <button type="button" id="drPrev"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>السابق</button>
+      <span class="dr-key">اضغط <kbd>S</kbd> للإغلاق</span>
+      <button type="button" id="drNext">التالي<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+    </footer>
+  </aside>

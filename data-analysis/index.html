@@ -1,0 +1,2308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Analysis, Step by Step</title>
+<meta name="description" content="A lecture deck on the data analysis pipeline: defining the question, collecting and profiling, cleaning, preprocessing, EDA, feature engineering, feature selection, modeling and evaluation, and communicating results, with simple Arabic explanations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1EC;
+  --ink:#15241F;
+  --ledger:#0F3B30;
+  --deep:#0A2921;
+  --hi:#F5D33F;
+  --bad:#C93A5A;
+  --good:#1F7A5C;
+
+  --bg:var(--paper);
+  --fg:var(--ink);
+  --fg-2:#52645C;
+  --line:#BFCBC3;
+  --surface:#E1E7E2;
+  --field:#F8FAF7;
+  --acc-bad:var(--bad);
+  --acc-good:var(--good);
+  --mark:rgba(245,211,63,.75);
+  --ring:rgba(31,122,92,.35);
+  --code-bg:#0F3B30;
+  --code-fg:#E3EDE6;
+  --code-dim:#86A99A;
+
+  --fs-display:150px;
+  --fs-h2:58px;
+  --fs-h3:29px;
+  --fs-lede:31px;
+  --fs-body:26px;
+  --fs-sm:22px;
+  --fs-xs:18px;
+  --fs-code:19px;
+  --pad-x:96px;
+
+  --ease-out:cubic-bezier(.2,.75,.2,1);
+  --ease-io:cubic-bezier(.77,0,.18,1);
+
+  --sans:"Recursive","Helvetica Neue",Arial,sans-serif;
+  --ar:"Readex Pro","Segoe UI",Tahoma,sans-serif;
+}
+.dark{
+  --bg:var(--ledger);
+  --fg:#EAF0EA;
+  --fg-2:#9DB8AC;
+  --line:rgba(234,240,234,.18);
+  --surface:#164A3D;
+  --field:#123F34;
+  --acc-bad:#FF8BA2;
+  --acc-good:#7FD1AE;
+  --mark:rgba(245,211,63,.9);
+  --ring:rgba(245,211,63,.45);
+  --code-bg:var(--deep);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--deep);color:var(--ink);font-family:var(--sans);font-variation-settings:"MONO" 0,"CASL" 0;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc-good);outline-offset:3px}
+.dark :focus-visible{outline-color:var(--hi)}
+.mono{font-variation-settings:"MONO" 1,"CASL" 0}
+
+/* ================= stage ================= */
+.viewport{position:fixed;inset:0}
+.stage{
+  position:absolute;left:50%;top:50%;width:1600px;height:900px;
+  transform:translate(-50%,-50%) scale(var(--s,1));background:var(--deep);overflow:hidden;
+}
+.slides{position:absolute;inset:0;transform-origin:0 0;overflow:hidden;transition:transform .8s var(--ease-io),border-radius .8s var(--ease-io),box-shadow .8s}
+.stage.explain .slides{transform:translate(24px,124px) scale(.64);border-radius:14px;box-shadow:0 40px 90px rgba(0,0,0,.45)}
+.slide{
+  position:absolute;inset:0;padding:72px var(--pad-x) 104px;display:flex;flex-direction:column;
+  background:var(--bg);color:var(--fg);font-size:var(--fs-body);line-height:1.42;visibility:hidden;
+}
+.slide.active{visibility:visible;z-index:2}
+.slide.leaving{visibility:visible;z-index:1}
+.slide > .ex{display:none}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:170px;z-index:6;pointer-events:none;opacity:0;will-change:transform}
+.sweep.l{background:linear-gradient(90deg,var(--hi) 0 22px,rgba(245,211,63,.45) 22px,rgba(245,211,63,0) 100%)}
+.sweep.r{background:linear-gradient(270deg,var(--hi) 0 22px,rgba(245,211,63,.45) 22px,rgba(245,211,63,0) 100%)}
+
+/* ================= chrome ================= */
+.chrome{
+  --c1:var(--ink);--c2:#52645C;
+  position:absolute;left:0;right:0;bottom:0;height:72px;padding:0 var(--pad-x);z-index:10;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  font-size:var(--fs-xs);font-weight:560;color:var(--c2);transition:color .5s;
+}
+.stage.chrome-dark .chrome{--c1:#EAF0EA;--c2:#9DB8AC}
+.chrome .left{display:flex;align-items:center;gap:20px}
+.pipe-bar{display:flex;gap:4px}
+.pipe-bar span{width:30px;height:6px;border-radius:1px;background:color-mix(in srgb,var(--c2) 32%,transparent);position:relative;overflow:hidden}
+.pipe-bar span i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--c1);transition:width .6s var(--ease-out)}
+.pipe-bar span.now i{background:var(--hi)}
+.chrome .nav{display:flex;align-items:center;gap:8px}
+.chrome .count{font-variant-numeric:tabular-nums;margin:0 10px 0 6px;min-width:52px;text-align:right}
+.icon-btn{
+  width:40px;height:40px;border:1.5px solid color-mix(in srgb,var(--c2) 55%,transparent);border-radius:50%;
+  background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--c1);transition:border-color .2s;
+}
+.icon-btn:hover{border-color:var(--c1)}
+.icon-btn:disabled{opacity:.3;cursor:default}
+.icon-btn svg{width:16px;height:16px}
+.ex-btn{
+  height:40px;padding:0 16px 0 12px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--c2) 55%,transparent);
+  background:transparent;color:var(--c1);cursor:pointer;display:flex;align-items:center;gap:10px;
+  font-family:var(--ar);font-weight:500;font-size:17px;transition:background .3s,color .3s,border-color .3s;
+}
+.ex-btn kbd{font-family:var(--sans);font-size:13px;font-weight:700;border:1.5px solid currentColor;border-radius:4px;padding:0 5px;opacity:.6}
+.ex-btn:hover{border-color:var(--c1)}
+.stage.explain .ex-btn{background:var(--hi);color:var(--ink);border-color:var(--hi)}
+
+/* ================= drawer ================= */
+.drawer{
+  position:absolute;top:0;right:0;bottom:72px;width:536px;z-index:9;
+  padding:56px 48px 24px 40px;color:#E3EDE6;font-family:var(--ar);
+  transform:translateX(105%);transition:transform .8s var(--ease-io);
+  display:flex;flex-direction:column;
+}
+.stage.explain .drawer{transform:none}
+.drawer .tag{font-weight:600;font-size:17px;color:var(--ink);background:var(--hi);align-self:flex-start;padding:2px 12px;border-radius:3px;margin-bottom:18px}
+.drawer-body{overflow-y:auto;flex:1;padding-left:8px;scrollbar-width:thin;scrollbar-color:#21584A transparent}
+.ex h4{font-size:29px;font-weight:600;line-height:1.4;margin:0 0 16px;color:#fff}
+.ex p,.ex li{font-size:20px;line-height:1.85;margin:0 0 10px}
+.ex ul,.ex ol{margin:0 0 14px;padding:0 1.2em 0 0}
+.ex li{margin-bottom:8px}
+.ex li::marker{color:var(--hi);font-weight:700}
+.ex b{font-weight:600;color:#fff}
+.ex .eg{margin-top:18px;border-right:4px solid var(--hi);background:rgba(245,211,63,.09);padding:14px 18px;border-radius:4px 0 0 4px;font-size:19px;line-height:1.8}
+.ex .eg strong{display:block;color:var(--hi);font-weight:600;margin-bottom:4px}
+.ex code{font-family:var(--sans);font-variation-settings:"MONO" 1;direction:ltr;unicode-bidi:isolate;font-size:.88em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:3px}
+
+/* ================= type ================= */
+h1,h2,h3,p{margin:0}
+.display{font-size:var(--fs-display);font-weight:820;line-height:.92;letter-spacing:-.035em}
+h2{font-size:var(--fs-h2);font-weight:780;line-height:1.04;letter-spacing:-.022em;max-width:32ch}
+h3{font-size:var(--fs-h3);font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.lede{font-size:var(--fs-lede);line-height:1.35;color:var(--fg-2);max-width:44ch;margin-top:20px}
+.sm{font-size:var(--fs-sm);line-height:1.45}
+.xs{font-size:var(--fs-xs);line-height:1.45}
+.muted{color:var(--fg-2)}
+.head{margin-bottom:40px}
+.fill{flex:1;min-height:0}
+b,strong{font-weight:700}
+.mark{background:linear-gradient(transparent 12%,var(--mark) 12%,var(--mark) 88%,transparent 88%);padding:0 .15em;border-radius:2px}
+.bad{color:var(--acc-bad)}
+.good{color:var(--acc-good)}
+
+/* ================= layout ================= */
+.grid{display:grid;gap:56px}
+.g2{grid-template-columns:1fr 1fr}
+.g57{grid-template-columns:5fr 7fr}
+.g75{grid-template-columns:7fr 5fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.end{align-items:end}
+.center{align-items:center}
+
+/* ================= stage opener (dark) ================= */
+.opener{display:grid;grid-template-columns:520px 1fr;gap:64px;height:100%}
+.opener .num{display:flex;flex-direction:column;justify-content:space-between;border-right:1.5px solid var(--line);padding-right:48px}
+.opener .digit{font-size:330px;font-weight:880;line-height:1;height:1em;margin:-.1em 0 -.1em -14px;overflow:hidden;letter-spacing:-.06em;color:var(--hi)}
+.opener .roll{display:flex;flex-direction:column}
+.opener .roll > span{display:block;height:1em}
+.opener .of{font-size:var(--fs-xs);color:var(--fg-2);margin-top:22px}
+.opener .name{font-size:76px;font-weight:800;line-height:.98;letter-spacing:-.03em}
+.opener .q{font-size:var(--fs-sm);color:var(--fg-2);margin-top:18px;max-width:24ch;font-variation-settings:"MONO" 0,"CASL" 1}
+.opener .body{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.opener .body h3{margin-bottom:24px}
+
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.ticks li{display:grid;grid-template-columns:112px 1fr;gap:4px;padding:16px 0;border-top:1.5px solid var(--line);font-size:var(--fs-sm);line-height:1.4}
+.ticks li:last-child{border-bottom:1.5px solid var(--line)}
+.ticks li b{display:block;font-size:var(--fs-body);margin-bottom:2px}
+.ticks .k{font-variation-settings:"MONO" 1;color:var(--fg-2);font-size:var(--fs-xs);padding-top:6px}
+.dark .ticks .k{color:var(--hi)}
+
+/* ================= code ================= */
+.code{
+  background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:22px 26px;margin:0;
+  font-size:var(--fs-code);line-height:1.6;font-variation-settings:"MONO" 1,"CASL" 0;white-space:pre;overflow:hidden;
+}
+.code .c{color:var(--code-dim)}
+.code .k{color:#F5D33F}
+.code .s{color:#FFB0BF}
+.code .f{color:#9FE3C4}
+.code .o{color:#B9CBC1}
+.out{
+  border:1.5px solid var(--line);border-radius:8px;padding:16px 22px;margin:0;background:var(--field);
+  font-size:17px;line-height:1.55;font-variation-settings:"MONO" 1;white-space:pre;color:var(--fg);overflow:hidden;
+}
+.out .bad{font-weight:700}
+
+/* ================= data table ================= */
+.tbl{border-collapse:collapse;width:100%;font-variation-settings:"MONO" 1;font-size:19px;font-variant-numeric:tabular-nums}
+.tbl th{font-variation-settings:"MONO" 0;font-weight:700;text-align:left;font-size:var(--fs-xs);color:var(--fg-2);padding:0 14px 10px;border-bottom:2px solid var(--fg)}
+.tbl td{padding:8px 14px;border-bottom:1px solid var(--line);white-space:pre;position:relative}
+.tbl td.n,.tbl th.n{text-align:right}
+.tbl td span{position:relative;z-index:1}
+.tbl td.dirty span{text-decoration:underline wavy var(--acc-bad) 2px;text-underline-offset:5px}
+.tbl td.na span{color:var(--fg-2)}
+.tbl td.hl::before{content:"";position:absolute;inset:4px 6px;background:var(--mark);border-radius:2px;transform-origin:left;animation:hl .55s var(--ease-out) backwards;animation-delay:var(--d,0ms)}
+.tbl td.hl span{color:var(--ink)}
+.tbl td.flag{color:var(--acc-bad);font-weight:700}
+.tbl tr.gone td{opacity:.35}
+.tbl tr.gone td::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--acc-bad);transform-origin:left;z-index:2}
+.tbl tr.gone.fresh td{animation:dim .5s .45s var(--ease-out) backwards}
+.tbl tr.gone.fresh td::after{animation:strike .42s var(--ease-io) backwards;animation-delay:calc(var(--c,0) * 55ms)}
+@keyframes strike{from{transform:scaleX(0)}}
+@keyframes dim{from{opacity:1}}
+/* a changed value flips: old slides up and out, new slides in */
+.tbl .fl{display:inline-grid;overflow:hidden;vertical-align:bottom}
+.tbl .fl > span{grid-area:1/1}
+.tbl .fl .o{animation:flipOut .42s var(--ease-io) forwards;animation-delay:calc(var(--d,0ms) + 160ms)}
+.tbl .fl .n{animation:flipIn .42s var(--ease-io) backwards;animation-delay:calc(var(--d,0ms) + 160ms)}
+@keyframes flipOut{to{transform:translateY(-110%);opacity:0}}
+@keyframes flipIn{from{transform:translateY(110%);opacity:0}}
+.tbl tr.gone td.hl::before{display:none}
+@keyframes hl{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ================= controls ================= */
+.seg{display:inline-flex;border:1.5px solid var(--fg);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 18px;cursor:pointer;font-size:var(--fs-xs);font-weight:600;color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.btn{border:1.5px solid var(--fg);background:transparent;border-radius:999px;padding:8px 22px;cursor:pointer;font-size:var(--fs-xs);font-weight:650;color:var(--fg)}
+.btn.solid{background:var(--fg);color:var(--bg)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:hover:not(:disabled){box-shadow:0 0 0 3px var(--ring)}
+.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+
+/* ================= charts ================= */
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+svg.chart text{font-family:var(--sans);font-size:15px;fill:var(--fg-2)}
+svg.chart .axis{stroke:var(--fg);stroke-width:1.5}
+svg.chart .gridl{stroke:var(--line);stroke-width:1}
+svg.chart .ink{fill:var(--fg)}
+.caption{font-size:var(--fs-xs);color:var(--fg-2);margin-top:12px}
+</style>
+<style>
+/* ================= title ================= */
+.s-title{padding-top:88px}
+.s-title .grid{grid-template-columns:1fr 640px;gap:72px;height:100%}
+.s-title h1{font-size:126px;font-weight:840;line-height:.92;letter-spacing:-.04em;font-variation-settings:"MONO" 0,"CASL" 0}
+.s-title.active h1{animation:morph 1.9s var(--ease-io) .25s backwards}
+@keyframes morph{
+  0%{font-variation-settings:"MONO" 1,"CASL" 0;font-weight:340;letter-spacing:-.06em}
+  100%{font-variation-settings:"MONO" 0,"CASL" 0;font-weight:840;letter-spacing:-.04em}
+}
+.s-title .sub{font-size:var(--fs-lede);line-height:1.35;color:var(--fg-2);max-width:30ch;margin-top:40px}
+.s-title .foot{margin-top:auto;padding-top:40px;font-size:var(--fs-xs);color:var(--fg-2);display:flex;gap:40px}
+.s-title .foot b{display:block;color:var(--fg);font-weight:650}
+.s-title .left{display:flex;flex-direction:column}
+.s-title .right{display:flex;flex-direction:column;justify-content:center}
+.s-title .tbl{font-size:17px}
+.s-title .tbl td{padding:7px 10px}
+.s-title .tbl th{padding:0 10px 10px}
+.s-title .legend{display:flex;gap:28px;margin-top:18px;font-size:var(--fs-xs);color:var(--fg-2)}
+.s-title .legend span{display:flex;align-items:center;gap:10px}
+.s-title .legend i{display:inline-block;width:28px;height:12px;background:var(--mark);border-radius:2px}
+.s-title .legend i.w{background:none;border-bottom:3px dotted var(--acc-bad);height:8px}
+
+/* ================= map ================= */
+.map{display:grid;grid-template-columns:repeat(9,1fr);gap:0;margin-top:8px;position:relative}
+.map button{
+  all:unset;cursor:pointer;display:flex;flex-direction:column;gap:12px;padding:22px 16px 20px 0;
+  position:relative;min-height:250px;padding-top:28px;
+}
+.map button::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--fg);transform-origin:left}
+.map button.heavy::before{background:var(--hi)}
+.slide.active .map button::before{animation:drawx .16s linear backwards;animation-delay:calc(var(--base,.34s) + var(--i,0) * .16s)}
+@keyframes drawx{from{transform:scaleX(0)}}
+.map button:focus-visible{outline:3px solid var(--acc-good);outline-offset:4px}
+.map button:hover .t{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.map .i{font-size:56px;font-weight:840;line-height:1;letter-spacing:-.04em}
+.map .t{font-size:23px;font-weight:720;line-height:1.15}
+.map .d{font-size:17px;line-height:1.4;color:var(--fg-2)}
+.map button.heavy .i{color:var(--ink)}
+.map-note{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin-top:44px;padding-top:28px;border-top:1.5px solid var(--line)}
+.map-note .sw{width:46px;height:6px;background:var(--hi)}
+.loopback{position:absolute;left:calc(100%/9*4);width:calc(100%/9*1.6);top:-42px;height:36px;border:2px dashed var(--fg-2);border-bottom:0;border-radius:14px 14px 0 0}
+.loopback::after{content:"";position:absolute;left:-7px;bottom:-4px;border:6px solid transparent;border-top:10px solid var(--fg-2)}
+.loopback span{position:absolute;top:-30px;left:0;right:0;text-align:center;font-size:15px;color:var(--fg-2);white-space:nowrap}
+
+/* ================= question (stage 1) ================= */
+.qa{display:grid;gap:0}
+.qa .row{display:grid;grid-template-columns:150px 1fr 1fr;gap:28px;padding:20px 0;border-top:1.5px solid var(--line);font-size:var(--fs-sm);line-height:1.4}
+.qa .row:last-child{border-bottom:1.5px solid var(--line)}
+.qa .row.h{font-size:var(--fs-xs);color:var(--fg-2);padding:0 0 12px;border-top:0}
+.qa .row > span:first-child{color:var(--fg-2);font-size:var(--fs-xs);padding-top:3px}
+.qa .no{color:var(--fg-2);text-decoration:line-through 1.5px color-mix(in srgb,var(--acc-bad) 70%,transparent)}
+
+/* ================= sources ================= */
+.src{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-bottom:44px}
+.src > div{border-top:4px solid var(--hi);padding-top:16px}
+.src b{display:block;font-size:var(--fs-body);margin-bottom:6px}
+.src p{font-size:var(--fs-xs);line-height:1.45;color:var(--fg-2)}
+.src code{font-variation-settings:"MONO" 1;font-size:16px;color:var(--fg);display:block;margin-top:10px}
+.dict{border-collapse:collapse;width:100%;font-size:var(--fs-xs)}
+.dict td{padding:9px 14px 9px 0;border-top:1px solid var(--line);vertical-align:top}
+.dict td:first-child{font-variation-settings:"MONO" 1;color:var(--hi);width:150px}
+.dict td:nth-child(2){color:var(--fg-2);width:150px}
+
+/* ================= profile ================= */
+.profile{grid-template-columns:600px 1fr;gap:40px}
+.profile .stack{display:grid;gap:16px;align-content:start}
+.finds{list-style:none;margin:0;padding:0}
+.finds li{display:grid;grid-template-columns:30px 1fr;padding:14px 0;border-top:1.5px solid var(--line);font-size:var(--fs-sm);line-height:1.4}
+.finds li::before{content:"";width:14px;height:14px;border-radius:50%;border:3px solid var(--acc-bad);margin-top:7px}
+
+/* ================= clean demo ================= */
+.cleaner{grid-template-columns:1fr 470px;gap:48px;align-items:start}
+.cleaner .tbl{font-size:18px}
+.cleaner .tbl td{padding:7px 12px}
+.steps-list{list-style:none;margin:0 0 18px;padding:0;counter-reset:st}
+.steps-list li{display:grid;grid-template-columns:36px 1fr;padding:7px 0;border-top:1.5px solid var(--line);font-size:var(--fs-xs);line-height:1.35;color:var(--fg-2);transition:color .3s}
+.steps-list li::before{counter-increment:st;content:counter(st);font-weight:800;font-size:20px;line-height:1.1}
+.steps-list li.done{color:var(--fg)}
+.steps-list li.done::before{color:var(--good)}
+.steps-list li.now{color:var(--fg)}
+.steps-wrap{position:relative}
+.step-mark{position:absolute;left:-18px;width:5px;border-radius:2px;background:var(--hi);top:0;height:0;transition:top .55s var(--ease-io),height .55s var(--ease-io),opacity .3s}
+.fix-code .ln{display:block;min-height:1.5em}
+.steps-list li b{font-weight:700;display:block;font-size:20px;margin-bottom:2px}
+.fix-code{font-size:15px;line-height:1.5;padding:14px 18px;min-height:0;margin-top:16px;white-space:pre-wrap}
+
+/* ================= missing ================= */
+.mech{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-bottom:40px}
+.mech > div{border-top:4px solid var(--fg);padding-top:14px}
+.mech b{display:block;font-size:var(--fs-body)}
+.mech .full{font-size:var(--fs-xs);color:var(--fg-2);display:block;margin-bottom:8px}
+.mech p{font-size:var(--fs-xs);line-height:1.45}
+.opts{border-collapse:collapse;width:100%;font-size:var(--fs-xs)}
+.opts th{text-align:left;font-weight:700;color:var(--fg-2);padding:0 16px 10px 0;border-bottom:2px solid var(--fg)}
+.opts td{padding:11px 16px 11px 0;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.opts td:first-child{font-weight:700;white-space:nowrap}
+.opts code{font-variation-settings:"MONO" 1;font-size:16px;white-space:nowrap}
+
+/* ================= outliers ================= */
+.box-wrap{grid-template-columns:1fr 560px;gap:56px;align-items:center}
+.rule{border-left:4px solid var(--hi);padding:4px 0 4px 22px;margin-bottom:26px}
+.rule .f{font-variation-settings:"MONO" 1;font-size:22px;display:block;margin-top:6px}
+.decide{list-style:none;margin:0;padding:0}
+.decide li{padding:12px 0;border-top:1.5px solid var(--line);font-size:var(--fs-xs);line-height:1.45}
+.decide li b{display:block;font-size:var(--fs-sm)}
+
+/* ================= encoding ================= */
+.enc{display:grid;grid-template-columns:230px 70px 1fr;gap:20px;align-items:center;margin-bottom:40px}
+.enc .tbl{font-size:18px}
+.enc .tbl td,.enc .tbl th{padding-left:10px;padding-right:10px}
+.enc .tbl td.one span{font-weight:800}
+.enc .tbl td.one::before{content:"";position:absolute;inset:4px 6px;background:var(--mark);border-radius:2px}
+.enc .arrow{height:3px;background:var(--fg);position:relative}
+.enc .arrow::after{content:"";position:absolute;right:-2px;top:-7px;border:8px solid transparent;border-left:13px solid var(--fg);border-right:0}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.kinds > div{border-top:1.5px solid var(--fg);padding-top:14px}
+.kinds b{display:block;font-size:var(--fs-body);margin-bottom:4px}
+.kinds p{font-size:var(--fs-xs);line-height:1.45;color:var(--fg-2)}
+.kinds .use{color:var(--fg);margin-top:8px}
+
+/* ================= scaling ================= */
+.scaler{display:grid;grid-template-columns:1fr 460px;gap:56px}
+.scaler .plot{display:flex;flex-direction:column;justify-content:center}
+.formula{font-variation-settings:"MONO" 1;font-size:26px;padding:18px 0;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line);margin:18px 0}
+.scaler .when{font-size:var(--fs-xs);line-height:1.5;color:var(--fg-2);min-height:110px}
+.scaler .when b{color:var(--fg);display:block;font-size:var(--fs-sm)}
+#scaleSvg .dot{transition:transform .9s var(--ease-io)}
+#scaleSvg .tick text{transition:opacity .3s}
+
+/* ================= leakage ================= */
+.code.tight{font-size:16px;line-height:1.5;padding:18px 22px}
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.split-bar{display:flex;height:64px;border-radius:6px;overflow:hidden;margin:18px 0 10px;font-size:var(--fs-xs);font-weight:700}
+.split-bar div{display:flex;align-items:center;padding:0 18px}
+.split-bar .tr{flex:8;background:var(--fg);color:var(--bg)}
+.split-bar .te{flex:2;background:var(--hi);color:var(--ink)}
+.verdict{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:14px 0;border-top:1.5px solid var(--line);font-size:var(--fs-xs);line-height:1.45}
+.verdict i{font-style:normal;font-weight:800;font-size:22px;line-height:1}
+.verdict.no i{color:var(--acc-bad)}
+.verdict.yes i{color:var(--acc-good)}
+.verdict b{display:block;font-size:var(--fs-sm)}
+</style>
+<style>
+/* ================= EDA ================= */
+.hist-wrap{grid-template-columns:1fr 440px;gap:56px;align-items:center}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:22px 0 26px;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.stat-row div{padding:14px 0}
+.stat-row b{display:block;font-size:36px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat-row span{font-size:var(--fs-xs);color:var(--fg-2)}
+#histSvg rect.bar{fill:var(--fg);transition:y .7s var(--ease-io),height .7s var(--ease-io)}
+#histSvg line.mean{stroke:var(--acc-bad);stroke-width:3;transition:transform .7s var(--ease-io)}
+#histSvg line.median{stroke:var(--good);stroke-width:3;stroke-dasharray:6 5;transition:transform .7s var(--ease-io)}
+.key{display:flex;gap:26px;font-size:var(--fs-xs);color:var(--fg-2);margin-top:8px}
+.key span{display:flex;align-items:center;gap:8px}
+.key i{width:24px;height:3px;background:var(--acc-bad)}
+.key i.md{background:repeating-linear-gradient(90deg,var(--good) 0 6px,transparent 6px 11px)}
+.rel{grid-template-columns:1fr 470px;gap:56px}
+.heat{display:grid;grid-template-columns:110px repeat(4,1fr);gap:4px;font-size:var(--fs-xs)}
+.heat span{display:grid;place-items:center;height:62px;border-radius:3px;font-variant-numeric:tabular-nums;font-weight:700;font-size:20px}
+.heat .lab{background:none !important;font-weight:600;font-size:16px;color:var(--fg-2);justify-items:start;height:auto}
+.heat .top{height:32px;justify-items:center}
+.ans{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.ans figure{margin:0}
+.ans figcaption{font-size:var(--fs-xs);font-weight:700;margin-bottom:6px}
+.same{display:grid;grid-template-columns:repeat(5,auto);justify-content:start;gap:0 56px;margin-top:34px;padding-top:22px;border-top:1.5px solid var(--line)}
+.same div span{display:block;font-size:var(--fs-xs);color:var(--fg-2)}
+.same div b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* ================= FE ================= */
+.fe .tbl th.new{color:var(--fg)}
+.fe .tbl th.new::after{content:"";display:block;height:5px;background:var(--hi);margin-top:6px;border-radius:1px}
+.fe .tbl td.new{background:color-mix(in srgb,var(--hi) 16%,transparent)}
+.fe-grid{grid-template-columns:1fr 470px;gap:48px;margin-top:34px;align-items:start}
+.trap{border:2px solid var(--acc-bad);border-radius:8px;padding:22px 26px}
+.trap b{display:block;font-size:var(--fs-sm);color:var(--acc-bad);margin-bottom:6px}
+.trap p{font-size:var(--fs-xs);line-height:1.5}
+.trap code{font-variation-settings:"MONO" 1;font-size:16px}
+
+/* ================= selection ================= */
+.sel{display:grid;gap:0}
+.sel > div{display:grid;grid-template-columns:150px 1fr 280px;gap:24px;padding:20px 0;border-top:1.5px solid var(--line);align-items:baseline}
+.sel > div:last-child{border-bottom:1.5px solid var(--line)}
+.sel b{font-size:var(--fs-body)}
+.sel p{font-size:var(--fs-xs);line-height:1.45;color:var(--fg-2)}
+.sel p strong{color:var(--fg);font-weight:600}
+.sel code{font-variation-settings:"MONO" 1;font-size:16px;color:var(--hi);line-height:1.6}
+
+/* ================= models ================= */
+.ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-bottom:38px}
+.ladder > div{padding:18px 22px 18px 0;border-top:4px solid var(--fg-2)}
+.ladder > div:nth-child(2){border-top-color:var(--fg)}
+.ladder > div:nth-child(3){border-top-color:var(--hi)}
+.ladder b{display:block;font-size:var(--fs-body)}
+.ladder p{font-size:var(--fs-xs);color:var(--fg-2);line-height:1.45}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.metrics h3{font-size:var(--fs-sm);margin-bottom:6px;color:var(--fg-2)}
+.metrics dl{margin:0;display:grid;grid-template-columns:130px 1fr;gap:0}
+.metrics dt,.metrics dd{padding:9px 0;border-top:1px solid var(--line);font-size:var(--fs-xs);line-height:1.4}
+.metrics dt{font-weight:800;font-size:var(--fs-sm)}
+.metrics dd{margin:0}
+
+/* ================= CV ================= */
+.cv-wrap{grid-template-columns:1fr 520px;gap:64px;align-items:center}
+.folds{display:grid;gap:10px}
+.fold{display:grid;grid-template-columns:90px repeat(5,1fr) 130px;gap:6px;align-items:center;font-size:var(--fs-xs)}
+.fold span.b{height:46px;border-radius:3px;background:var(--surface);border:1.5px solid var(--line)}
+.fold span.b.v{background:var(--hi);border-color:var(--hi)}
+.fold .sc i{font-style:normal}
+.fold span.b.v{transform-origin:left}
+.fold .sc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;font-variation-settings:"MONO" 1}
+.fold .lb{color:var(--fg-2)}
+.fold.tot{margin-top:12px;padding-top:14px;border-top:2px solid var(--fg)}
+.fold.tot .sc{font-size:22px}
+.cv-key{display:flex;gap:28px;margin-top:20px;font-size:var(--fs-xs);color:var(--fg-2)}
+.cv-key span{display:flex;align-items:center;gap:10px}
+.cv-key i{width:26px;height:16px;border-radius:2px;background:var(--surface);border:1.5px solid var(--line)}
+.cv-key i.v{background:var(--hi);border-color:var(--hi)}
+
+/* ================= overfit ================= */
+.of-wrap{grid-template-columns:1fr 460px;gap:56px;align-items:center}
+.range{width:100%;accent-color:var(--ink);margin:6px 0 4px}
+.range-l{display:flex;justify-content:space-between;font-size:var(--fs-xs);color:var(--fg-2)}
+.verdict-big{font-size:46px;font-weight:820;letter-spacing:-.02em;line-height:1.05;margin:24px 0 12px}
+.of-wrap .why{font-size:var(--fs-sm);line-height:1.45;color:var(--fg-2);min-height:130px}
+#ofSvg .train{stroke:var(--fg);stroke-width:3.5;fill:none}
+#ofSvg .val{stroke:var(--bad);stroke-width:3.5;fill:none}
+#ofSvg .cursor{stroke:var(--fg-2);stroke-width:1.5;stroke-dasharray:5 5}
+#ofSvg .mv{transition:transform .38s var(--ease-out)}
+#ofSvg .zone{fill:var(--hi);opacity:.28}
+
+/* ================= loop ================= */
+.loop-wrap{grid-template-columns:600px 1fr;gap:64px;align-items:center}
+.backs{list-style:none;margin:0;padding:0}
+.backs li{display:grid;grid-template-columns:200px 1fr;gap:20px;padding:16px 0;border-top:1.5px solid var(--line);font-size:var(--fs-xs);line-height:1.45}
+.backs li:last-child{border-bottom:1.5px solid var(--line)}
+.backs li b{font-size:var(--fs-sm)}
+#loopSvg text{font-family:var(--sans);fill:var(--fg)}
+#loopSvg .ring{fill:none;stroke:var(--line);stroke-width:2}
+#loopSvg .spin{fill:none;stroke:var(--hi);stroke-width:6;stroke-linecap:round}
+#loopSvg{overflow:visible}
+
+/* ================= cheat sheet ================= */
+.cheat{border-collapse:collapse;width:100%}
+.cheat th{text-align:left;font-size:var(--fs-xs);color:var(--fg-2);font-weight:700;padding:0 20px 10px 0;border-bottom:2px solid var(--fg)}
+.cheat td{padding:10px 20px 10px 0;border-bottom:1px solid var(--line);font-size:19px;line-height:1.35;vertical-align:top}
+.cheat td:first-child{font-weight:800;width:44px;font-size:22px}
+.cheat td:nth-child(2){font-weight:700;width:230px}
+.cheat td:nth-child(3){color:var(--fg-2);width:470px}
+.cheat td:last-child{font-variation-settings:"MONO" 1;font-size:16px}
+
+/* ================= close ================= */
+.close{display:grid;grid-template-columns:1fr 1fr;gap:80px;height:100%;align-items:end}
+.close .display{font-size:124px}
+.habits{list-style:none;margin:0;padding:0;counter-reset:h}
+.habits li{display:grid;grid-template-columns:60px 1fr;padding:22px 0;border-top:1.5px solid var(--line);font-size:var(--fs-sm);line-height:1.4}
+.habits li:last-child{border-bottom:1.5px solid var(--line)}
+.habits li::before{counter-increment:h;content:counter(h);font-size:40px;font-weight:840;color:var(--hi);line-height:1}
+.habits b{display:block;font-size:var(--fs-body)}
+
+/* ================= reduced motion ================= */
+@media (prefers-reduced-motion:reduce){
+  .slides,.drawer,.pipe-bar span i{transition:none}
+  .s-title.active h1{animation:none}
+  .tbl td.hl::before{animation:none}
+  .slide.active .map button::before,.tbl .fl .o,.tbl .fl .n,.tbl tr.gone.fresh td,.tbl tr.gone.fresh td::after{animation:none}
+  .tbl .fl .o{display:none}
+  .step-mark,#ofSvg .mv{transition:none}
+  #scaleSvg .dot,#histSvg rect.bar,#histSvg line{transition:none}
+}
+
+/* ================= small screens: scrolling document ================= */
+@media (max-width:820px){
+  :root{--fs-display:56px;--fs-h2:30px;--fs-h3:21px;--fs-lede:19px;--fs-body:17px;--fs-sm:16px;--fs-xs:14px;--fs-code:12.5px;--pad-x:16px}
+  body{overflow:auto;background:var(--paper)}
+  .viewport{position:static}
+  .stage,.slides{position:static;width:auto;height:auto;transform:none !important;overflow:visible;background:none;box-shadow:none !important}
+  .slide{position:relative;visibility:visible;padding:44px 16px 52px}
+  .chrome,.drawer{display:none}
+  .grid,.g2,.g57,.g75,.g3,.s-title .grid,.opener,.profile,.cleaner,.box-wrap,.scaler,.flow,.hist-wrap,.rel,.fe-grid,.cv-wrap,.of-wrap,.loop-wrap,.close,.src,.mech,.kinds,.ladder,.metrics,.ans{grid-template-columns:1fr !important}
+  .grid{gap:28px}
+  .s-title h1{font-size:52px;overflow-wrap:anywhere}
+  .opener{gap:24px;height:auto}
+  .opener .num{border-right:0;padding-right:0;border-bottom:1.5px solid var(--line);padding-bottom:20px;gap:12px}
+  .opener .digit{font-size:120px}
+  .opener .name{font-size:40px}
+  .map{grid-template-columns:1fr 1fr}
+  .map button{min-height:0;padding-bottom:18px}
+  .map .i{font-size:34px}
+  .map .t{font-size:18px}
+  .loopback{display:none}
+  .qa .row{grid-template-columns:1fr;gap:4px}
+  .qa .row.h{display:none}
+  .sel > div{grid-template-columns:1fr;gap:6px}
+  .backs li{grid-template-columns:1fr;gap:4px}
+  .scroll-x{overflow-x:auto}
+  .tbl,.opts,.cheat,.dict{display:block;overflow-x:auto;max-width:100%}
+  .slide{overflow-x:clip}
+  .grid > *,.opener > *,.flow > *,.scaler > *,.close > *{min-width:0}
+  .s-title.active h1{animation:none}
+  .s-title .foot{flex-wrap:wrap;gap:16px 32px}
+  .opener .digit{margin-left:0}
+  .code,.out{overflow-x:auto}
+  .enc{grid-template-columns:1fr}
+  .enc .arrow{display:none}
+  .heat{grid-template-columns:80px repeat(4,1fr)}
+  .heat span{height:44px;font-size:15px}
+  .same{grid-template-columns:repeat(2,auto);gap:12px 32px}
+  .stat-row b{font-size:24px}
+  .verdict-big{font-size:30px}
+  .close .display{font-size:56px}
+  .fold{grid-template-columns:60px repeat(5,1fr) 64px}
+  .slide > .ex{
+    display:block;margin-top:28px;background:var(--ledger);color:#E3EDE6;border-radius:10px;padding:22px 20px;font-family:var(--ar);
+  }
+  .slide > .ex::before{content:"شرح مبسط";display:inline-block;background:var(--hi);color:var(--ink);font-weight:600;font-size:14px;padding:1px 10px;border-radius:3px;margin-bottom:10px}
+  .ex h4{font-size:20px}
+  .ex p,.ex li{font-size:16px}
+  .ex .eg{font-size:15px}
+}
+
+/* ================= print ================= */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:var(--paper)}
+  .viewport{position:static}
+  .stage,.slides{position:static;transform:none !important;height:auto;overflow:visible}
+  .slide{position:relative;visibility:visible;height:900px;break-after:page}
+  .chrome,.drawer,.slide > .ex{display:none !important}
+  .s-title h1{animation:none !important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="viewport">
+<main class="stage" id="stage">
+<div class="slides" id="slides">
+
+<!-- 1 title -->
+<section class="slide dark s-title" data-part="0" data-hook="title" aria-label="Title">
+  <div class="grid">
+    <div class="left">
+      <h1>Data analysis, step by step</h1>
+      <p class="sub" data-a="up" data-delay="900">Nine stages that turn a messy spreadsheet into an answer you can defend. We follow one small dataset the whole way.</p>
+      <div class="foot" data-a="fade" data-delay="1100">
+        <span><b>Running example</b>Baghdad apartment listings</span>
+        <span><b>Tools</b>Python, pandas, scikit-learn</span>
+      </div>
+    </div>
+    <div class="right" data-a="fade" data-delay="300">
+      <table class="tbl" id="titleTbl" aria-label="Raw apartment listings"></table>
+      <div class="legend"><span><i></i>Something is wrong in this cell</span></div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>عن ماذا يتكلم هذا العرض؟</h4>
+    <p>تحليل البيانات ليس خطوة واحدة، بل <b>سلسلة خطوات</b> مرتبة. كل خطوة تجهّز البيانات للخطوة التي بعدها.</p>
+    <p>سنأخذ جدولاً صغيراً لشقق في بغداد (المنطقة، المساحة، عدد الغرف، سنة البناء، السعر)، ونتابعه من أول خطوة إلى آخر خطوة.</p>
+    <div class="eg"><strong>انظر للجدول على اليمين</strong>الخلايا المعلَّمة فيها مشاكل: قيمة مفقودة، رقم مستحيل، صف مكرر، أو كتابة غير موحدة. هذه البيانات "الخام" هي ما نستلمه عادة في الواقع.</div>
+  </aside>
+</section>
+
+<!-- 2 map -->
+<section class="slide" data-part="0" data-stagger="160" aria-label="The nine stages">
+  <div class="head">
+    <h2>Nine stages, in order</h2>
+    <p class="lede">Each stage hands cleaner, better-shaped data to the next. Select a stage to jump to it.</p>
+  </div>
+  <div class="map" data-build="up">
+    <button data-go="3"><span class="i">1</span><span class="t">Define the question</span><span class="d">What decision does this support?</span></button>
+    <button data-go="4"><span class="i">2</span><span class="t">Collect and profile</span><span class="d">Get the data, then measure it</span></button>
+    <button data-go="6" class="heavy"><span class="i">3</span><span class="t">Clean</span><span class="d">Fix what is wrong in the rows</span></button>
+    <button data-go="10" class="heavy"><span class="i">4</span><span class="t">Preprocess</span><span class="d">Make it readable by a model</span></button>
+    <button data-go="14"><span class="i">5</span><span class="t">Explore (EDA)</span><span class="d">Look before you model</span></button>
+    <button data-go="18"><span class="i">6</span><span class="t">Engineer features</span><span class="d">Create better inputs</span></button>
+    <button data-go="20"><span class="i">7</span><span class="t">Select features</span><span class="d">Keep the inputs that help</span></button>
+    <button data-go="21"><span class="i">8</span><span class="t">Model and evaluate</span><span class="d">Train, then test honestly</span></button>
+    <button data-go="24"><span class="i">9</span><span class="t">Communicate</span><span class="d">Explain, deploy, monitor</span></button>
+  </div>
+  <div class="map-note" data-a="fade" data-delay="900">
+    <span class="sw"></span>
+    <p class="sm">Cleaning and preparing data is where most of the hours go. In Anaconda's 2020 survey, practitioners said loading and cleaning data took about 45% of their time.</p>
+  </div>
+  <aside class="ex">
+    <h4>الخطوات التسع</h4>
+    <ol>
+      <li><b>حدد السؤال:</b> ماذا نريد أن نعرف بالضبط؟</li>
+      <li><b>اجمع البيانات وافحصها:</b> من أين نأتي بها، وما شكلها؟</li>
+      <li><b>التنظيف:</b> إصلاح الأخطاء في الصفوف.</li>
+      <li><b>المعالجة المسبقة:</b> تحويل البيانات لشكل يفهمه النموذج (أرقام، مقاييس متقاربة).</li>
+      <li><b>التحليل الاستكشافي EDA:</b> رسم البيانات وفهمها.</li>
+      <li><b>هندسة الميزات:</b> صنع أعمدة جديدة مفيدة.</li>
+      <li><b>اختيار الميزات:</b> نحتفظ بالأعمدة المفيدة فقط.</li>
+      <li><b>بناء النموذج وتقييمه.</b></li>
+      <li><b>عرض النتائج</b> ونشر النموذج ومراقبته.</li>
+    </ol>
+    <div class="eg"><strong>معلومة</strong>الخطوتان 3 و 4 (المعلَّمتان بالأصفر) تأخذان أغلب وقت المحلل، تقريباً نصف الوقت.</div>
+  </aside>
+</section>
+
+<!-- 3 stage 1 -->
+<section class="slide dark" data-part="1" aria-label="Stage 1: Define the question">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="1">1</div><div class="of">Stage 1 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Define the question</div><p class="q">What decision will this analysis support?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Turn a vague wish into something you can measure</h3>
+      <div class="qa" data-build="up">
+        <div class="row h"><span></span><span>Vague</span><span>Answerable</span></div>
+        <div class="row"><span>Question</span><span class="no">Tell me about house prices</span><span>Predict the asking price of an apartment in Baghdad from its listing</span></div>
+        <div class="row"><span>Target</span><span class="no">Prices in general</span><span>The <b>price</b> column, in millions of IQD</span></div>
+        <div class="row"><span>Unit of data</span><span class="no">The market</span><span>One row per listing</span></div>
+        <div class="row"><span>Success</span><span class="no">A good model</span><span>Typical error under 25 M IQD on listings the model has never seen</span></div>
+      </div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 1: حدد السؤال</h4>
+    <p>قبل أن نلمس البيانات، يجب أن نعرف <b>ماذا نريد بالضبط</b>. السؤال الغامض يعطي تحليلاً بلا فائدة.</p>
+    <ul>
+      <li><b>السؤال:</b> نريد توقع سعر الشقة من معلوماتها.</li>
+      <li><b>الهدف (Target):</b> العمود الذي نريد توقعه، هنا هو السعر.</li>
+      <li><b>وحدة البيانات:</b> كل صف = إعلان شقة واحدة.</li>
+      <li><b>مقياس النجاح:</b> رقم واضح، مثلاً: الخطأ أقل من 25 مليون دينار.</li>
+    </ul>
+    <div class="eg"><strong>تشبيه</strong>مثل الطبيب: لا يطلب كل الفحوصات عشوائياً، بل يحدد أولاً ماذا يبحث عنه.</div>
+  </aside>
+</section>
+
+<!-- 4 stage 2 -->
+<section class="slide dark" data-part="2" aria-label="Stage 2: Collect and profile">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="2">2</div><div class="of">Stage 2 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Collect and profile</div><p class="q">Where does the data come from, and what does each column mean?</p></div>
+    </div>
+    <div class="body">
+      <div class="src" data-build="up">
+        <div><b>Files</b><p>CSV, Excel, JSON exports</p><code>pd.read_csv()</code></div>
+        <div><b>Databases</b><p>Company tables queried with SQL</p><code>pd.read_sql()</code></div>
+        <div><b>APIs</b><p>Services that return JSON</p><code>requests.get()</code></div>
+        <div><b>Web pages</b><p>Listings sites, if their terms allow it</p><code>BeautifulSoup</code></div>
+      </div>
+      <h3 data-a="fade" data-delay="500" style="margin-bottom:12px">Write a data dictionary first</h3>
+      <table class="dict" data-a="up" data-delay="600">
+        <tr><td>id</td><td>integer</td><td>Listing number, should be unique</td></tr>
+        <tr><td>district</td><td>category</td><td>Karrada, Mansour, Zayouna, Jadriya, Adhamiya</td></tr>
+        <tr><td>area_m2</td><td>number</td><td>Floor area in square metres</td></tr>
+        <tr><td>rooms</td><td>integer</td><td>Bedrooms, at least 1</td></tr>
+        <tr><td>built</td><td>year</td><td>Year of construction</td></tr>
+        <tr><td>price</td><td>number</td><td>Asking price in millions of IQD. This is the target.</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 2: جمع البيانات</h4>
+    <p>البيانات تأتي من مصادر مختلفة: <b>ملفات</b> (CSV, Excel)، <b>قواعد بيانات</b> (SQL)، <b>واجهات API</b>، أو <b>مواقع الإنترنت</b>.</p>
+    <p><b>قاموس البيانات</b> هو جدول صغير يشرح كل عمود: اسمه، نوعه، ومعناه، وما هي القيم المقبولة فيه.</p>
+    <div class="eg"><strong>لماذا القاموس مهم؟</strong>لأنه يخبرنا ما هو "الطبيعي". مثلاً: عدد الغرف يجب أن يكون 1 أو أكثر، إذن أي صف فيه 0 غرف هو خطأ.</div>
+  </aside>
+</section>
+
+<!-- 5 profile -->
+<section class="slide" data-part="2" aria-label="Profiling the data">
+  <div class="head">
+    <h2>Profile before you touch anything</h2>
+  </div>
+  <div class="grid profile fill">
+    <div class="stack">
+      <pre class="code" data-a="up"><span class="k">import</span> pandas <span class="k">as</span> pd
+df = pd.<span class="f">read_csv</span>(<span class="s">"listings.csv"</span>)
+
+df.<span class="f">shape</span>            <span class="c"># rows, columns</span>
+df.<span class="f">info</span>()           <span class="c"># types, non-null counts</span>
+df.<span class="f">describe</span>()       <span class="c"># min, mean, max</span>
+df.<span class="f">isna</span>().<span class="f">sum</span>()     <span class="c"># missing per column</span>
+df.<span class="f">duplicated</span>().<span class="f">sum</span>()</pre>
+      <pre class="out" data-a="up" data-delay="200">&lt;class 'DataFrame'&gt;  10 rows, 6 columns
+ #  Column    Non-Null  Dtype
+ 0  id        10        int64
+ 1  district  10        object
+ 2  area_m2   10        <span class="bad">object</span>   &lt;- should be a number
+ 3  rooms     10        int64
+ 4  built      <span class="bad">9</span>        float64
+ 5  price      <span class="bad">9</span>        float64</pre>
+    </div>
+    <div>
+      <h3 data-a="fade" data-delay="300" style="margin-bottom:10px">What the profile tells us</h3>
+      <ul class="finds" data-build="up">
+        <li><span><b>area_m2</b> is stored as text, so something like <span class="mono">"130 m2"</span> is hiding in it.</span></li>
+        <li><span><b>built</b> and <b>price</b> each have one missing value. A missing price is a missing target.</span></li>
+        <li><span><b>rooms</b> has a minimum of 0, which the dictionary says is impossible.</span></li>
+        <li><span>Once converted to numbers, <b>area_m2</b> has a maximum of 9999, a typical placeholder for "unknown".</span></li>
+        <li><span>One row is an exact duplicate, and <b>district</b> has 7 spellings for 5 places.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>افحص البيانات أولاً</h4>
+    <p>قبل التنظيف، نستخدم أوامر بسيطة في pandas لنعرف حالة البيانات:</p>
+    <ul>
+      <li><code>shape</code>: كم صف وكم عمود.</li>
+      <li><code>info()</code>: نوع كل عمود، وكم قيمة غير فارغة فيه.</li>
+      <li><code>describe()</code>: أصغر قيمة، أكبر قيمة، والمعدل.</li>
+      <li><code>isna().sum()</code>: عدد القيم المفقودة في كل عمود.</li>
+    </ul>
+    <div class="eg"><strong>لاحظ</strong>عمود المساحة نوعه <code>object</code> أي نص! السبب أن أحد الصفوف مكتوب فيه "130 m2" بدل الرقم 130. هذه أول مشكلة اكتشفناها بدون أن نفتح الملف بعيننا.</div>
+  </aside>
+</section>
+
+<!-- 6 stage 3 -->
+<section class="slide dark" data-part="3" aria-label="Stage 3: Clean">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="3">3</div><div class="of">Stage 3 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Clean</div><p class="q">Which rows and values are wrong, and what is the right fix for each?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Six problems you will meet in almost every dataset</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">dup</span><span><b>Duplicate rows</b>The same listing entered twice counts twice in every average.</span></li>
+        <li><span class="k">type</span><span><b>Wrong types</b>Numbers stored as text, like <span class="mono">"130 m2"</span>, dates stored as strings.</span></li>
+        <li><span class="k">text</span><span><b>Inconsistent labels</b><span class="mono">"mansour"</span>, <span class="mono">"MANSOUR"</span> and <span class="mono">" Mansour"</span> become three groups.</span></li>
+        <li><span class="k">fake</span><span><b>Placeholders</b>9999, 0 or -1 meaning "unknown". They look valid and are not.</span></li>
+        <li><span class="k">NaN</span><span><b>Missing values</b>Most models refuse to train on them.</span></li>
+        <li><span class="k">far</span><span><b>Outliers</b>Extreme values. Some are errors, some are the most interesting rows.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 3: التنظيف</h4>
+    <p>التنظيف يعني إصلاح الأخطاء الموجودة داخل البيانات. أشهر 6 مشاكل:</p>
+    <ol>
+      <li><b>صفوف مكررة:</b> نفس الشقة مكتوبة مرتين.</li>
+      <li><b>نوع خاطئ:</b> رقم مكتوب كنص.</li>
+      <li><b>كتابة غير موحدة:</b> "mansour" و "MANSOUR" يعتبرها الحاسوب شيئين مختلفين.</li>
+      <li><b>قيم وهمية:</b> مثل 9999 أو 0 بمعنى "لا نعرف".</li>
+      <li><b>قيم مفقودة (NaN):</b> خلايا فارغة.</li>
+      <li><b>قيم شاذة (Outliers):</b> أرقام بعيدة جداً عن الباقي.</li>
+    </ol>
+    <div class="eg"><strong>قاعدة ذهبية</strong>"Garbage in, garbage out": إذا أدخلت بيانات سيئة للنموذج، ستخرج نتائج سيئة مهما كان النموذج قوياً.</div>
+  </aside>
+</section>
+
+<!-- 7 clean demo -->
+<section class="slide" data-part="3" data-hook="clean" aria-label="Cleaning the table, step by step">
+  <div class="head" style="margin-bottom:28px">
+    <h2>Clean the table one fix at a time</h2>
+  </div>
+  <div class="grid cleaner fill">
+    <div data-a="fade">
+      <table class="tbl" id="cleanTbl" aria-live="polite" aria-label="Apartment listings being cleaned"></table>
+    </div>
+    <div data-a="up" data-delay="150">
+      <div class="steps-wrap"><span class="step-mark" id="stepMark" aria-hidden="true"></span><ol class="steps-list" id="cleanSteps">
+        <li><span><b>Drop duplicates</b>Row 101 appears twice</span></li>
+        <li><span><b>Fix types</b>Strip units, convert to numbers</span></li>
+        <li><span><b>Standardise labels</b>Trim spaces, one capitalisation</span></li>
+        <li><span><b>Mark placeholders as missing</b>9999 m² and 0 rooms</span></li>
+        <li><span><b>Handle missing values</b>Fill inputs, drop rows with no target</span></li>
+        <li><span><b>Flag outliers</b>Check them, do not delete them blindly</span></li>
+      </ol></div>
+      <div class="controls">
+        <button class="btn solid" id="cleanNext">Next fix</button>
+        <button class="btn" id="cleanReset">Start over</button>
+      </div>
+      <pre class="code fix-code" id="cleanCode"><span class="c"># press Next fix</span></pre>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>تنظيف الجدول خطوة بخطوة</h4>
+    <p>اضغط زر <b>Next fix</b> لترى كل إصلاح. الخلايا التي تتغير تظهر بالأصفر.</p>
+    <ol>
+      <li>نحذف الصف المكرر (101).</li>
+      <li>نحول "130 m2" إلى الرقم 130.</li>
+      <li>نوحد أسماء المناطق: "mansour" و "MANSOUR" تصبح "Mansour".</li>
+      <li>9999 و 0 غرف ليست بيانات حقيقية، نحولها إلى "مفقود" NaN.</li>
+      <li>نملأ الخلايا المفقودة بالوسيط (median). أما الصف الذي ليس فيه سعر، فنحذفه لأن السعر هو ما نريد تعلمه.</li>
+      <li>السعر 2950 كبير جداً، نعلّمه ونتحقق منه، ولا نحذفه مباشرة.</li>
+    </ol>
+    <div class="eg"><strong>مهم</strong>الترتيب مهم: لو ملأنا القيم المفقودة قبل أن نحول 9999 إلى مفقود، سيدخل الرقم 9999 في حساب الوسيط ويفسد النتيجة.</div>
+  </aside>
+</section>
+
+<!-- 8 missing -->
+<section class="slide" data-part="3" aria-label="Missing values">
+  <div class="head" style="margin-bottom:32px">
+    <h2>Missing values: first ask why they are missing</h2>
+  </div>
+  <div class="mech" data-build="up">
+    <div><b>MCAR</b><span class="full">Missing completely at random</span><p>A form crashed for a random 2% of users. Dropping or filling barely biases anything.</p></div>
+    <div><b>MAR</b><span class="full">Missing at random, given other columns</span><p>Older buildings more often lack a <span class="mono">built</span> year. Fill using the related columns.</p></div>
+    <div><b>MNAR</b><span class="full">Missing not at random</span><p>Sellers of expensive flats hide the price. The missingness itself carries information.</p></div>
+  </div>
+  <table class="opts" data-a="up" data-delay="400">
+    <thead><tr><th>Strategy</th><th>pandas / scikit-learn</th><th>Use it when</th></tr></thead>
+    <tbody>
+      <tr><td>Drop rows</td><td><code>df.dropna(subset=["price"])</code></td><td>The target is missing, or very few rows are affected</td></tr>
+      <tr><td>Median or mode</td><td><code>df["built"].fillna(df["built"].median())</code></td><td>Numbers with outliers (median), or categories (mode)</td></tr>
+      <tr><td>Group median</td><td><code>df.groupby("district")["area_m2"].transform("median")</code></td><td>The value depends on a group, like area by district</td></tr>
+      <tr><td>Model-based</td><td><code>KNNImputer()</code>, <code>IterativeImputer()</code></td><td>Several related columns can predict the gap</td></tr>
+      <tr><td>Add a flag</td><td><code>df["built_missing"] = df["built"].isna()</code></td><td>Missingness might itself predict the target (MNAR)</td></tr>
+    </tbody>
+  </table>
+  <aside class="ex">
+    <h4>القيم المفقودة</h4>
+    <p>أولاً نسأل: <b>لماذا</b> القيمة مفقودة؟ هناك 3 أنواع:</p>
+    <ul>
+      <li><b>MCAR:</b> مفقودة بالصدفة تماماً. لا مشكلة كبيرة.</li>
+      <li><b>MAR:</b> فقدانها مرتبط بعمود آخر نعرفه (مثل: البيوت القديمة غالباً بدون سنة بناء).</li>
+      <li><b>MNAR:</b> فقدانها مرتبط بالقيمة نفسها (مثل: أصحاب الشقق الغالية يخفون السعر).</li>
+    </ul>
+    <p>ثم نختار الحل: حذف الصف، الملء بالوسيط أو المنوال، الملء حسب المجموعة، أو استخدام نموذج للتخمين.</p>
+    <div class="eg"><strong>لماذا الوسيط وليس المعدل؟</strong>لو عندنا أسعار: 100، 120، 130، 5000. المعدل = 1337 (غير منطقي)، أما الوسيط = 125 (قريب من الواقع). الوسيط لا يتأثر بالقيم الشاذة.</div>
+  </aside>
+</section>
+
+<!-- 9 outliers -->
+<section class="slide" data-part="3" aria-label="Outliers">
+  <div class="head">
+    <h2>Outliers: an error, or the most interesting row?</h2>
+  </div>
+  <div class="grid box-wrap fill">
+    <div data-a="fade">
+      <svg class="chart" id="boxSvg" viewBox="0 0 860 360" role="img" aria-label="Box plot of apartment prices with the IQR fences marked; one listing at 2950 lies far beyond the upper fence"></svg>
+    </div>
+    <div>
+      <div class="rule" data-a="up" data-delay="200">
+        <b class="sm">The IQR rule</b>
+        <span class="f">Q1 − 1.5 × IQR</span>
+        <span class="f">Q3 + 1.5 × IQR</span>
+        <span class="xs muted">IQR = Q3 − Q1. Points beyond the fences are flagged. For roughly normal data a z-score above 3 works too.</span>
+      </div>
+      <ul class="decide" data-build="up">
+        <li><b>Impossible value</b>A 9999 m² flat, a negative age. Treat as missing.</li>
+        <li><b>Real but rare</b>A penthouse in Jadriya. Keep it, or cap it (winsorise) if it dominates the model.</li>
+        <li><b>Different population</b>A whole building sold as one listing. Remove it and say so in your report.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>القيم الشاذة (Outliers)</h4>
+    <p>القيمة الشاذة هي رقم بعيد جداً عن باقي الأرقام. نكتشفها بقاعدة <b>IQR</b>:</p>
+    <ul>
+      <li><b>Q1</b> = الربع الأول (25% من البيانات أقل منه).</li>
+      <li><b>Q3</b> = الربع الثالث (75% من البيانات أقل منه).</li>
+      <li><b>IQR = Q3 − Q1</b>، أي عرض "الصندوق" في الرسم.</li>
+      <li>أي قيمة أبعد من 1.5 × IQR عن الصندوق نعتبرها شاذة.</li>
+    </ul>
+    <p>بعدها نقرر: هل هي <b>خطأ</b> (نحذفها أو نجعلها مفقودة) أم <b>حقيقية</b> (نحتفظ بها)؟</p>
+    <div class="eg"><strong>مثال</strong>سعر 2950 مليون قد يكون بنتهاوس حقيقي في الجادرية. حذفه بدون تفكير يعني أن النموذج لن يتعلم أبداً عن الشقق الفاخرة.</div>
+  </aside>
+</section>
+
+<!-- 10 stage 4 -->
+<section class="slide dark" data-part="4" aria-label="Stage 4: Preprocess">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="4">4</div><div class="of">Stage 4 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Preprocess</div><p class="q">Clean data is correct. Is it in a shape a model can read?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Four things most models expect</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">num</span><span><b>Numbers only</b>Text categories like <span class="mono">district</span> must be encoded.</span></li>
+        <li><span class="k">scale</span><span><b>Comparable scales</b>Area in hundreds and rooms in single digits confuse distance-based and gradient-based models.</span></li>
+        <li><span class="k">split</span><span><b>No peeking</b>Every transform learns from the training rows only.</span></li>
+        <li><span class="k">repeat</span><span><b>Repeatable steps</b>New listings next month must go through exactly the same transforms.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 4: المعالجة المسبقة</h4>
+    <p>التنظيف جعل البيانات <b>صحيحة</b>. المعالجة المسبقة تجعلها <b>مناسبة للنموذج</b>.</p>
+    <ul>
+      <li>النموذج يفهم <b>أرقاماً فقط</b>، فنحول النصوص (مثل اسم المنطقة) إلى أرقام.</li>
+      <li>نجعل الأعمدة <b>بمقاييس متقاربة</b>، لأن المساحة (مئات) أكبر بكثير من عدد الغرف (آحاد).</li>
+      <li>نتعلم التحويلات من بيانات <b>التدريب فقط</b>.</li>
+      <li>نحفظ الخطوات لنطبقها بنفس الطريقة على أي بيانات جديدة.</li>
+    </ul>
+    <div class="eg"><strong>تشبيه</strong>التنظيف = غسل الخضار. المعالجة المسبقة = تقطيعها بالحجم المناسب للطبخة.</div>
+  </aside>
+</section>
+
+<!-- 11 encoding -->
+<section class="slide" data-part="4" aria-label="Encoding categories">
+  <div class="head" style="margin-bottom:32px">
+    <h2>Encoding: turn categories into numbers</h2>
+  </div>
+  <div class="enc">
+    <table class="tbl" data-a="fade">
+      <thead><tr><th>district</th></tr></thead>
+      <tbody><tr><td><span>Karrada</span></td></tr><tr><td><span>Mansour</span></td></tr><tr><td><span>Zayouna</span></td></tr><tr><td><span>Jadriya</span></td></tr><tr><td><span>Mansour</span></td></tr></tbody>
+    </table>
+    <div class="arrow" data-a="wipe" data-delay="250"></div>
+    <table class="tbl" data-a="wipe" data-delay="450">
+      <thead><tr><th class="n">Karrada</th><th class="n">Mansour</th><th class="n">Zayouna</th><th class="n">Jadriya</th><th class="n">Adhamiya</th></tr></thead>
+      <tbody>
+        <tr><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td></tr>
+        <tr><td class="n"><span>0</span></td><td class="n one"><span>1</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td><td class="n"><span>0</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="kinds" data-build="up">
+    <div><b>One-hot</b><p>One 0/1 column per category. No fake order between districts.</p><p class="use">For unordered categories with few values. <span class="mono">OneHotEncoder</span></p></div>
+    <div><b>Ordinal</b><p>Map ordered levels to 0, 1, 2: finish quality basic, good, luxury.</p><p class="use">Only when the order is real. <span class="mono">OrdinalEncoder</span></p></div>
+    <div><b>Target or frequency</b><p>Replace each district with its mean price or its count.</p><p class="use">For hundreds of categories. Learn it on training rows only. <span class="mono">TargetEncoder</span></p></div>
+  </div>
+  <aside class="ex">
+    <h4>الترميز (Encoding)</h4>
+    <p>النموذج لا يفهم كلمة "Mansour"، لذلك نحولها إلى أرقام. أشهر 3 طرق:</p>
+    <ul>
+      <li><b>One-hot:</b> نصنع عموداً لكل منطقة، فيه 1 إذا كانت الشقة في هذه المنطقة و 0 إذا لا (انظر الجدول).</li>
+      <li><b>Ordinal:</b> نعطي أرقاماً مرتبة (0، 1، 2) فقط عندما يكون هناك ترتيب حقيقي، مثل: عادي، جيد، فاخر.</li>
+      <li><b>Target encoding:</b> نضع بدل اسم المنطقة معدل السعر فيها. مفيد عندما يكون عدد الفئات كبيراً جداً.</li>
+    </ul>
+    <div class="eg"><strong>خطأ شائع</strong>لو أعطينا الكرادة = 1، المنصور = 2، زيونة = 3، سيظن النموذج أن زيونة "أكبر" من الكرادة! لذلك نستخدم One-hot للفئات غير المرتبة.</div>
+  </aside>
+</section>
+
+<!-- 12 scaling -->
+<section class="slide" data-part="4" data-hook="scale" aria-label="Scaling numbers">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Scaling changes the units, not the shape</h2>
+  </div>
+  <div class="scaler fill">
+    <div class="plot" data-a="fade">
+      <svg class="chart" id="scaleSvg" viewBox="0 0 900 380" role="img" aria-label="Apartment areas plotted on a number line under the selected scaling"></svg>
+      <p class="caption">Nine cleaned listings, two columns on one shared axis. The yellow dot is listing 105 (210 m², 5 rooms). The largest flat is 330 m².</p>
+    </div>
+    <div data-a="up" data-delay="150">
+      <div class="seg" role="group" aria-label="Scaling method" id="scaleSeg">
+        <button aria-pressed="true" data-m="raw">Raw</button>
+        <button aria-pressed="false" data-m="minmax">Min-max</button>
+        <button aria-pressed="false" data-m="z">Standard</button>
+        <button aria-pressed="false" data-m="robust">Robust</button>
+      </div>
+      <div class="formula" id="scaleF">x</div>
+      <p class="sm">Listing 105 becomes area <b id="scaleV" class="mono">210</b>, rooms <b id="scaleR" class="mono">5</b></p>
+      <div class="when" id="scaleWhen" style="margin-top:16px"></div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>توحيد المقاييس (Scaling)</h4>
+    <p>اضغط على الأزرار وراقب النقاط: <b>الترتيب والمسافات النسبية لا تتغير</b>، فقط الأرقام على المحور تتغير.</p>
+    <ul>
+      <li><b>Min-max:</b> يضع كل القيم بين 0 و 1.</li>
+      <li><b>Standard (z-score):</b> يجعل المعدل = 0 والانحراف المعياري = 1.</li>
+      <li><b>Robust:</b> يستخدم الوسيط و IQR، فلا يتأثر كثيراً بالقيم الشاذة.</li>
+    </ul>
+    <div class="eg"><strong>متى نحتاجه؟</strong>نماذج مثل KNN و SVM والانحدار الخطي مع regularization والشبكات العصبية تحتاجه. أما نماذج الأشجار (Decision Tree, Random Forest) فلا تحتاجه.</div>
+  </aside>
+</section>
+
+<!-- 13 leakage -->
+<section class="slide" data-part="4" aria-label="Split first, then fit">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Split first, then fit every transform on the training rows</h2>
+  </div>
+  <div class="flow fill">
+    <div>
+      <div class="split-bar" data-a="wipe"><div class="tr">Train 80%: the model learns here</div><div class="te">Test 20%</div></div>
+      <p class="xs muted" data-a="fade" data-delay="300" style="margin-bottom:22px">The test rows play the role of next month's listings. Nothing may be learned from them.</p>
+      <div class="verdict no" data-a="up" data-delay="400"><i>✕</i><span><b>Scale the whole table, then split</b>The scaler's mean already includes the test rows. Test scores come out too good.</span></div>
+      <div class="verdict no" data-a="up" data-delay="480"><i>✕</i><span><b>Fill missing values with the overall median</b>Same leak, quieter.</span></div>
+      <div class="verdict yes" data-a="up" data-delay="560"><i>✓</i><span><b>Put every step in a Pipeline</b>fit() learns from training rows. predict() reuses what it learned.</span></div>
+    </div>
+    <pre class="code tight" data-a="up" data-delay="200"><span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.compose <span class="k">import</span> ColumnTransformer
+<span class="k">from</span> sklearn.pipeline <span class="k">import</span> Pipeline
+
+X_tr, X_te, y_tr, y_te = <span class="f">train_test_split</span>(
+    X, y, test_size=<span class="s">0.2</span>, random_state=<span class="s">42</span>)
+
+prep = <span class="f">ColumnTransformer</span>([
+  (<span class="s">"num"</span>, <span class="f">Pipeline</span>([
+      (<span class="s">"fill"</span>, <span class="f">SimpleImputer</span>(strategy=<span class="s">"median"</span>)),
+      (<span class="s">"scale"</span>, <span class="f">StandardScaler</span>())]),
+   [<span class="s">"area_m2"</span>, <span class="s">"rooms"</span>, <span class="s">"age"</span>]),
+  (<span class="s">"cat"</span>, <span class="f">OneHotEncoder</span>(handle_unknown=<span class="s">"ignore"</span>),
+   [<span class="s">"district"</span>]),
+])
+model = <span class="f">Pipeline</span>([(<span class="s">"prep"</span>, prep),
+                  (<span class="s">"reg"</span>, <span class="f">LinearRegression</span>())])
+model.<span class="f">fit</span>(X_tr, y_tr)      <span class="c"># learns from train only</span>
+model.<span class="f">score</span>(X_te, y_te)    <span class="c"># honest test score</span></pre>
+  </div>
+  <aside class="ex">
+    <h4>تسرب البيانات (Data Leakage)</h4>
+    <p>نقسم البيانات إلى <b>تدريب 80%</b> و <b>اختبار 20%</b>. بيانات الاختبار تمثل "المستقبل"، يعني شققاً لم يرها النموذج.</p>
+    <p><b>التسرب</b> يحدث عندما تصل معلومة من بيانات الاختبار إلى النموذج أثناء التدريب. النتيجة: درجة عالية في الاختبار، وفشل في الواقع.</p>
+    <ul>
+      <li>خطأ: نحسب المعدل للـ scaling من <b>كل</b> البيانات ثم نقسم.</li>
+      <li>صحيح: نقسم أولاً، ثم نحسب كل شيء من بيانات التدريب فقط.</li>
+    </ul>
+    <div class="eg"><strong>تشبيه</strong>مثل طالب رأى أسئلة الامتحان قبل الامتحان: درجته عالية، لكن هذا لا يعني أنه فهم المادة.</div>
+  </aside>
+</section>
+
+<!-- 14 stage 5 -->
+<section class="slide dark" data-part="5" aria-label="Stage 5: Explore">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="5">5</div><div class="of">Stage 5 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Explore (EDA)</div><p class="q">What does the data actually look like, and what surprised you?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Exploratory data analysis asks four kinds of question</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">1 col</span><span><b>One column at a time</b>Shape, centre, spread, skew. Histograms and box plots.</span></li>
+        <li><span class="k">2 cols</span><span><b>Two columns together</b>Does price rise with area? Scatter plots and correlation.</span></li>
+        <li><span class="k">groups</span><span><b>Across groups</b>Is Mansour more expensive than Zayouna? Grouped box plots.</span></li>
+        <li><span class="k">time</span><span><b>Over time</b>Did prices jump after a certain year? Line charts.</span></li>
+      </ul>
+      <p class="xs muted" data-a="fade" data-delay="700" style="margin-top:22px">EDA often sends you back to stage 3: a strange spike in a histogram is usually a cleaning problem.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 5: التحليل الاستكشافي EDA</h4>
+    <p>هنا <b>نرسم</b> البيانات لنفهمها قبل بناء أي نموذج. نسأل 4 أنواع من الأسئلة:</p>
+    <ul>
+      <li><b>عمود واحد:</b> كيف تتوزع الأسعار؟ (Histogram)</li>
+      <li><b>عمودان:</b> هل السعر يزيد مع المساحة؟ (Scatter)</li>
+      <li><b>مجموعات:</b> هل المنصور أغلى من زيونة؟ (Box plot)</li>
+      <li><b>الزمن:</b> هل تغيرت الأسعار مع السنين؟ (Line chart)</li>
+    </ul>
+    <div class="eg"><strong>ملاحظة</strong>كثيراً ما يكشف الـ EDA مشكلة لم نلاحظها، فنرجع للتنظيف. هذا طبيعي جداً.</div>
+  </aside>
+</section>
+
+<!-- 15 histogram -->
+<section class="slide" data-part="5" data-hook="hist" aria-label="Distribution of prices">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Prices are skewed, so the mean misleads</h2>
+  </div>
+  <div class="grid hist-wrap fill">
+    <div data-a="fade">
+      <svg class="chart" id="histSvg" viewBox="0 0 900 420" role="img" aria-label="Histogram of 400 apartment prices"></svg>
+      <div class="key"><span><i></i>Mean</span><span><i class="md"></i>Median</span></div>
+    </div>
+    <div data-a="up" data-delay="150">
+      <div class="seg" role="group" aria-label="Price scale" id="histSeg">
+        <button aria-pressed="true" data-m="raw">Price</button>
+        <button aria-pressed="false" data-m="log">log(1 + price)</button>
+      </div>
+      <div class="stat-row">
+        <div><b id="hMean">0</b><span>Mean</span></div>
+        <div><b id="hMed">0</b><span>Median</span></div>
+        <div><b id="hSkew">0</b><span>Skewness</span></div>
+      </div>
+      <p class="sm" id="histNote"></p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>التوزيع والالتواء (Skewness)</h4>
+    <p>الرسم يوضح أسعار 400 شقة. أغلب الشقق رخيصة نسبياً، وقليل منها غالٍ جداً، فيصبح للرسم "ذيل" طويل على اليمين. هذا اسمه <b>التواء موجب</b>.</p>
+    <ul>
+      <li>الذيل يسحب <b>المعدل</b> (الخط الأحمر) إلى اليمين بعيداً عن أغلب الشقق.</li>
+      <li><b>الوسيط</b> (الخط الأخضر) يبقى في المنتصف الحقيقي.</li>
+      <li>اضغط <b>log</b>: يصبح الشكل أقرب للتماثل، والمعدل والوسيط يقتربان.</li>
+    </ul>
+    <div class="eg"><strong>الفائدة</strong>تحويل log يساعد النماذج الخطية كثيراً عندما يكون الهدف ملتوياً، مثل الأسعار والرواتب.</div>
+  </aside>
+</section>
+
+<!-- 16 relationships -->
+<section class="slide" data-part="5" data-hook="rel" aria-label="Relationships between columns">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Area explains price better than any other column</h2>
+  </div>
+  <div class="grid rel fill">
+    <div data-a="fade">
+      <svg class="chart" id="relSvg" viewBox="0 0 900 430" role="img" aria-label="Scatter plot of area against price for 200 apartments"></svg>
+    </div>
+    <div data-a="up" data-delay="150">
+      <h3 class="sm" style="margin-bottom:12px">Pearson correlation, same 200 listings</h3>
+      <div class="heat" id="heat"></div>
+      <p class="xs muted" style="margin-top:20px">Correlation measures straight-line relationships only, and it says nothing about cause. Older flats are cheaper here, but age alone does not make a flat cheap.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>العلاقة بين الأعمدة</h4>
+    <p>رسم <b>Scatter</b>: كل نقطة = شقة. المحور الأفقي المساحة، والعمودي السعر. النقاط تصعد معاً، إذن العلاقة <b>موجبة</b>.</p>
+    <p><b>معامل الارتباط r</b> رقم بين −1 و +1:</p>
+    <ul>
+      <li>قريب من <b>+1</b>: علاقة طردية قوية (المساحة والسعر).</li>
+      <li>قريب من <b>−1</b>: علاقة عكسية (العمر والسعر).</li>
+      <li>قريب من <b>0</b>: لا توجد علاقة خطية.</li>
+    </ul>
+    <div class="eg"><strong>تحذير</strong>الارتباط لا يعني السببية. مبيعات المثلجات وحوادث الغرق ترتفعان معاً في الصيف، لكن المثلجات لا تسبب الغرق.</div>
+  </aside>
+</section>
+
+<!-- 17 anscombe -->
+<section class="slide" data-part="5" data-hook="ans" aria-label="Anscombe's quartet">
+  <div class="head" style="margin-bottom:28px">
+    <h2>Same statistics, four different stories</h2>
+    <p class="lede">Anscombe's quartet (1973): four datasets whose summary numbers match almost exactly. Only a plot shows the difference.</p>
+  </div>
+  <div class="ans" id="ans" data-build="up"></div>
+  <div class="same" id="ansSame" data-a="fade" data-delay="700"></div>
+  <aside class="ex">
+    <h4>رباعية أنسكومب</h4>
+    <p>هذه 4 مجموعات بيانات حقيقية مشهورة. لها <b>نفس</b> المعدل، ونفس التباين، ونفس معامل الارتباط، ونفس خط الانحدار تقريباً.</p>
+    <ul>
+      <li><b>I:</b> علاقة خطية عادية.</li>
+      <li><b>II:</b> علاقة منحنية، الخط المستقيم خطأ هنا.</li>
+      <li><b>III:</b> علاقة خطية تامة، لكن نقطة شاذة واحدة غيّرت الخط.</li>
+      <li><b>IV:</b> لا توجد علاقة أصلاً، نقطة واحدة صنعت كل الارتباط.</li>
+    </ul>
+    <div class="eg"><strong>الدرس</strong>لا تكتفِ بالأرقام. <b>ارسم بياناتك دائماً.</b></div>
+  </aside>
+</section>
+
+<!-- 18 stage 6 -->
+<section class="slide dark" data-part="6" aria-label="Stage 6: Engineer features">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="6">6</div><div class="of">Stage 6 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Engineer features</div><p class="q">What do you know about apartments that the raw columns do not say directly?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Five ways to make a better input</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">extract</span><span><b>Extract</b>From <span class="mono">built</span> get <span class="mono">age</span>. From a listing date get month and weekday.</span></li>
+        <li><span class="k">combine</span><span><b>Combine</b>Ratios and products: <span class="mono">area_m2 / rooms</span> says how spacious each room is.</span></li>
+        <li><span class="k">transform</span><span><b>Transform</b>log, square root or powers to straighten a curved relationship.</span></li>
+        <li><span class="k">bin</span><span><b>Bin</b>Turn age into bands: new, 5–20 years, older. Fewer, sturdier groups.</span></li>
+        <li><span class="k">aggregate</span><span><b>Aggregate</b>Median price in the same district, computed on training rows.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 6: هندسة الميزات</h4>
+    <p>هندسة الميزات = <b>صنع أعمدة جديدة</b> من الأعمدة الموجودة، باستخدام معرفتنا بالموضوع.</p>
+    <ul>
+      <li><b>استخراج:</b> من سنة البناء نحسب عمر البناية.</li>
+      <li><b>دمج:</b> المساحة ÷ عدد الغرف = حجم الغرفة.</li>
+      <li><b>تحويل:</b> مثل log.</li>
+      <li><b>تقسيم لفئات:</b> جديد، متوسط، قديم.</li>
+      <li><b>تجميع:</b> متوسط السعر في نفس المنطقة.</li>
+    </ul>
+    <div class="eg"><strong>لماذا هذا مهم؟</strong>غالباً ميزة واحدة ذكية تحسّن النموذج أكثر من تغيير النموذج نفسه.</div>
+  </aside>
+</section>
+
+<!-- 19 FE in practice -->
+<section class="slide fe" data-part="6" aria-label="New features on the cleaned table">
+  <div class="head" style="margin-bottom:28px">
+    <h2>Three new columns from the cleaned table</h2>
+  </div>
+  <div data-a="fade">
+    <table class="tbl">
+      <thead><tr><th>id</th><th>district</th><th class="n">area_m2</th><th class="n">rooms</th><th class="n">built</th><th class="n">price</th><th class="n new">age</th><th class="n new">area_per_room</th><th class="n new">is_new</th></tr></thead>
+      <tbody>
+        <tr><td><span>101</span></td><td><span>Karrada</span></td><td class="n"><span>120</span></td><td class="n"><span>3</span></td><td class="n"><span>2015</span></td><td class="n"><span>210</span></td><td class="n new"><span>11</span></td><td class="n new"><span>40.0</span></td><td class="n new"><span>0</span></td></tr>
+        <tr><td><span>102</span></td><td><span>Mansour</span></td><td class="n"><span>145</span></td><td class="n"><span>4</span></td><td class="n"><span>2009</span></td><td class="n"><span>340</span></td><td class="n new"><span>17</span></td><td class="n new"><span>36.3</span></td><td class="n new"><span>0</span></td></tr>
+        <tr><td><span>105</span></td><td><span>Jadriya</span></td><td class="n"><span>210</span></td><td class="n"><span>5</span></td><td class="n"><span>2019</span></td><td class="n"><span>620</span></td><td class="n new"><span>7</span></td><td class="n new"><span>42.0</span></td><td class="n new"><span>1</span></td></tr>
+        <tr><td><span>106</span></td><td><span>Adhamiya</span></td><td class="n"><span>85</span></td><td class="n"><span>3</span></td><td class="n"><span>1998</span></td><td class="n"><span>95</span></td><td class="n new"><span>28</span></td><td class="n new"><span>28.3</span></td><td class="n new"><span>0</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid fe-grid">
+    <pre class="code" data-a="up" data-delay="250">df[<span class="s">"age"</span>]           = <span class="s">2026</span> - df[<span class="s">"built"</span>]
+df[<span class="s">"area_per_room"</span>] = df[<span class="s">"area_m2"</span>] / df[<span class="s">"rooms"</span>]
+df[<span class="s">"is_new"</span>]        = (df[<span class="s">"built"</span>] >= <span class="s">2018</span>).<span class="f">astype</span>(int)</pre>
+    <div class="trap" data-a="up" data-delay="400">
+      <b>A tempting feature that leaks</b>
+      <p><code>price / area_m2</code> predicts price almost perfectly, because it is made from the price. For a new listing you do not have the price yet. Ask of every feature: would I know this at prediction time?</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>أمثلة عملية</h4>
+    <ul>
+      <li><b>age</b> = 2026 − سنة البناء. الشقة 106 عمرها 28 سنة.</li>
+      <li><b>area_per_room</b> = المساحة ÷ الغرف. الشقة 105 غرفها واسعة (42 م² لكل غرفة).</li>
+      <li><b>is_new</b> = 1 إذا بُنيت في 2018 أو بعدها.</li>
+    </ul>
+    <div class="eg"><strong>فخ مشهور</strong>ميزة "السعر لكل متر" تبدو ممتازة، لكنها محسوبة من السعر نفسه! عندما يأتي إعلان جديد لا نعرف سعره، فلا يمكننا حساب هذه الميزة. هذا تسرب بيانات. اسأل دائماً: هل سأعرف هذه القيمة وقت التوقع؟</div>
+  </aside>
+</section>
+
+<!-- 20 stage 7 -->
+<section class="slide dark" data-part="7" aria-label="Stage 7: Select features">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="7">7</div><div class="of">Stage 7 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Select features</div><p class="q">Which inputs earn their place?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Fewer features train faster, explain more easily and overfit less</h3>
+      <div class="sel" data-build="up">
+        <div><b>Filter</b><p><strong>Score each feature alone</strong>, before any model. Drop near-constant columns and one of each highly correlated pair.</p><code>VarianceThreshold<br>mutual_info_regression</code></div>
+        <div><b>Wrapper</b><p><strong>Try subsets with a real model</strong> and keep the best. Accurate but slow on many features.</p><code>RFE<br>SequentialFeatureSelector</code></div>
+        <div><b>Embedded</b><p><strong>Let the model choose while it trains.</strong> Lasso pushes weak weights to zero, trees rank splits.</p><code>Lasso<br>feature_importances_</code></div>
+      </div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 7: اختيار الميزات</h4>
+    <p>ليس كل عمود مفيداً. الأعمدة الزائدة تبطئ النموذج وتجعله يحفظ الضوضاء. 3 عائلات من الطرق:</p>
+    <ul>
+      <li><b>Filter (التصفية):</b> نقيّم كل عمود وحده، مثل الارتباط مع الهدف. سريعة وبسيطة.</li>
+      <li><b>Wrapper (التغليف):</b> نجرب مجموعات من الأعمدة مع نموذج حقيقي ونختار الأفضل. دقيقة لكن بطيئة.</li>
+      <li><b>Embedded (المدمجة):</b> النموذج نفسه يختار أثناء التدريب، مثل Lasso أو أهمية الميزات في الأشجار.</li>
+    </ul>
+    <div class="eg"><strong>مثال</strong>إذا كان عمودا "المساحة بالمتر" و "المساحة بالقدم" موجودين، فهما نفس المعلومة. نحذف واحداً منهما.</div>
+  </aside>
+</section>
+
+<!-- 21 stage 8 -->
+<section class="slide dark" data-part="8" aria-label="Stage 8: Model and evaluate">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="8">8</div><div class="of">Stage 8 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Model and evaluate</div><p class="q">Does it beat a naive guess on data it has never seen?</p></div>
+    </div>
+    <div class="body">
+      <div class="ladder" data-build="up">
+        <div><b>Baseline</b><p>Predict the median training price for every flat. Every model must beat this.</p></div>
+        <div><b>Simple model</b><p>Linear regression. Fast, and its weights can be read and explained.</p></div>
+        <div><b>Stronger model</b><p>Random forest or gradient boosting, for curves and interactions.</p></div>
+      </div>
+      <div class="metrics" data-a="up" data-delay="500">
+        <div>
+          <h3>Predicting a number</h3>
+          <dl><dt>MAE</dt><dd>Average size of the error, in M IQD</dd><dt>RMSE</dt><dd>Like MAE, punishes big misses more</dd><dt>R²</dt><dd>Share of the variation the model explains</dd></dl>
+        </div>
+        <div>
+          <h3>Predicting a class</h3>
+          <dl><dt>Precision</dt><dd>Of the flats flagged overpriced, how many were</dd><dt>Recall</dt><dd>Of the overpriced flats, how many we caught</dd><dt>F1</dt><dd>One number balancing both</dd></dl>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 8: بناء النموذج وتقييمه</h4>
+    <p>نبدأ دائماً بـ <b>خط الأساس (Baseline)</b>: تخمين غبي، مثل "كل شقة سعرها = الوسيط". إذا لم يتفوق نموذجنا على هذا التخمين، فهو بلا فائدة.</p>
+    <p>ثم نجرب نموذجاً بسيطاً، ثم نموذجاً أقوى.</p>
+    <ul>
+      <li><b>MAE:</b> متوسط الخطأ. إذا MAE = 20، يعني نخطئ بـ 20 مليون في المعدل.</li>
+      <li><b>RMSE:</b> مثل MAE لكنه يعاقب الأخطاء الكبيرة أكثر.</li>
+      <li><b>R²:</b> نسبة ما يفسره النموذج (1 = ممتاز، 0 = مثل التخمين بالمعدل).</li>
+      <li>للتصنيف: <b>Precision</b> و <b>Recall</b> و <b>F1</b>.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 22 CV -->
+<section class="slide" data-part="8" data-stagger="45" data-hook="cv" aria-label="Cross-validation">
+  <div class="head">
+    <h2>Cross-validation: every row gets a turn as test data</h2>
+  </div>
+  <div class="grid cv-wrap fill">
+    <div>
+      <div class="folds" data-build="up">
+        <div class="fold"><span class="lb">Round 1</span><span class="b v"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="sc">MAE <i>21.4</i></span></div>
+        <div class="fold"><span class="lb">Round 2</span><span class="b"></span><span class="b v"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="sc">MAE <i>18.9</i></span></div>
+        <div class="fold"><span class="lb">Round 3</span><span class="b"></span><span class="b"></span><span class="b v"></span><span class="b"></span><span class="b"></span><span class="sc">MAE <i>23.7</i></span></div>
+        <div class="fold"><span class="lb">Round 4</span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b v"></span><span class="b"></span><span class="sc">MAE <i>20.2</i></span></div>
+        <div class="fold"><span class="lb">Round 5</span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b v"></span><span class="sc">MAE <i>19.8</i></span></div>
+        <div class="fold tot"><span class="lb"><b>Report</b></span><span style="grid-column:span 5" class="xs muted">mean ± standard deviation of the five rounds</span><span class="sc"><i>20.8</i> ± 1.7</span></div>
+      </div>
+      <div class="cv-key" data-a="fade" data-delay="700"><span><i></i>Train on these</span><span><i class="v"></i>Score on this</span></div>
+    </div>
+    <div>
+      <pre class="code tight" data-a="up" data-delay="200"><span class="k">from</span> sklearn.model_selection <span class="k">import</span> (
+    cross_val_score)
+
+scores = -<span class="f">cross_val_score</span>(
+    model, X_tr, y_tr, cv=<span class="s">5</span>,
+    scoring=<span class="s">"neg_mean_absolute_error"</span>)
+
+scores.<span class="f">mean</span>(), scores.<span class="f">std</span>()</pre>
+      <p class="sm" data-a="fade" data-delay="400" style="margin-top:24px">One split can be lucky. Five rounds show how much the score moves. Use cross-validation to compare models and tune settings, and touch the test set once, at the very end.</p>
+      <p class="xs muted" data-a="fade" data-delay="500" style="margin-top:14px">Scores shown are an example.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>التحقق المتقاطع (Cross-validation)</h4>
+    <p>بدل أن نقسم البيانات مرة واحدة فقط، نقسم بيانات التدريب إلى <b>5 أجزاء</b>:</p>
+    <ul>
+      <li>في كل جولة: نتدرب على 4 أجزاء، ونختبر على الجزء الخامس (الأصفر).</li>
+      <li>نكرر 5 مرات، كل مرة جزء مختلف.</li>
+      <li>نأخذ <b>المعدل</b> و <b>الانحراف المعياري</b> للنتائج.</li>
+    </ul>
+    <div class="eg"><strong>لماذا؟</strong>لأن تقسيمة واحدة قد تكون "محظوظة". مثل أن تحكم على طالب من امتحان واحد فقط. 5 امتحانات تعطي صورة أدق.</div>
+  </aside>
+</section>
+
+<!-- 23 overfit -->
+<section class="slide" data-part="8" data-hook="overfit" aria-label="Underfitting and overfitting">
+  <div class="head" style="margin-bottom:24px">
+    <h2>Too simple misses the pattern, too complex memorises the noise</h2>
+  </div>
+  <div class="grid of-wrap fill">
+    <div data-a="fade">
+      <svg class="chart" id="ofSvg" viewBox="0 0 900 420" role="img" aria-label="Training and validation error as model complexity increases"></svg>
+      <div class="key"><span><i style="background:var(--fg)"></i>Training error</span><span><i></i>Validation error</span></div>
+    </div>
+    <div data-a="up" data-delay="150">
+      <label class="sm" for="ofRange"><b>Model complexity</b></label>
+      <input class="range" type="range" id="ofRange" min="1" max="12" step="1" value="2">
+      <div class="range-l"><span>Straight line</span><span>Very deep tree</span></div>
+      <p class="verdict-big" id="ofVerdict">Underfitting</p>
+      <p class="why" id="ofWhy"></p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>Underfitting و Overfitting</h4>
+    <p>حرّك المؤشر وراقب الخطين:</p>
+    <ul>
+      <li><b>الخط الأسود:</b> الخطأ على بيانات التدريب، ينزل دائماً كلما زاد تعقيد النموذج.</li>
+      <li><b>الخط الأحمر:</b> الخطأ على بيانات جديدة، ينزل ثم يصعد.</li>
+    </ul>
+    <ul>
+      <li><b>Underfitting:</b> النموذج بسيط جداً، لم يتعلم حتى الأساسيات. كطالب لم يدرس.</li>
+      <li><b>Overfitting:</b> النموذج حفظ البيانات حفظاً بدل أن يفهمها. كطالب حفظ أجوبة امتحان السنة الماضية، ففشل عندما تغيرت الأسئلة.</li>
+      <li><b>الأفضل:</b> المنطقة الصفراء، حيث خطأ البيانات الجديدة في أقل قيمة.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 24 stage 9 -->
+<section class="slide dark" data-part="9" aria-label="Stage 9: Communicate and deploy">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="9">9</div><div class="of">Stage 9 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Communicate and deploy</div><p class="q">Can someone act on this without reading your notebook?</p></div>
+    </div>
+    <div class="body">
+      <ul class="ticks" data-build="up">
+        <li><span class="k">say</span><span><b>Lead with the answer</b>"A 120 m² flat in Karrada should list near 215 M IQD, give or take 21."</span></li>
+        <li><span class="k">show</span><span><b>One chart, one message</b>Title each chart with its conclusion, not with its axes.</span></li>
+        <li><span class="k">limits</span><span><b>State the limits</b>Which districts and years the data covers, and what was removed while cleaning.</span></li>
+        <li><span class="k">ship</span><span><b>Deploy the whole pipeline</b>Save cleaning, encoding and model together with <span class="mono">joblib</span>, serve them behind an API.</span></li>
+        <li><span class="k">watch</span><span><b>Monitor for drift</b>Prices and districts change. Track live error and retrain when it climbs.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 9: عرض النتائج والنشر</h4>
+    <p>النموذج الممتاز بلا فائدة إذا لم يفهمه أحد. لذلك:</p>
+    <ul>
+      <li><b>ابدأ بالجواب:</b> جملة واضحة، مع هامش الخطأ.</li>
+      <li><b>رسم واحد = رسالة واحدة.</b> عنوان الرسم يقول النتيجة.</li>
+      <li><b>اذكر الحدود:</b> البيانات تغطي أي مناطق وأي سنوات؟</li>
+      <li><b>النشر:</b> نحفظ كل الخطوات (التنظيف والترميز والنموذج) معاً ونشغلها كخدمة.</li>
+      <li><b>المراقبة:</b> الأسعار تتغير مع الزمن (Drift)، فنراقب الخطأ ونعيد التدريب.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 25 loop -->
+<section class="slide" data-part="0" data-hook="loop" aria-label="It is a loop">
+  <div class="head" style="margin-bottom:20px">
+    <h2>In practice the stages form a loop</h2>
+  </div>
+  <div class="grid loop-wrap fill">
+    <div data-a="fade">
+      <svg id="loopSvg" viewBox="-40 0 680 600" role="img" aria-label="The CRISP-DM cycle: business understanding, data understanding, data preparation, modeling, evaluation, deployment"></svg>
+    </div>
+    <div>
+      <p class="sm muted" data-a="fade" data-delay="200" style="margin-bottom:18px">The industry name for this cycle is CRISP-DM. Expect to go round more than once.</p>
+      <ul class="backs" data-build="up">
+        <li><b>EDA to cleaning</b><span>A spike at exactly 100 m² turns out to be a form default.</span></li>
+        <li><b>Modeling to features</b><span>The model keeps missing new buildings, so you add <span class="mono">is_new</span>.</span></li>
+        <li><b>Evaluation to question</b><span>Error is fine on average but huge for villas. Maybe villas need their own model.</span></li>
+        <li><b>Monitoring to collection</b><span>A new district appears in listings, so you gather more data.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>العملية دائرية وليست خطاً مستقيماً</h4>
+    <p>في الواقع لا نمشي من الخطوة 1 إلى 9 مرة واحدة فقط. كثيراً ما <b>نرجع للوراء</b>.</p>
+    <p>الإطار المشهور في الصناعة اسمه <b>CRISP-DM</b>، وله 6 مراحل: فهم المشكلة، فهم البيانات، تجهيز البيانات، النمذجة، التقييم، النشر.</p>
+    <div class="eg"><strong>مثال</strong>أثناء الـ EDA لاحظنا أن كثيراً من الشقق مساحتها 100 بالضبط. السبب: الموقع يضع 100 تلقائياً إذا لم يكتب البائع شيئاً. إذن نرجع للتنظيف ونعتبرها مفقودة.</div>
+  </aside>
+</section>
+
+<!-- 26 cheat sheet -->
+<section class="slide" data-part="0" data-stagger="50" aria-label="Cheat sheet">
+  <div class="head" style="margin-bottom:24px">
+    <h2>The whole pipeline on one page</h2>
+  </div>
+  <table class="cheat">
+    <thead><tr><th></th><th>Stage</th><th>The question</th><th>Go-to tools</th></tr></thead>
+    <tbody data-build="up">
+      <tr><td>1</td><td>Define</td><td>What decision, what target, what counts as success?</td><td>a written one-line goal</td></tr>
+      <tr><td>2</td><td>Collect and profile</td><td>What do we have, and what does it mean?</td><td>read_csv, info, describe, isna</td></tr>
+      <tr><td>3</td><td>Clean</td><td>What is wrong in the rows?</td><td>drop_duplicates, astype, str.strip, fillna</td></tr>
+      <tr><td>4</td><td>Preprocess</td><td>Can a model read it without leaks?</td><td>train_test_split, OneHotEncoder, StandardScaler</td></tr>
+      <tr><td>5</td><td>Explore</td><td>What does it look like, what surprised us?</td><td>hist, scatter, corr, groupby</td></tr>
+      <tr><td>6</td><td>Engineer</td><td>What do we know that the columns do not say?</td><td>ratios, dates, log1p, cut</td></tr>
+      <tr><td>7</td><td>Select</td><td>Which inputs earn their place?</td><td>mutual_info, RFE, Lasso</td></tr>
+      <tr><td>8</td><td>Model and evaluate</td><td>Does it beat the baseline on unseen data?</td><td>Pipeline, cross_val_score, MAE</td></tr>
+      <tr><td>9</td><td>Communicate</td><td>Can someone act on it?</td><td>one clear chart, joblib, monitoring</td></tr>
+    </tbody>
+  </table>
+  <aside class="ex">
+    <h4>ملخص في صفحة واحدة</h4>
+    <p>هذا الجدول يلخص كل شيء: لكل خطوة <b>سؤال</b> تجيب عليه، و<b>أدوات</b> تستخدمها في Python.</p>
+    <div class="eg"><strong>نصيحة للامتحان والمشاريع</strong>احفظ "سؤال" كل خطوة. إذا عرفت السؤال، ستعرف ماذا تفعل حتى لو نسيت اسم الدالة.</div>
+  </aside>
+</section>
+
+<!-- 27 close -->
+<section class="slide dark" data-part="0" aria-label="Closing">
+  <div class="close">
+    <div>
+      <p class="display" data-a="up">Questions?</p>
+      <p class="lede" data-a="fade" data-delay="300">Try the nine stages on any public dataset. Kaggle's house price data is a good first run.</p>
+    </div>
+    <div>
+      <h3 data-a="fade" data-delay="200" style="margin-bottom:18px">Three habits worth keeping</h3>
+      <ol class="habits" data-build="up">
+        <li><span><b>Look before you model</b>Profile and plot every column first.</span></li>
+        <li><span><b>Split before you fit</b>The test set stays untouched until the end.</span></li>
+        <li><span><b>Write down every decision</b>Each row you dropped and each value you filled.</span></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخلاصة</h4>
+    <p>ثلاث عادات تجعلك محللاً جيداً:</p>
+    <ol>
+      <li><b>انظر قبل أن تبني:</b> افحص وارسم كل عمود أولاً.</li>
+      <li><b>اقسم قبل أن تدرّب:</b> لا تلمس بيانات الاختبار حتى النهاية.</li>
+      <li><b>وثّق كل قرار:</b> كل صف حذفته وكل قيمة ملأتها.</li>
+    </ol>
+    <div class="eg"><strong>تمرين</strong>حمّل بيانات أسعار البيوت من Kaggle وطبق الخطوات التسع عليها بنفسك.</div>
+  </aside>
+</section>
+
+</div><!-- /slides -->
+
+<aside class="drawer" id="drawer" aria-label="شرح مبسط" aria-hidden="true">
+  <div class="tag" dir="rtl" lang="ar">شرح مبسط</div>
+  <div class="drawer-body ex" id="drawerBody" dir="rtl" lang="ar"></div>
+</aside>
+
+<div class="chrome">
+  <div class="left">
+    <div class="pipe-bar" id="pipeBar" aria-hidden="true"></div>
+    <span id="partLabel">Data analysis, step by step</span>
+  </div>
+  <div class="nav">
+    <button class="ex-btn" id="exBtn" aria-pressed="false" lang="ar" dir="rtl">شرح مبسط <kbd>S</kbd></button>
+    <span class="count" id="count">1 / 27</span>
+    <button class="icon-btn" id="prev" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="icon-btn" id="next" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button class="icon-btn" id="fs" aria-label="Toggle full screen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+</div>
+</main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const docMQ = matchMedia('(max-width: 820px)');
+  const rmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const isDoc = () => docMQ.matches;
+  const calm = () => rmMQ.matches;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const STAGES = ['Define the question', 'Collect and profile', 'Clean', 'Preprocess', 'Explore (EDA)', 'Engineer features', 'Select features', 'Model and evaluate', 'Communicate and deploy'];
+  let cur = -1;
+  let explain = false;
+
+  /* ---------- fit ---------- */
+  const fit = () => stage.style.setProperty('--s', Math.min(innerWidth / 1600, innerHeight / 900));
+
+  /* ---------- pipeline progress ---------- */
+  const partSlides = STAGES.map((_, p) => slides.map((s, i) => i).filter(i => slides[i].dataset.part === String(p + 1)));
+  const bar = $('pipeBar');
+  partSlides.forEach(() => {
+    const s = document.createElement('span');
+    s.appendChild(document.createElement('i'));
+    bar.appendChild(s);
+  });
+  function updateBar(n) {
+    const p = Number(slides[n].dataset.part || 0);
+    [...bar.children].forEach((seg, k) => {
+      const list = partSlides[k];
+      let pct = 0;
+      if (n > list[list.length - 1]) pct = 100;
+      else if (n >= list[0]) pct = ((n - list[0] + 1) / list.length) * 100;
+      seg.firstChild.style.width = pct + '%';
+      seg.classList.toggle('now', k === p - 1);
+    });
+  }
+
+  /* ---------- build animations ---------- */
+  const EASE = 'cubic-bezier(.2,.75,.2,1)';
+  const KF = {
+    up: [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    rise: [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(.45em)' }, { clipPath: 'inset(0 0 -20% 0)', transform: 'none' }],
+    left: [{ opacity: 0, transform: 'translateX(-28px)' }, { opacity: 1, transform: 'none' }],
+    fade: [{ opacity: 0 }, { opacity: 1 }],
+    wipe: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+  };
+  function build(slide, base) {
+    const step = Number(slide.dataset.stagger || 75);
+    slide.querySelectorAll('.head > h2').forEach(h => h.animate(KF.rise, { duration: 760, delay: base, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    const els = [...slide.querySelectorAll('[data-a], [data-build] > *')].filter(el => !el.closest('.ex'));
+    els.forEach((el, i) => {
+      const type = el.dataset.a || el.parentElement.dataset.build;
+      const delay = base + Math.min(i, 24) * step + Number(el.dataset.delay || 0);
+      if (type === 'draw' && el.getTotalLength) {
+        const L = el.getTotalLength();
+        el.animate([{ strokeDasharray: L, strokeDashoffset: L }, { strokeDasharray: L, strokeDashoffset: 0 }],
+          { duration: 900, delay, easing: EASE, fill: 'backwards' });
+        return;
+      }
+      const long = type === 'wipe';
+      el.animate(KF[type] || KF.up, { duration: long ? 850 : 560, delay, easing: long ? 'cubic-bezier(.65,0,.25,1)' : EASE, fill: 'backwards' });
+    });
+  }
+
+  /* ---------- slide transition ---------- */
+  function transition(from, to, dir) {
+    const themeChange = from.classList.contains('dark') !== to.classList.contains('dark');
+    from.classList.add('leaving');
+    let out;
+    if (themeChange) {
+      const WIPE = { duration: 860, easing: 'cubic-bezier(.77,0,.18,1)' };
+      to.animate([{ clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], WIPE);
+      sweep.className = 'sweep ' + (dir > 0 ? 'l' : 'r');
+      const W = 170;
+      sweep.animate([
+        { transform: `translateX(${dir > 0 ? 1600 : -W}px)`, opacity: 1 },
+        { opacity: 1, offset: .86 },
+        { transform: `translateX(${dir > 0 ? 0 : 1600 - W}px)`, opacity: 0 },
+      ], WIPE);
+      out = from.animate([{ transform: 'none' }, { transform: `translateX(${-120 * dir}px)` }],
+        { duration: 860, easing: 'cubic-bezier(.77,0,.18,1)' });
+    } else {
+      out = from.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-50 * dir}px)` }],
+        { duration: 380, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' });
+      to.animate([{ opacity: 0, transform: `translateX(${60 * dir}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 650, delay: 140, easing: EASE, fill: 'backwards' });
+    }
+    out.onfinish = () => { from.classList.remove('leaving'); out.cancel(); };
+    return themeChange ? 520 : 240;
+  }
+
+  const sweep = document.createElement('div');
+  sweep.className = 'sweep';
+  sweep.setAttribute('aria-hidden', 'true');
+  $('slides').appendChild(sweep);
+
+  /* ---------- stage counter: the big digit rolls from the last stage to this one ---------- */
+  function rollDigit(to, fromPart, delay) {
+    const d = to.querySelector('.digit');
+    if (!d) return;
+    const b = Number(d.dataset.n);
+    d.textContent = b;
+    if (calm() || fromPart === b) return;
+    const a = fromPart > 0 ? fromPart : '\u00a0';
+    const fwd = !(fromPart > b);
+    d.innerHTML = `<span class="roll"><span>${fwd ? a : b}</span><span>${fwd ? b : a}</span></span>`;
+    const r = d.firstChild;
+    const anim = r.animate([{ transform: `translateY(${fwd ? 0 : -50}%)` }, { transform: `translateY(${fwd ? -50 : 0}%)` }],
+      { duration: 1000, delay, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' });
+    anim.onfinish = () => { if (d.contains(r)) d.textContent = b; };
+  }
+
+  /* ---------- count-up for numbers that change ---------- */
+  const minus = s => s.replace('-', '\u2212');
+  function countTo(node, to, { dec = 0, dur = 700, delay = 0, from } = {}) {
+    if (!node) return;
+    cancelAnimationFrame(node._raf); clearTimeout(node._t);
+    const start = from ?? node._v ?? 0;
+    node._v = to;
+    if (calm()) { node.textContent = minus(to.toFixed(dec)); return; }
+    node._t = setTimeout(() => {
+      const t0 = performance.now();
+      const tick = now => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
+        node.textContent = minus((start + (to - start) * e).toFixed(dec));
+        if (k < 1) node._raf = requestAnimationFrame(tick);
+      };
+      node._raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+  function drawPath(p, delay, dur = 900) {
+    if (calm()) return;
+    const L = p.getTotalLength();
+    p.animate([{ strokeDasharray: L, strokeDashoffset: L }, { strokeDasharray: L, strokeDashoffset: 0 }], { duration: dur, delay, easing: EASE, fill: 'backwards' });
+  }
+
+  /* ---------- hooks ---------- */
+  const hooks = {};
+  const running = new Set();
+  function enter(slide, delay) {
+    const h = hooks[slide.dataset.hook];
+    if (h && !running.has(slide)) { running.add(slide); h.enter(delay); }
+  }
+  function leave(slide) {
+    const h = hooks[slide.dataset.hook];
+    if (h && running.has(slide)) { running.delete(slide); h.leave && h.leave(); }
+  }
+
+  /* ---------- show ---------- */
+  function show(n, animate = true) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    if (n === cur) return;
+    const prev = cur;
+    const from = slides[prev], to = slides[n];
+    cur = n;
+    slides.forEach((s, k) => {
+      const on = k === n;
+      if (s !== from) s.classList.remove('leaving');
+      s.classList.toggle('active', on);
+      s.toggleAttribute('inert', !on);
+      s.setAttribute('aria-hidden', String(!on));
+    });
+    let base = 0;
+    if (from && animate && !calm()) base = transition(from, to, n > prev ? 1 : -1);
+    rollDigit(to, from && animate ? Number(from.dataset.part || 0) : Number(to.dataset.part), base + 200);
+    if (from) leave(from);
+    to.style.setProperty('--base', (base + 120) / 1000 + 's');
+    if (!calm()) build(to, base + 120);
+    enter(to, calm() ? 0 : base + 500);
+    updateChrome();
+    history.replaceState(null, '', '#' + (n + 1));
+  }
+
+  function updateChrome() {
+    const s = slides[cur];
+    const p = Number(s.dataset.part || 0);
+    $('partLabel').textContent = p ? `Stage ${p} of 9: ${STAGES[p - 1]}` : 'Data analysis, step by step';
+    $('count').textContent = `${cur + 1} / ${slides.length}`;
+    $('prev').disabled = cur === 0;
+    $('next').disabled = cur === slides.length - 1;
+    stage.classList.toggle('chrome-dark', s.classList.contains('dark') || explain);
+    updateBar(cur);
+    fillDrawer();
+  }
+
+  function fillDrawer() {
+    const src = slides[cur].querySelector(':scope > .ex');
+    const body = $('drawerBody');
+    body.innerHTML = src ? src.innerHTML : '';
+    body.scrollTop = 0;
+    if (explain && !calm()) {
+      [...body.children].forEach((el, i) =>
+        el.animate(KF.up, { duration: 550, delay: 120 + i * 70, easing: EASE, fill: 'backwards' }));
+    }
+  }
+
+  function setExplain(on) {
+    explain = on;
+    stage.classList.toggle('explain', on);
+    $('exBtn').setAttribute('aria-pressed', String(on));
+    $('drawer').setAttribute('aria-hidden', String(!on));
+    updateChrome();
+  }
+
+  function go(n) {
+    if (isDoc()) { slides[n]?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); return; }
+    show(n);
+  }
+
+  /* ---------- doc mode (phones) ---------- */
+  let io = null;
+  function applyMode() {
+    if (isDoc()) {
+      slides.forEach(s => { s.classList.add('active'); s.removeAttribute('inert'); s.removeAttribute('aria-hidden'); });
+      running.forEach(s => leave(s));
+      io = new IntersectionObserver(entries => entries.forEach(e => e.isIntersecting ? enter(e.target, 300) : leave(e.target)), { threshold: .25 });
+      slides.filter(s => s.dataset.hook).forEach(s => io.observe(s));
+    } else {
+      io?.disconnect(); io = null;
+      running.forEach(s => leave(s));
+      const keep = cur < 0 ? 0 : cur;
+      cur = -1;
+      slides.forEach(s => s.classList.remove('active'));
+      show(keep, false);
+    }
+  }
+
+  /* ---------- input ---------- */
+  $('prev').addEventListener('click', () => go(cur - 1));
+  $('next').addEventListener('click', () => go(cur + 1));
+  $('exBtn').addEventListener('click', () => setExplain(!explain));
+  const toggleFs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  $('fs').addEventListener('click', toggleFs);
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.go) - 1)));
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest?.('input')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' '].includes(k)) { e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+    else if (e.code === 'KeyF') toggleFs();
+    else if (e.code === 'KeyS' || e.code === 'KeyE') setExplain(!explain);
+    else if (k === 'Escape' && explain) setExplain(false);
+  });
+
+  let tx = null;
+  stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (tx === null || isDoc()) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+  addEventListener('hashchange', () => {
+    const n = parseInt(location.hash.slice(1), 10);
+    if (Number.isFinite(n) && !isDoc()) show(n - 1);
+  });
+  addEventListener('resize', fit);
+  docMQ.addEventListener('change', applyMode);
+
+  document.querySelectorAll('.map button').forEach((b, i) => b.style.setProperty('--i', i));
+
+  /* ================= helpers ================= */
+  const el = (tag, attrs = {}, parent) => {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const txt = (parent, x, y, s, attrs = {}) => { const t = el('text', { x, y, ...attrs }, parent); t.textContent = s; return t; };
+  const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const std = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
+  const quant = (a, q) => {
+    const s = [...a].sort((x, y) => x - y), pos = (s.length - 1) * q, lo = Math.floor(pos);
+    return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (pos - lo);
+  };
+  const corr = (a, b) => {
+    const ma = mean(a), mb = mean(b);
+    let sab = 0, sa = 0, sb = 0;
+    a.forEach((v, i) => { sab += (v - ma) * (b[i] - mb); sa += (v - ma) ** 2; sb += (b[i] - mb) ** 2; });
+    return sab / Math.sqrt(sa * sb);
+  };
+  const skew = a => { const m = mean(a), s = std(a); return mean(a.map(v => ((v - m) / s) ** 3)); };
+  function niceTicks(lo, hi, count = 6) {
+    const span = hi - lo, raw = span / count, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || 10 * mag;
+    const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+    return { ticks: out, step };
+  }
+  const fmt = (v, step) => {
+    const d = step >= 1 ? 0 : step >= .1 ? 1 : 2;
+    return v.toFixed(d).replace('-', '−');
+  };
+  function rng(seed) {
+    return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+
+  /* ================= running dataset ================= */
+  const COLS = [['id', 'id'], ['district', 'district'], ['area_m2', 'area'], ['rooms', 'rooms'], ['built', 'built'], ['price', 'price']];
+  const RAW = [
+    { id: 101, district: 'Karrada', area: 120, rooms: 3, built: 2015, price: 210 },
+    { id: 102, district: 'mansour', area: 145, rooms: 4, built: 2009, price: 340 },
+    { id: 103, district: 'Zayouna', area: 98, rooms: 2, built: NaN, price: 150 },
+    { id: 101, district: 'Karrada', area: 120, rooms: 3, built: 2015, price: 210 },
+    { id: 105, district: ' Jadriya', area: 210, rooms: 5, built: 2019, price: 620 },
+    { id: 106, district: 'Adhamiya', area: 85, rooms: 0, built: 1998, price: 95 },
+    { id: 107, district: 'Mansour', area: '130 m2', rooms: 3, built: 2011, price: 265 },
+    { id: 108, district: 'Zayouna', area: 9999, rooms: 3, built: 2012, price: 175 },
+    { id: 109, district: 'Karrada', area: 110, rooms: 3, built: 2020, price: NaN },
+    { id: 110, district: 'MANSOUR', area: 160, rooms: 4, built: 2017, price: 2950 },
+  ];
+  const DIRTY = ['1:district', '4:district', '9:district', '6:area', '7:area', '5:rooms', '2:built', '8:price', '9:price',
+    ...COLS.map(c => '3:' + c[1])];
+  const show1 = v => {
+    if (typeof v === 'number' && Number.isNaN(v)) return 'NaN';
+    if (typeof v === 'string') return v.startsWith(' ') ? '␣' + v.slice(1) : (/\d/.test(v) ? `"${v}"` : v);
+    return String(v);
+  };
+  function renderTable(table, rows, { dirty = new Set(), hl = new Set(), flag = new Set(), gone = new Set(), fresh = new Set(), prev = null, stagger = 0 } = {}) {
+    let h = '<thead><tr>' + COLS.map(([lab, k]) => `<th class="${k === 'district' ? '' : 'n'}">${lab}</th>`).join('') + '</tr></thead><tbody>';
+    let k = 0;
+    rows.forEach((r, i) => {
+      h += `<tr class="${gone.has(i) ? 'gone' : ''}${fresh.has(i) ? ' fresh' : ''}">`;
+      COLS.forEach(([, c], ci) => {
+        const key = i + ':' + c, v = r[c];
+        const cls = [c === 'district' ? '' : 'n'];
+        if (dirty.has(key)) cls.push('dirty');
+        if (typeof v === 'number' && Number.isNaN(v)) cls.push('na');
+        if (flag.has(key)) cls.push('flag');
+        let style = ` style="--c:${ci}"`, inner = `<span>${show1(v)}</span>`;
+        if (hl.has(key)) {
+          cls.push('hl'); style = ` style="--c:${ci};--d:${(k++) * stagger}ms"`;
+          const old = prev && show1(prev[i][c]);
+          if (old !== null && old !== show1(v)) inner = `<span class="fl"><span class="o">${old}</span><span class="n">${show1(v)}</span></span>`;
+        }
+        h += `<td class="${cls.join(' ')}"${style}>${inner}</td>`;
+      });
+      h += '</tr>';
+    });
+    table.innerHTML = h + '</tbody>';
+  }
+
+  /* title: highlighter sweep over the problem cells */
+  {
+    const t = $('titleTbl');
+    const plain = () => renderTable(t, RAW);
+    plain();
+    let timer;
+    hooks.title = {
+      enter(delay) {
+        clearTimeout(timer);
+        plain();
+        timer = setTimeout(() => renderTable(t, RAW, { hl: new Set(DIRTY.filter(k => !k.startsWith('3:') || k === '3:id')), stagger: calm() ? 0 : 140 }), calm() ? 0 : delay + 1400);
+      },
+      leave() { clearTimeout(timer); },
+    };
+  }
+
+  /* clean: step through six fixes */
+  {
+    const t = $('cleanTbl'), code = $('cleanCode'), items = [...$('cleanSteps').children], mark = $('stepMark');
+    const moveMark = i => {
+      const li = items[i];
+      mark.style.opacity = li ? 1 : 0;
+      if (li) { mark.style.top = li.offsetTop + 8 + 'px'; mark.style.height = li.offsetHeight - 16 + 'px'; }
+    };
+    const typeCode = src => {
+      const lines = src.split('\n');
+      code.innerHTML = lines.map(l => `<span class="ln">${S(l)}</span>`).join('');
+      if (calm()) return;
+      let at = 120;
+      [...code.children].forEach((ln, i) => {
+        const len = Math.max(6, lines[i].length);
+        ln.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+          { duration: len * 16, delay: at, easing: `steps(${len})`, fill: 'backwards' });
+        at += len * 16 + 60;
+      });
+    };
+    const S = (s) => s.replace(/("[^"]*")/g, '<span class="s">$1</span>').replace(/(#.*)$/gm, '<span class="c">$1</span>');
+    const STEPS = [
+      { code: 'df = df.drop_duplicates()', run(st) { st.gone.add(3); return ['3:id', '3:district']; } },
+      { code: 'df["area_m2"] = pd.to_numeric(\n    df["area_m2"].str.replace(" m2", ""))', run(st) { st.rows[6].area = 130; return ['6:area']; } },
+      { code: 'df["district"] = (df["district"]\n    .str.strip().str.title())', run(st) { st.rows[1].district = 'Mansour'; st.rows[4].district = 'Jadriya'; st.rows[9].district = 'Mansour'; return ['1:district', '4:district', '9:district']; } },
+      { code: 'df = df.replace({"area_m2": {9999: np.nan},\n                 "rooms": {0: np.nan}})', run(st) { st.rows[7].area = NaN; st.rows[5].rooms = NaN; return ['7:area', '5:rooms']; } },
+      { code: 'df = df.dropna(subset=["price"])\nby_d = df.groupby("district")["area_m2"]\ndf["area_m2"] = df["area_m2"].fillna(\n    by_d.transform("median"))\ndf = df.fillna(df.median(numeric_only=True))', run(st) { st.gone.add(8); st.rows[2].built = 2012; st.rows[7].area = 98; st.rows[5].rooms = 3; return ['2:built', '7:area', '5:rooms', '8:id', '8:price']; } },
+      { code: 'q1, q3 = df["price"].quantile([.25, .75])\nfence = q3 + 1.5 * (q3 - q1)   # 771.9\ndf["price_flag"] = df["price"] > fence', run(st) { st.flag.add('9:price'); return ['9:price']; } },
+    ];
+    let st, n;
+    function reset() {
+      st = { rows: RAW.map(r => ({ ...r })), dirty: new Set(DIRTY), gone: new Set(), flag: new Set() };
+      n = 0;
+      renderTable(t, st.rows, st);
+      code.innerHTML = '<span class="c"># the raw table: wavy underlines mark problems</span>';
+      items.forEach(li => li.classList.remove('done', 'now'));
+      items[0].classList.add('now');
+      requestAnimationFrame(() => moveMark(0));
+      $('cleanNext').disabled = false;
+      $('cleanNext').textContent = 'Next fix';
+    }
+    function next() {
+      if (n >= STEPS.length) return;
+      const prev = st.rows.map(r => ({ ...r }));
+      const goneBefore = new Set(st.gone);
+      const changed = STEPS[n].run(st);
+      const fresh = new Set([...st.gone].filter(i => !goneBefore.has(i)));
+      changed.forEach(k => st.dirty.delete(k));
+      if (n === 0) COLS.forEach(c => st.dirty.delete('3:' + c[1]));
+      if (n === 4) COLS.forEach(c => st.dirty.delete('8:' + c[1]));
+      if (n === 5) st.dirty.delete('9:price');
+      renderTable(t, st.rows, { ...st, hl: new Set(changed), fresh, prev, stagger: calm() ? 0 : 90 });
+      typeCode(STEPS[n].code);
+      items.forEach((li, i) => { li.classList.toggle('done', i <= n); li.classList.toggle('now', i === n + 1); });
+      moveMark(n + 1);
+      n++;
+      if (n === STEPS.length) { $('cleanNext').disabled = true; $('cleanNext').textContent = 'Clean'; }
+    }
+    $('cleanNext').addEventListener('click', next);
+    $('cleanReset').addEventListener('click', reset);
+    reset();
+    hooks.clean = { enter() { requestAnimationFrame(() => moveMark(n)); } };
+  }
+
+  /* outliers: box plot of the cleaned prices */
+  {
+    const svg = $('boxSvg');
+    const P = [210, 340, 150, 620, 95, 265, 175, 2950];
+    const q1 = quant(P, .25), q3 = quant(P, .75), med = quant(P, .5), fence = q3 + 1.5 * (q3 - q1);
+    const X = v => 40 + v / 3200 * 790;
+    const g = el('g', {}, svg);
+    niceTicks(0, 3200, 7).ticks.forEach(v => {
+      el('line', { x1: X(v), x2: X(v), y1: 60, y2: 300, class: 'gridl' }, g);
+      txt(g, X(v), 330, v, { 'text-anchor': 'middle' });
+    });
+    txt(g, 830, 355, 'price, M IQD', { 'text-anchor': 'end' });
+    el('line', { x1: 40, x2: 830, y1: 300, y2: 300, class: 'axis' }, g);
+    const inside = P.filter(v => v <= fence);
+    el('path', { d: `M${X(Math.min(...inside))} 140H${X(q1)}M${X(q3)} 140H${X(Math.max(...inside))}`, stroke: 'var(--fg)', 'stroke-width': 2.5, fill: 'none', 'data-a': 'draw', 'data-delay': 200 }, svg);
+    el('rect', { x: X(q1), y: 105, width: X(q3) - X(q1), height: 70, fill: 'var(--mark)', stroke: 'var(--fg)', 'stroke-width': 2.5, 'data-a': 'fade', 'data-delay': 100 }, svg);
+    el('line', { x1: X(med), x2: X(med), y1: 105, y2: 175, stroke: 'var(--fg)', 'stroke-width': 4 }, svg);
+    [[q1, 'Q1 ' + q1.toFixed(0)], [q3, 'Q3 ' + q3.toFixed(0)]].forEach(([v, s], i) => txt(svg, X(v), 92, s, { 'text-anchor': i ? 'start' : 'end', class: 'ink', 'font-weight': 700 }));
+    const fl = el('g', { 'data-a': 'fade', 'data-delay': 600 }, svg);
+    el('line', { x1: X(fence), x2: X(fence), y1: 60, y2: 300, stroke: 'var(--bad)', 'stroke-width': 2, 'stroke-dasharray': '7 6' }, fl);
+    txt(fl, X(fence) + 10, 72, `Upper fence ${fence.toFixed(0)}`, { fill: 'var(--bad)', 'font-weight': 700 });
+    const pts = el('g', { 'data-a': 'up', 'data-delay': 400 }, svg);
+    P.forEach((v, i) => {
+      const out = v > fence;
+      el('circle', { cx: X(v), cy: 235 + (i % 3) * 14 - 14, r: out ? 11 : 8, fill: out ? 'var(--bad)' : 'var(--fg)', 'fill-opacity': out ? 1 : .75 }, pts);
+    });
+    txt(pts, X(2950), 205, 'Listing 110: 2950', { 'text-anchor': 'middle', fill: 'var(--bad)', 'font-weight': 700 });
+  }
+
+  /* scaling */
+  {
+    const svg = $('scaleSvg');
+    const AREA = [120, 145, 98, 210, 85, 130, 98, 160, 330];
+    const ROOMS = [3, 4, 2, 5, 3, 3, 3, 4, 6];
+    const HI = 3;
+    const L = 150, R = 880, ROWS = [[AREA, 110, 'area_m2'], [ROOMS, 220, 'rooms']];
+    const M = {
+      raw: { f: a => a.map(v => v), F: 'x, unchanged', when: '<b>Raw values</b>Area runs into the hundreds, rooms stay below 7. On one axis the rooms collapse into a corner, and any distance-based model will hear area much louder.' },
+      minmax: { f: a => { const lo = Math.min(...a), hi = Math.max(...a); return a.map(v => (v - lo) / (hi - lo)); }, F: '(x − min) / (max − min)', when: '<b>MinMaxScaler</b>Everything lands in 0 to 1. Good for neural networks and images. One extreme value squeezes all the others together.' },
+      z: { f: a => { const m = mean(a), s = std(a); return a.map(v => (v - m) / s); }, F: '(x − mean) / std', when: '<b>StandardScaler</b>Mean 0, standard deviation 1. The usual default for linear models, SVM, KNN and PCA.' },
+      robust: { f: a => { const m = quant(a, .5), i = quant(a, .75) - quant(a, .25); return a.map(v => (v - m) / i); }, F: '(x − median) / IQR', when: '<b>RobustScaler</b>Built on the median and IQR, so the 330 m² flat no longer sets the scale for everyone.' },
+    };
+    const axis = el('g', {}, svg);
+    ROWS.forEach(([, y, name]) => {
+      txt(svg, 0, y + 5, name, { class: 'ink', 'font-weight': 700, 'font-size': 18 });
+      el('line', { x1: L, x2: R, y1: y, y2: y, class: 'gridl' }, svg);
+    });
+    const dots = ROWS.map(([a, y]) => a.map((_, i) => el('circle', { cx: 0, cy: 0, r: i === HI ? 13 : 10, fill: i === HI ? 'var(--hi)' : 'var(--fg)', 'fill-opacity': i === HI ? 1 : .55, stroke: i === HI ? 'var(--fg)' : 'none', 'stroke-width': 2.5, class: 'dot' }, svg)));
+    function render(mode) {
+      const t = ROWS.map(([a]) => M[mode].f(a));
+      let lo = Math.min(...t.flat()), hi = Math.max(...t.flat());
+      if (mode === 'raw') lo = 0;
+      const pad = (hi - lo) * .04; lo -= pad; hi += pad;
+      const X = v => L + (v - lo) / (hi - lo) * (R - L);
+      axis.innerHTML = '';
+      if (!calm()) axis.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 250, fill: 'backwards' });
+      el('line', { x1: L, x2: R, y1: 300, y2: 300, class: 'axis' }, axis);
+      const { ticks, step } = niceTicks(lo, hi, 7);
+      ticks.forEach(v => {
+        el('line', { x1: X(v), x2: X(v), y1: 300, y2: 308, class: 'axis' }, axis);
+        txt(axis, X(v), 334, fmt(v, step), { 'text-anchor': 'middle' });
+      });
+      t.forEach((vals, r) => {
+        const rank = [...vals.keys()].sort((p, q) => vals[p] - vals[q]);
+        rank.forEach((i, k) => {
+          dots[r][i].style.transitionDelay = `${r * 110 + k * 30}ms`;
+          dots[r][i].style.transform = `translate(${X(vals[i])}px, ${ROWS[r][1]}px)`;
+        });
+      });
+      $('scaleF').textContent = M[mode].F;
+      const d = mode === 'raw' ? 0 : 2;
+      countTo($('scaleV'), t[0][HI], { dec: d, delay: 200 });
+      countTo($('scaleR'), t[1][HI], { dec: d, delay: 310 });
+      $('scaleWhen').innerHTML = M[mode].when;
+      [...$('scaleSeg').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+    }
+    $('scaleSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) render(b.dataset.m); });
+    $('scaleV')._v = 210; $('scaleR')._v = 5;
+    render('raw');
+    hooks.scale = { enter() {} };
+  }
+
+  /* histogram */
+  {
+    const svg = $('histSvg');
+    const r = rng(7);
+    const PR = Array.from({ length: 400 }, () => Math.round(Math.exp(5.35 + .55 * gauss(r))));
+    const NB = 26, L = 50, R = 890, B = 360, T = 30;
+    const axis = el('g', {}, svg);
+    el('line', { x1: L, x2: R, y1: B, y2: B, class: 'axis' }, svg);
+    const bars = Array.from({ length: NB }, (_, i) => el('rect', { class: 'bar', x: L + i * (R - L) / NB + 1.5, width: (R - L) / NB - 3, y: B, height: 0 }, svg));
+    const mL = el('line', { class: 'mean', x1: 0, x2: 0, y1: T, y2: B }, svg);
+    const mdL = el('line', { class: 'median', x1: 0, x2: 0, y1: T, y2: B }, svg);
+    function render(mode) {
+      const v = mode === 'log' ? PR.map(p => Math.log1p(p)) : PR;
+      const lo = Math.min(...v), hi = Math.max(...v);
+      const X = x => L + (x - lo) / (hi - lo) * (R - L);
+      const counts = new Array(NB).fill(0);
+      v.forEach(x => counts[Math.min(NB - 1, Math.floor((x - lo) / (hi - lo) * NB))]++);
+      const top = Math.max(...counts);
+      bars.forEach((b, i) => { const h = counts[i] / top * (B - T - 20); b.style.transitionDelay = i * 16 + 'ms'; b.setAttribute('y', B - h); b.setAttribute('height', h); b.style.y = (B - h) + 'px'; b.style.height = h + 'px'; });
+      const m = mean(v), md = quant(v, .5), sk = skew(v);
+      mL.style.transform = `translateX(${X(m)}px)`;
+      mdL.style.transform = `translateX(${X(md)}px)`;
+      axis.innerHTML = '';
+      if (!calm()) axis.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 300, fill: 'backwards' });
+      const { ticks, step } = niceTicks(lo, hi, 7);
+      ticks.forEach(t => txt(axis, X(t), B + 28, fmt(t, step), { 'text-anchor': 'middle' }));
+      txt(axis, R, B + 56, mode === 'log' ? 'log(1 + price)' : 'price, M IQD', { 'text-anchor': 'end' });
+      const d = mode === 'log' ? 2 : 0;
+      countTo($('hMean'), m, { dec: d, delay: 150 });
+      countTo($('hMed'), md, { dec: d, delay: 220 });
+      countTo($('hSkew'), sk, { dec: 2, delay: 290 });
+      $('histNote').innerHTML = mode === 'log'
+        ? `After the log transform the shape is close to symmetric. Skew falls to ${sk.toFixed(2)} and the mean and median nearly meet.`
+        : `A long tail of expensive flats pulls the mean <b>${(m - md).toFixed(0)} M IQD</b> above the median. Report the median for typical prices.`;
+      [...$('histSeg').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+    }
+    $('histSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) render(b.dataset.m); });
+    let first = true;
+    hooks.hist = { enter() { if (first) { first = false; render('raw'); } } };
+    render('raw');
+  }
+
+  /* relationships */
+  {
+    const r = rng(42);
+    const N = 200, D = { area: [], rooms: [], age: [], price: [] };
+    for (let i = 0; i < N; i++) {
+      const area = Math.round(60 + 220 * r() ** 1.4);
+      const rooms = Math.max(1, Math.min(7, Math.round(area / 40 + .6 * gauss(r))));
+      const age = Math.floor(r() * 40);
+      const price = Math.max(40, Math.round(1.6 * area - 2.4 * age + 40 + 38 * gauss(r)));
+      D.area.push(area); D.rooms.push(rooms); D.age.push(age); D.price.push(price);
+    }
+    const svg = $('relSvg');
+    const L = 70, R = 890, B = 370, T = 20;
+    const X = v => L + (v - 50) / 250 * (R - L);
+    const pmax = Math.max(...D.price) * 1.05;
+    const Y = v => B - v / pmax * (B - T);
+    niceTicks(0, pmax, 6).ticks.forEach(v => { el('line', { x1: L, x2: R, y1: Y(v), y2: Y(v), class: 'gridl' }, svg); txt(svg, L - 12, Y(v) + 5, v, { 'text-anchor': 'end' }); });
+    niceTicks(50, 300, 6).ticks.forEach(v => txt(svg, X(v), B + 28, v, { 'text-anchor': 'middle' }));
+    el('line', { x1: L, x2: R, y1: B, y2: B, class: 'axis' }, svg);
+    txt(svg, R, B + 56, 'area, m²', { 'text-anchor': 'end' });
+    txt(svg, L, T - 2, 'price, M IQD', { 'text-anchor': 'start' });
+    const g = el('g', {}, svg);
+    const pts = D.area.map((a, i) => el('circle', { cx: X(a), cy: Y(D.price[i]), r: 5.5, fill: 'var(--good)', 'fill-opacity': .55, style: 'transform-box:fill-box;transform-origin:center' }, g));
+    const order = [...pts.keys()].sort((p, q) => D.area[p] - D.area[q]);
+    const ma = mean(D.area), mp = mean(D.price);
+    const slope = D.area.reduce((s, a, i) => s + (a - ma) * (D.price[i] - mp), 0) / D.area.reduce((s, a) => s + (a - ma) ** 2, 0);
+    const icpt = mp - slope * ma;
+    const fit = el('path', { d: `M${X(55)} ${Y(icpt + slope * 55)}L${X(295)} ${Y(icpt + slope * 295)}`, stroke: 'var(--fg)', 'stroke-width': 3 }, svg);
+    const rAll = corr(D.area, D.price);
+    const rT = txt(svg, X(292), Y(icpt + slope * 292) - 14, '', { 'text-anchor': 'end', class: 'ink', 'font-weight': 800, 'font-size': 24 });
+    const rV = document.createElementNS(SVGNS, 'tspan');
+    rT.textContent = 'r = '; rT.appendChild(rV); rV.textContent = rAll.toFixed(2);
+
+    const K = [['area', 'area'], ['rooms', 'rooms'], ['age', 'age'], ['price', 'price']];
+    let h = '<span class="lab top"></span>' + K.map(k => `<span class="lab top">${k[0]}</span>`).join('');
+    K.forEach(([a]) => {
+      h += `<span class="lab">${a}</span>`;
+      K.forEach(([b]) => {
+        const c = a === b ? 1 : corr(D[a], D[b]);
+        const col = c >= 0 ? '31,122,92' : '201,58,90';
+        const strong = Math.abs(c) > .55;
+        h += `<span data-c="${c}" style="background:rgba(${col},${(.08 + Math.abs(c) * .85).toFixed(2)});color:${strong ? '#fff' : 'var(--fg)'}">${c.toFixed(2).replace('-', '−')}</span>`;
+      });
+    });
+    $('heat').innerHTML = h;
+    const cells = [...$('heat').querySelectorAll('[data-c]')];
+    hooks.rel = {
+      enter(delay) {
+        rV.textContent = rAll.toFixed(2);
+        if (calm()) return;
+        order.forEach((i, k) => pts[i].animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'none' }],
+          { duration: 380, delay: delay + k * 4, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' }));
+        drawPath(fit, delay + 820, 800);
+        rT.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: delay + 1200, fill: 'backwards' });
+        countTo(rV, rAll, { dec: 2, from: 0, delay: delay + 1200, dur: 900 });
+        cells.forEach((c, k) => {
+          c.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: delay + 300 + k * 45, easing: EASE, fill: 'backwards' });
+          countTo(c, Number(c.dataset.c), { dec: 2, from: 0, delay: delay + 300 + k * 45, dur: 600 });
+        });
+      },
+    };
+  }
+
+  /* Anscombe */
+  {
+    const x = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5];
+    const SETS = [
+      ['I', x, [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]],
+      ['II', x, [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74]],
+      ['III', x, [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73]],
+      ['IV', [8, 8, 8, 8, 8, 8, 8, 19, 8, 8, 8], [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89]],
+    ];
+    const host = $('ans');
+    const fits = [], dotsA = [];
+    SETS.forEach(([name, xs, ys]) => {
+      const fig = document.createElement('figure');
+      fig.innerHTML = `<figcaption>Dataset ${name}</figcaption>`;
+      const svg = el('svg', { viewBox: '0 0 320 260', class: 'chart', role: 'img', 'aria-label': `Anscombe dataset ${name}` });
+      const X = v => 30 + (v - 2) / 18 * 280, Y = v => 230 - (v - 2) / 12 * 215;
+      [4, 8, 12].forEach(v => { el('line', { x1: 30, x2: 310, y1: Y(v), y2: Y(v), class: 'gridl' }, svg); txt(svg, 22, Y(v) + 5, v, { 'text-anchor': 'end' }); });
+      [5, 10, 15, 20].forEach(v => txt(svg, X(v), 252, v, { 'text-anchor': 'middle' }));
+      el('line', { x1: 30, x2: 310, y1: 230, y2: 230, class: 'axis' }, svg);
+      fits.push(el('path', { d: `M${X(3)} ${Y(4.5)}L${X(19.5)} ${Y(12.75)}`, stroke: 'var(--bad)', 'stroke-width': 2.5 }, svg));
+      dotsA.push(xs.map((v, i) => el('circle', { cx: X(v), cy: Y(ys[i]), r: 6.5, fill: 'var(--fg)', style: 'transform-box:fill-box;transform-origin:center' }, svg)));
+      fig.appendChild(svg);
+      host.appendChild(fig);
+    });
+    const stats = SETS.map(([, xs, ys]) => [mean(xs), mean(ys), std(xs) ** 2 * 11 / 10, corr(xs, ys)]);
+    const row = (i, d) => { const vs = stats.map(s => s[i]); return `${mean(vs).toFixed(d)}`; };
+    $('ansSame').innerHTML = [
+      ['Mean of x', row(0, 1)], ['Mean of y', row(1, 2)], ['Variance of x', row(2, 1)], ['Correlation', row(3, 3)], ['Fitted line', 'y = 3 + 0.5x'],
+    ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+    const nums = [...$('ansSame').querySelectorAll('b')].slice(0, 4).map(b => [b, Number(b.textContent), (b.textContent.split('.')[1] || '').length]);
+    hooks.ans = {
+      enter(delay) {
+        if (calm()) return;
+        dotsA.forEach((list, p) => list.forEach((c, i) => c.animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'none' }],
+          { duration: 360, delay: delay + 200 + p * 140 + i * 35, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' })));
+        fits.forEach(f => drawPath(f, delay + 1250, 900));
+        nums.forEach(([b, v, d], k) => countTo(b, v, { dec: d, from: 0, delay: delay + 1500 + k * 90, dur: 900 }));
+      },
+    };
+  }
+
+  /* overfitting */
+  {
+    const svg = $('ofSvg');
+    const L = 60, R = 890, B = 360, T = 20;
+    const tr = c => 4 + 62 * Math.exp(-.5 * (c - 1));
+    const va = c => 10 + 62 * Math.exp(-.42 * (c - 1)) + .35 * (c - 1) ** 1.9;
+    const X = c => L + (c - 1) / 11 * (R - L), Y = v => B - v / 75 * (B - T);
+    el('rect', { class: 'zone', x: X(4), y: T, width: X(8) - X(4), height: B - T }, svg);
+    [0, 25, 50, 75].forEach(v => { el('line', { x1: L, x2: R, y1: Y(v), y2: Y(v), class: 'gridl' }, svg); txt(svg, L - 12, Y(v) + 5, v, { 'text-anchor': 'end' }); });
+    el('line', { x1: L, x2: R, y1: B, y2: B, class: 'axis' }, svg);
+    txt(svg, R, B + 30, 'model complexity', { 'text-anchor': 'end' });
+    txt(svg, L, B + 30, 'simple', { 'text-anchor': 'start' });
+    txt(svg, L, T - 2, 'error', {});
+    const path = f => { let d = ''; for (let c = 1; c <= 12.001; c += .1) d += (d ? 'L' : 'M') + X(c).toFixed(1) + ' ' + Y(f(c)).toFixed(1); return d; };
+    el('path', { d: path(tr), class: 'train', 'data-a': 'draw', 'data-delay': 200 }, svg);
+    el('path', { d: path(va), class: 'val', 'data-a': 'draw', 'data-delay': 400 }, svg);
+    const cur = el('line', { class: 'cursor mv', x1: 0, x2: 0, y1: T, y2: B }, svg);
+    const dt = el('circle', { r: 8, fill: 'var(--fg)', cx: 0, cy: 0, class: 'mv' }, svg);
+    const dv = el('circle', { r: 8, fill: 'var(--bad)', cx: 0, cy: 0, class: 'mv' }, svg);
+    let lastV = '';
+    const WHY = {
+      Underfitting: 'Both errors are high and close together. The model is too simple for how area, age and district drive price. Add features or allow a more flexible model.',
+      'Good fit': 'Validation error is near its lowest point. The model has learned the pattern without memorising individual flats.',
+      Overfitting: 'Training error keeps falling while validation error climbs. The model is memorising noise in the training rows. Simplify it, regularise it or collect more data.',
+    };
+    function render() {
+      const c = Number($('ofRange').value);
+      cur.style.transform = `translateX(${X(c)}px)`;
+      dt.style.transform = `translate(${X(c)}px, ${Y(tr(c))}px)`;
+      dv.style.transform = `translate(${X(c)}px, ${Y(va(c))}px)`;
+      const v = c <= 3 ? 'Underfitting' : c <= 8 ? 'Good fit' : 'Overfitting';
+      if (v !== lastV && lastV && !calm()) {
+        $('ofVerdict').animate(KF.rise, { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        $('ofWhy').animate(KF.fade, { duration: 400 });
+      }
+      lastV = v;
+      $('ofVerdict').textContent = v;
+      $('ofVerdict').style.color = v === 'Good fit' ? 'var(--good)' : v === 'Overfitting' ? 'var(--bad)' : 'var(--fg)';
+      $('ofWhy').innerHTML = `${WHY[v]}<br><span class="xs">Training error ${tr(c).toFixed(1)}, validation error ${va(c).toFixed(1)}</span>`;
+    }
+    $('ofRange').addEventListener('input', render);
+    render();
+    hooks.overfit = {
+      enter(delay) {
+        if (calm()) return;
+        [cur, dt, dv].forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: delay + 900, fill: 'backwards' }));
+      },
+    };
+  }
+
+  /* cross-validation: each round's test block sweeps in, then its score */
+  {
+    const rows = [...document.querySelectorAll('.fold')];
+    hooks.cv = {
+      enter(delay) {
+        rows.forEach((row, r) => {
+          const i = row.querySelector('.sc i');
+          const v = parseFloat(i.dataset.v || (i.dataset.v = i.textContent));
+          const at = delay + 250 + r * 380;
+          const blk = row.querySelector('.b.v');
+          if (blk && !calm()) blk.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 420, delay: at, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'backwards' });
+          countTo(i, v, { dec: 1, from: 0, delay: at + 150, dur: 600 });
+        });
+      },
+    };
+  }
+
+  /* CRISP-DM loop */
+  {
+    const svg = $('loopSvg');
+    const C = 300, RAD = 170;
+    el('circle', { cx: C, cy: C, r: RAD, class: 'ring' }, svg);
+    const circ = 2 * Math.PI * RAD;
+    const arc = el('circle', { cx: C, cy: C, r: RAD, class: 'spin', 'stroke-dasharray': `${circ} ${circ}`, transform: `rotate(-90 ${C} ${C})` }, svg);
+    const nodes = [];
+    const N = [
+      [['Business', 'understanding'], 'Stage 1'],
+      [['Data', 'understanding'], 'Stages 2, 5'],
+      [['Data', 'preparation'], 'Stages 3, 4, 6, 7'],
+      [['Modeling'], 'Stage 8'],
+      [['Evaluation'], 'Stage 8'],
+      [['Deployment'], 'Stage 9'],
+    ];
+    N.forEach(([lines, sub], i) => {
+      const a = (-90 + i * 60) * Math.PI / 180;
+      const x = C + RAD * Math.cos(a), y = C + RAD * Math.sin(a);
+      const dot = el('circle', { cx: x, cy: y, r: 13, fill: 'var(--fg)', style: 'transform-box:fill-box;transform-origin:center' }, svg);
+      const num = txt(svg, x, y + 5, i + 1, { 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: 'var(--bg)' });
+      nodes.push([dot, num]);
+      let anchor = 'middle', tx = x, ty;
+      const all = [...lines, sub];
+      if (i === 0) ty = y - 30 - (all.length - 1) * 22;
+      else if (i === 3) ty = y + 44;
+      else { anchor = i < 3 ? 'start' : 'end'; tx = x + (i < 3 ? 26 : -26); ty = y + 6 - (all.length - 1) * 11; }
+      all.forEach((s, k) => txt(svg, tx, ty + k * 22, s, {
+        'text-anchor': anchor, 'font-size': k === all.length - 1 ? 15 : 19, 'font-weight': k === all.length - 1 ? 400 : 700,
+        style: k === all.length - 1 ? 'fill:var(--fg-2)' : '',
+      }));
+    });
+    txt(svg, C, C + 8, 'CRISP-DM', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 800 });
+    /* one pass around the cycle: the arc travels, each phase lights as it is reached */
+    const LAP = 3200;
+    let anims = [];
+    hooks.loop = {
+      enter(delay) {
+        anims.forEach(a => a.cancel()); anims = [];
+        if (calm()) { nodes.forEach(([d, t]) => { d.style.fill = 'var(--hi)'; t.style.fill = 'var(--ink)'; }); return; }
+        const opt = { duration: LAP, delay: delay + 300, easing: 'cubic-bezier(.45,0,.4,1)', fill: 'both' };
+        anims.push(arc.animate([{ strokeDashoffset: circ }, { strokeDashoffset: 0 }], opt));
+        nodes.forEach(([d, t], i) => {
+          // the eased arc reaches node i a little off the linear time; approximate by solving the curve once
+          const at = delay + 300 + reach(i / 6) * LAP;
+          anims.push(d.animate([{ fill: 'var(--fg)', transform: 'none' }, { fill: 'var(--hi)', transform: 'scale(1.45)', offset: .4 }, { fill: 'var(--hi)', transform: 'none' }],
+            { duration: 520, delay: at, easing: 'ease-out', fill: 'both' }));
+          anims.push(t.animate([{ fill: 'var(--bg)' }, { fill: 'var(--ink)' }], { duration: 200, delay: at, fill: 'both' }));
+        });
+      },
+      leave() { anims.forEach(a => a.cancel()); anims = []; },
+    };
+    // inverse of the cubic-bezier(.45,0,.4,1) progress: the time fraction at which the arc covers fraction p
+    function reach(p) {
+      if (p <= 0) return 0;
+      const bz = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 30; k++) {
+        const m = (lo + hi) / 2;
+        // find the curve parameter whose y equals p, then return its x (time)
+        if (bz(m, 0, 1) < p) lo = m; else hi = m;
+      }
+      return bz((lo + hi) / 2, .45, .4);
+    }
+  }
+
+  /* ---------- start ---------- */
+  fit();
+  const start = parseInt(location.hash.slice(1), 10);
+  cur = -1;
+  if (isDoc()) applyMode();
+  else show(Number.isFinite(start) ? start - 1 : 0, false);
+  if (!isDoc() && slides[cur]) enter(slides[cur], 300);
+})();
+</script>
+</body>
+</html>

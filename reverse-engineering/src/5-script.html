@@ -1,0 +1,779 @@
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const docMQ = matchMedia('(max-width: 820px)');
+  const rmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const isDoc = () => docMQ.matches;
+  const calm = () => rmMQ.matches;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const STEPS = ['Set up a safe lab', 'Triage the file', 'Unpack', 'Static analysis', 'AI-assisted analysis', 'Dynamic analysis', 'Patch and prove', 'Report'];
+  const EASE = 'cubic-bezier(.2,.75,.2,1)';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let cur = -1;
+  let explain = false;
+
+  /* ================= the sample: sub_401A20 as IDA lists it ================= */
+  // [va, bytes, mnemonic, operands, x64dbg operands, link group]
+  const L = (va, b, m, o, d, g) => ({ va, b, m, o, d: d ?? o, g });
+  const LIST = [
+    L('401A20', '55', 'push', 'ebp', null, 'p'),
+    L('401A21', '8B EC', 'mov', 'ebp, esp', 'ebp,esp', 'p'),
+    L('401A23', '56', 'push', 'esi', null, 'p'),
+    L('401A24', '8B 75 08', 'mov', 'esi, [ebp+arg_0]', 'esi,dword ptr ss:[ebp+8]', 'p'),
+    L('401A27', '33 C0', 'xor', 'eax, eax', 'eax,eax', 'a'),
+    { label: 'loc_401A29' },
+    L('401A29', '0F B6 0E', 'movzx', 'ecx, byte ptr [esi]', 'ecx,byte ptr ds:[esi]', 'b'),
+    L('401A2C', '85 C9', 'test', 'ecx, ecx', 'ecx,ecx', 'b'),
+    L('401A2E', '74 0B', 'jz', 'short loc_401A3B', 'keygen_me.401A3B', 'b'),
+    L('401A30', '6B C0 1F', 'imul', 'eax, eax, 1Fh', 'eax,eax,1F', 'c'),
+    L('401A33', '03 C1', 'add', 'eax, ecx', 'eax,ecx', 'c'),
+    L('401A35', '0F B7 C0', 'movzx', 'eax, ax', 'eax,ax', 'c'),
+    L('401A38', '46', 'inc', 'esi', null, 'c'),
+    L('401A39', 'EB EE', 'jmp', 'short loc_401A29', 'keygen_me.401A29', 'c'),
+    { label: 'loc_401A3B' },
+    L('401A3B', '35 EF BE 00 00', 'xor', 'eax, 0BEEFh', 'eax,BEEF', 'd'),
+    L('401A40', '3B 45 0C', 'cmp', 'eax, [ebp+arg_4]', 'eax,dword ptr ss:[ebp+C]', 'd'),
+    L('401A43', '75 0C', 'jnz', 'short loc_401A51', 'keygen_me.401A51', 'd'),
+    L('401A45', '68 00 31 40 00', 'push', 'offset aAccessGranted', 'keygen_me.403100', 'e'),
+    L('401A4A', 'E8 31 01 00 00', 'call', '_puts', '<keygen_me.puts>', 'e'),
+    L('401A4F', 'EB 0A', 'jmp', 'short loc_401A5B', 'keygen_me.401A5B', 'e'),
+    { label: 'loc_401A51' },
+    L('401A51', '68 10 31 40 00', 'push', 'offset aWrongSerial', 'keygen_me.403110', 'f'),
+    L('401A56', 'E8 25 01 00 00', 'call', '_puts', '<keygen_me.puts>', 'f'),
+    { label: 'loc_401A5B' },
+    L('401A5B', '83 C4 04', 'add', 'esp, 4', 'esp,4', 'g'),
+    L('401A5E', '5E', 'pop', 'esi', null, 'g'),
+    L('401A5F', '5D', 'pop', 'ebp', null, 'g'),
+    L('401A60', 'C3', 'retn', '', 'ret', 'g'),
+  ];
+  const INS = LIST.filter(r => r.va);
+  const BYTES = INS.flatMap(r => r.b.split(' '));   // 0x401A20 .. 0x401A60
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const ops = s => esc(s).replace(/\b(loc_[0-9A-F]+|a[A-Z]\w+|_puts|arg_\d)\b/g, '<span class="ref">$1</span>');
+
+  function listing(host, rows, { seg = '.text:00', cls = '' } = {}) {
+    host.innerHTML = rows.map(r => r.head
+      ? `<div class="ln hd"><span class="a">${seg}${r.at}</span><span class="o">${esc(r.head)}</span></div>`
+      : r.label
+        ? `<div class="ln lbl"><span class="a">${seg}${r.at || nextVa(r)}</span><span class="o">${r.label}:</span></div>`
+        : `<div class="ln ${cls}" data-va="${r.va}" data-l="${r.g || ''}"><span class="a">${seg}${r.va}</span><span class="b">${r.b}</span><span class="m">${r.m}</span><span class="o">${ops(r.o)}</span></div>`
+    ).join('');
+  }
+  function nextVa(lbl) { const i = LIST.indexOf(lbl); return LIST[i + 1]?.va || ''; }
+
+  const hash16 = name => { let h = 0; for (const c of new TextEncoder().encode(name)) h = (h * 31 + c) & 0xFFFF; return h; };
+  const hex = (n, w = 4) => n.toString(16).toUpperCase().padStart(w, '0');
+
+  /* ================= fit ================= */
+  const fit = () => stage.style.setProperty('--s', Math.min(innerWidth / 1600, innerHeight / 900));
+
+  /* ================= step progress ================= */
+  const stepSlides = STEPS.map((_, p) => slides.map((s, i) => i).filter(i => slides[i].dataset.part === String(p + 1)));
+  const bar = $('stepBar');
+  stepSlides.forEach(() => { const s = document.createElement('span'); s.appendChild(document.createElement('i')); bar.appendChild(s); });
+  function updateBar(n) {
+    const p = Number(slides[n].dataset.part || 0);
+    [...bar.children].forEach((seg, k) => {
+      const list = stepSlides[k];
+      let pct = 0;
+      if (n > list[list.length - 1]) pct = 100;
+      else if (n >= list[0]) pct = ((n - list[0] + 1) / list.length) * 100;
+      seg.firstChild.style.width = pct + '%';
+      seg.classList.toggle('now', k === p - 1);
+    });
+  }
+
+  /* ================= address gutter ================= */
+  const track = $('gTrack');
+  const ROW = 34, ANCHOR = 74;
+  slides.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = hex(0x401000 + i * 0x40, 8);
+    b.setAttribute('aria-label', `Slide ${i + 1}: ${s.getAttribute('aria-label')}`);
+    if (s.classList.contains('opener')) b.classList.add('step');
+    b.addEventListener('click', () => go(i));
+    track.appendChild(b);
+  });
+  function updateGutter(n) {
+    [...track.children].forEach((b, i) => { b.classList.toggle('now', i === n); b.toggleAttribute('aria-current', i === n); });
+    track.style.transform = `translateY(${ANCHOR - n * ROW}px)`;
+  }
+
+  /* ================= build animations ================= */
+  const KF = {
+    up: [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    rise: [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(.45em)' }, { clipPath: 'inset(0 0 -20% 0)', transform: 'none' }],
+    left: [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }],
+    fade: [{ opacity: 0 }, { opacity: 1 }],
+  };
+  function build(slide, base) {
+    const step = Number(slide.dataset.stagger || 75);
+    slide.querySelectorAll('.head > h2, .opener .name, .close-h').forEach(h => h.animate(KF.rise, { duration: 760, delay: base, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    const els = [...slide.querySelectorAll('[data-a], [data-build] > *')].filter(el => !el.closest('.ex'));
+    els.forEach((el, i) => {
+      const type = el.dataset.a || el.parentElement.dataset.build;
+      const own = el.parentElement.dataset.stagger ? Number(el.parentElement.dataset.stagger) : step;
+      const idx = el.dataset.a ? 0 : [...el.parentElement.children].indexOf(el);
+      const delay = base + (el.dataset.a ? 0 : Math.min(idx, 20) * own) + Number(el.dataset.delay || 0) + (el.dataset.a ? 0 : 150);
+      if (type === 'draw' && el.getTotalLength) {
+        const len = el.getTotalLength();
+        el.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: 900, delay, easing: EASE, fill: 'backwards' });
+        return;
+      }
+      el.animate(KF[type] || KF.up, { duration: 560, delay, easing: EASE, fill: 'backwards' });
+    });
+  }
+
+  /* ================= slide transition ================= */
+  const caret = document.createElement('div');
+  caret.className = 'caret';
+  caret.setAttribute('aria-hidden', 'true');
+  $('slides').appendChild(caret);
+
+  function transition(from, to, dir) {
+    const themeChange = from.classList.contains('dark') !== to.classList.contains('dark');
+    from.classList.add('leaving');
+    let out;
+    if (themeChange) {
+      const WIPE = { duration: 860, easing: 'cubic-bezier(.77,0,.18,1)' };
+      to.animate([{ clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], WIPE);
+      caret.className = 'caret ' + (dir > 0 ? 'l' : 'r');
+      const W = 150;
+      caret.animate([
+        { transform: `translateX(${dir > 0 ? 1600 : -W}px)`, opacity: 1 },
+        { opacity: 1, offset: .86 },
+        { transform: `translateX(${dir > 0 ? 0 : 1600 - W}px)`, opacity: 0 },
+      ], WIPE);
+      out = from.animate([{ transform: 'none' }, { transform: `translateX(${-120 * dir}px)` }], WIPE);
+    } else {
+      out = from.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-50 * dir}px)` }],
+        { duration: 380, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' });
+      to.animate([{ opacity: 0, transform: `translateX(${60 * dir}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 650, delay: 140, easing: EASE, fill: 'backwards' });
+    }
+    out.onfinish = () => { from.classList.remove('leaving'); out.cancel(); };
+    return themeChange ? 520 : 240;
+  }
+
+  /* step number rolls from the last step to this one */
+  function rollDigit(to, fromPart, delay) {
+    const d = to.querySelector('.digit');
+    if (!d) return;
+    const b = Number(d.dataset.n);
+    d.textContent = b;
+    if (calm() || fromPart === b) return;
+    const a = fromPart > 0 ? fromPart : '\u00a0';
+    const fwd = !(fromPart > b);
+    d.innerHTML = `<span class="roll"><span>${fwd ? a : b}</span><span>${fwd ? b : a}</span></span>`;
+    const r = d.firstChild;
+    const anim = r.animate([{ transform: `translateY(${fwd ? 0 : -50}%)` }, { transform: `translateY(${fwd ? -50 : 0}%)` }],
+      { duration: 1000, delay, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' });
+    anim.onfinish = () => { if (d.contains(r)) d.textContent = b; };
+  }
+
+  /* ================= hooks ================= */
+  const hooks = {};
+  const running = new Set();
+  function enter(slide, delay) {
+    const h = hooks[slide.dataset.hook];
+    if (h && !running.has(slide)) { running.add(slide); h.enter(delay); }
+  }
+  function leave(slide) {
+    const h = hooks[slide.dataset.hook];
+    if (h && running.has(slide)) { running.delete(slide); h.leave && h.leave(); }
+  }
+
+  /* ================= show ================= */
+  function show(n, animate = true) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    if (n === cur) return;
+    const prev = cur;
+    const from = slides[prev], to = slides[n];
+    cur = n;
+    slides.forEach((s, k) => {
+      const on = k === n;
+      if (s !== from) s.classList.remove('leaving');
+      s.classList.toggle('active', on);
+      s.toggleAttribute('inert', !on);
+      s.setAttribute('aria-hidden', String(!on));
+    });
+    let base = 0;
+    if (from && animate && !calm()) base = transition(from, to, n > prev ? 1 : -1);
+    rollDigit(to, from && animate ? Number(from.dataset.part || 0) : Number(to.dataset.part), base + 200);
+    if (from) leave(from);
+    if (!calm() && animate) build(to, base + 120);
+    enter(to, calm() ? 0 : base + 500);
+    updateChrome();
+    history.replaceState(null, '', '#' + (n + 1));
+  }
+
+  function updateChrome() {
+    const s = slides[cur];
+    const p = Number(s.dataset.part || 0);
+    $('partLabel').textContent = p ? `Step ${p} of 8: ${STEPS[p - 1]}` : 'Reverse engineering, step by step';
+    $('count').textContent = `${cur + 1} / ${slides.length}`;
+    $('prev').disabled = cur === 0;
+    $('next').disabled = cur === slides.length - 1;
+    stage.classList.toggle('chrome-dark', s.classList.contains('dark') || explain);
+    updateBar(cur);
+    updateGutter(cur);
+    fillDrawer();
+  }
+
+  function fillDrawer() {
+    const src = slides[cur].querySelector(':scope > .ex');
+    const body = $('drawerBody');
+    body.innerHTML = src ? src.innerHTML : '';
+    body.scrollTop = 0;
+    if (explain && !calm()) [...body.children].forEach((el, i) => el.animate(KF.up, { duration: 550, delay: 120 + i * 70, easing: EASE, fill: 'backwards' }));
+  }
+
+  function setExplain(on) {
+    explain = on;
+    stage.classList.toggle('explain', on);
+    $('exBtn').setAttribute('aria-pressed', String(on));
+    $('drawer').setAttribute('aria-hidden', String(!on));
+    updateChrome();
+  }
+
+  function go(n) {
+    if (isDoc()) { slides[n]?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); return; }
+    show(n);
+  }
+
+  /* ================= doc mode (phones) ================= */
+  let io = null;
+  function applyMode() {
+    if (isDoc()) {
+      slides.forEach(s => { s.classList.add('active'); s.removeAttribute('inert'); s.removeAttribute('aria-hidden'); });
+      running.forEach(s => leave(s));
+      io = new IntersectionObserver(entries => entries.forEach(e => e.isIntersecting ? enter(e.target, 300) : leave(e.target)), { threshold: .25 });
+      slides.filter(s => s.dataset.hook).forEach(s => io.observe(s));
+    } else {
+      io?.disconnect(); io = null;
+      running.forEach(s => leave(s));
+      const keep = cur < 0 ? 0 : cur;
+      cur = -1;
+      slides.forEach(s => s.classList.remove('active'));
+      show(keep, false);
+    }
+  }
+
+  /* ================= input ================= */
+  $('prev').addEventListener('click', () => go(cur - 1));
+  $('next').addEventListener('click', () => go(cur + 1));
+  $('exBtn').addEventListener('click', () => setExplain(!explain));
+  const toggleFs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  $('fs').addEventListener('click', toggleFs);
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.go) - 1)));
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest?.('input')) {
+      if (e.key === 'F9' && e.target.closest('#dbgForm')) { e.preventDefault(); $('dbgForm').requestSubmit(); }
+      return;
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (k === 'F9' && slides[cur]?.dataset.hook === 'dbg') { e.preventDefault(); $('dbgForm').requestSubmit(); return; }
+    if (['ArrowRight', 'PageDown', ' '].includes(k)) { e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+    else if (e.code === 'KeyF') toggleFs();
+    else if (e.code === 'KeyS' || e.code === 'KeyE') setExplain(!explain);
+    else if (k === 'Escape' && explain) setExplain(false);
+  });
+
+  let tx = null;
+  stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (tx === null || isDoc()) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+  addEventListener('hashchange', () => {
+    const n = parseInt(location.hash.slice(1), 10);
+    if (Number.isFinite(n) && !isDoc()) show(n - 1);
+  });
+  addEventListener('resize', fit);
+  docMQ.addEventListener('change', applyMode);
+
+  /* ================= slide: title dump ================= */
+  {
+    const dump = $('titleDump');
+    dump.innerHTML = INS.map(r => {
+      const i = r.o ? `<em>${r.m}</em> ${esc(r.o)}` : `<em>${r.m}</em>`;
+      return `<div class="r${r.va === '401A43' ? ' key' : ''}"><span class="a">${r.va}</span><span class="b">${r.b}</span><span class="i">${i}</span></div>`;
+    }).join('');
+    const rows = [...dump.children];
+    let timers = [];
+    hooks.title = {
+      enter(delay) {
+        if (calm()) return;
+        rows.forEach((row, k) => {
+          const t = delay + k * 70;
+          row.querySelector('.a').animate(KF.fade, { duration: 300, delay: t, fill: 'backwards' });
+          row.querySelector('.b').animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260, delay: t + 60, easing: 'steps(6)', fill: 'backwards' });
+          row.querySelector('.i').animate(KF.left, { duration: 420, delay: t + 380, easing: EASE, fill: 'backwards' });
+          if (row.classList.contains('key')) row.animate([{ backgroundColor: 'transparent' }, { backgroundColor: 'transparent', offset: .3 }, { backgroundColor: '#FFB23F' }], { duration: 2400, delay, fill: 'backwards' });
+        });
+      },
+      leave() { timers.forEach(clearTimeout); timers = []; },
+    };
+  }
+
+  /* ================= slide: compile chain ================= */
+  hooks.compile = {
+    enter(delay) {
+      if (calm()) return;
+      document.querySelectorAll('.chain .arr svg path').forEach((p, i) => {
+        const len = p.getTotalLength();
+        p.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: 600, delay: delay - 200 + [0, 480, 880][i], easing: EASE, fill: 'backwards' });
+      });
+    },
+  };
+
+  /* ================= slide: lab packets ================= */
+  {
+    const pkt = $('labPkt'), ans = $('labAns');
+    let anims = [];
+    hooks.lab = {
+      enter(delay) {
+        if (calm()) return;
+        const o = { duration: 3400, delay: delay + 600, easing: 'linear', fill: 'both' };
+        // request: FLARE-VM down to the wire, along it, up into REMnux
+        anims.push(pkt.animate([
+          { transform: 'translate(160px,330px)', opacity: 0 },
+          { transform: 'translate(160px,356px)', opacity: 1, offset: .06 },
+          { transform: 'translate(160px,410px)', offset: .16 },
+          { transform: 'translate(450px,410px)', offset: .42 },
+          { transform: 'translate(450px,330px)', opacity: 1, offset: .55 },
+          { transform: 'translate(450px,300px)', opacity: 0, offset: .6 },
+          { transform: 'translate(450px,300px)', opacity: 0 },
+        ], o));
+        anims.push(ans.animate([
+          { transform: 'translate(450px,300px)', opacity: 0 },
+          { transform: 'translate(450px,300px)', opacity: 0, offset: .58 },
+          { transform: 'translate(450px,330px)', opacity: 1, offset: .64 },
+          { transform: 'translate(450px,410px)', offset: .72 },
+          { transform: 'translate(160px,410px)', offset: .9 },
+          { transform: 'translate(160px,340px)', opacity: 1, offset: .98 },
+          { transform: 'translate(160px,330px)', opacity: 0 },
+        ], o));
+      },
+      leave() { anims.forEach(a => a.cancel()); anims = []; },
+    };
+  }
+
+  /* ================= slide: entropy ================= */
+  {
+    const chart = $('entChart');
+    const SECS = [['UPX0', 0, false], ['UPX1', 7.86, true], ['.rsrc', 3.92, false]];
+    chart.innerHTML = SECS.map(([n, v, hot]) =>
+      `<div class="ent-row${hot ? ' hot' : ''}"><span class="nm">${n}</span><span class="tr"><span class="br" data-w="${v / 8 * 100}"></span></span><span class="v">${v.toFixed(2)}</span></div>`).join('') +
+      `<div class="ent-thr"><span>7: packed</span></div>`;
+    const thr = chart.querySelector('.ent-thr');
+    const place = () => { const tr = chart.querySelector('.tr'); thr.style.left = (tr.offsetLeft + tr.offsetWidth * 7 / 8) + 'px'; };
+    const bars = [...chart.querySelectorAll('.br')];
+    const vals = [...chart.querySelectorAll('.v')];
+    let t = [];
+    hooks.entropy = {
+      enter(delay) {
+        place();
+        bars.forEach((b, i) => {
+          if (calm()) { b.style.width = b.dataset.w + '%'; return; }
+          b.style.width = '0';
+          t.push(setTimeout(() => { b.style.width = b.dataset.w + '%'; }, delay + 300 + i * 180));
+          const target = SECS[i][1];
+          const start = performance.now() + delay + 300 + i * 180;
+          const tick = now => {
+            const k = Math.min(1, Math.max(0, (now - start) / 900));
+            vals[i].textContent = (target * (1 - (1 - k) ** 3)).toFixed(2);
+            if (k < 1 && running.has(chart.closest('.slide'))) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      },
+      leave() { t.forEach(clearTimeout); t = []; },
+    };
+  }
+
+  /* ================= slide: unpack ================= */
+  {
+    const fill = document.querySelector('#upMem .fillbar');
+    const lbl = document.querySelectorAll('#upMem .u0 b, #upMem .u0 .oep');
+    const stub = document.querySelector('#upMem .stub');
+    const paths = [...document.querySelectorAll('#upJump path')];
+    let anims = [];
+    const end = () => { fill.style.width = '100%'; lbl.forEach(l => l.style.opacity = 1); paths.forEach(p => p.style.opacity = 1); };
+    hooks.unpack = {
+      enter(delay) {
+        if (calm()) { end(); return; }
+        fill.style.width = '100%'; lbl.forEach(l => l.style.opacity = 1); paths.forEach(p => p.style.opacity = 1);
+        anims.push(stub.animate([{ boxShadow: '0 0 0 0 rgba(255,178,63,.7)' }, { boxShadow: '0 0 0 10px rgba(255,178,63,0)' }], { duration: 700, delay, iterations: 2 }));
+        anims.push(fill.animate([{ width: '0%' }, { width: '100%' }], { duration: 1500, delay: delay + 500, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'backwards' }));
+        lbl.forEach(l => anims.push(l.animate(KF.fade, { duration: 400, delay: delay + 1700, fill: 'backwards' })));
+        const len = paths[0].getTotalLength();
+        anims.push(paths[0].animate([{ strokeDasharray: len, strokeDashoffset: -len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: 900, delay: delay + 2100, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'backwards' }));
+        anims.push(paths[1].animate(KF.fade, { duration: 200, delay: delay + 2950, fill: 'backwards' }));
+        anims.push(document.querySelector('#upMem .oep').animate([{ transform: 'translateX(-50%) scale(1)' }, { transform: 'translateX(-50%) scale(1.25)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 500, delay: delay + 3050 }));
+      },
+      leave() { anims.forEach(a => a.cancel()); anims = []; end(); },
+    };
+  }
+
+  /* ================= slide: IDA tour listing ================= */
+  listing($('idaList'), [
+    { head: '; int __cdecl sub_401A20(char *, int)', at: '401A20' },
+    { label: 'sub_401A20 proc near', at: '401A20' },
+    { head: 'arg_0 = dword ptr  8', at: '401A20' },
+    { head: 'arg_4 = dword ptr  0Ch', at: '401A20' },
+    ...LIST.slice(0, 18),
+  ]);
+  document.querySelectorAll('#idaList .ln.lbl .o').forEach(o => { if (o.textContent.includes('proc')) o.textContent = 'sub_401A20 proc near'; });
+
+  /* ================= slide: CFG ================= */
+  {
+    const svg = $('cfgSvg');
+    svg.setAttribute('viewBox', '0 0 900 690');
+    const el = (tag, attrs = {}, parent = svg) => { const n = document.createElementNS(SVGNS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.appendChild(n); return n; };
+    const defs = el('defs');
+    [['g', 'var(--taken)'], ['r', 'var(--fall)'], ['b', 'var(--uncond)']].forEach(([k, c]) => {
+      const m = el('marker', { id: 'ah' + k, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+      el('path', { d: 'M0 0 10 5 0 10z', fill: c }, m);
+    });
+    const rows = va => INS.filter(r => r.va >= va[0] && r.va <= va[1]).map(r => [r.m, r.o]);
+    const BL = [
+      { x: 325, y: 0, w: 250, rows: [['', 'sub_401A20:'], ...rows(['401A20', '401A27'])] },
+      { x: 325, y: 160, w: 250, rows: [['', 'loc_401A29:'], ...rows(['401A29', '401A2E'])] },
+      { x: 640, y: 160, w: 240, rows: rows(['401A30', '401A39']) },
+      { x: 325, y: 316, w: 250, rows: [['', 'loc_401A3B:'], ...rows(['401A3B', '401A43'])], key: true },
+      { x: 60, y: 468, w: 290, rows: rows(['401A45', '401A4F']) },
+      { x: 520, y: 468, w: 280, rows: [['', 'loc_401A51:'], ...rows(['401A51', '401A56'])] },
+      { x: 325, y: 590, w: 250, rows: [['', 'loc_401A5B:'], ...rows(['401A5B', '401A60'])] },
+    ];
+    const LH = 18;
+    const blocks = BL.map(b => {
+      b.h = b.rows.length * LH + 14;
+      const g = el('g', { class: 'blk' + (b.key ? ' key' : '') });
+      el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 4 }, g);
+      b.rows.forEach(([m, o], i) => {
+        const t = el('text', { x: b.x + 10, y: b.y + 20 + i * LH, class: m ? '' : 'l' }, g);
+        if (m) { const s = el('tspan', { class: 'm' }, t); s.textContent = m.padEnd(6, '\u00a0'); const s2 = el('tspan', {}, t); s2.textContent = ' ' + o; }
+        else t.textContent = o;
+      });
+      return g;
+    });
+    const B = BL;
+    const bot = (b, f = .5) => [b.x + b.w * f, b.y + b.h];
+    const top = (b, f = .5) => [b.x + b.w * f, b.y];
+    const E = [
+      ['b', `M${bot(B[0])} L${top(B[1])}`],
+      ['r', `M${B[1].x + B[1].w} ${B[1].y + 30} H${B[2].x}`],
+      ['b', `M${B[2].x + B[2].w / 2} ${B[2].y + B[2].h} V${B[2].y + B[2].h + 20} H${B[1].x + B[1].w + 22} V${B[1].y + 60} H${B[1].x + B[1].w}`],
+      ['g', `M${bot(B[1])} L${top(B[3])}`],
+      ['r', `M${bot(B[3], .3)} C${B[3].x + 75} ${B[3].y + B[3].h + 40} ${B[4].x + 145} ${B[4].y - 40} ${top(B[4])}`],
+      ['g', `M${bot(B[3], .7)} C${B[3].x + 175} ${B[3].y + B[3].h + 40} ${B[5].x + 140} ${B[5].y - 40} ${top(B[5])}`],
+      ['b', `M${bot(B[4])} C${B[4].x + 145} ${B[6].y - 20} ${B[6].x + 80} ${B[6].y - 40} ${top(B[6], .32)}`],
+      ['b', `M${bot(B[5])} C${B[5].x + 140} ${B[6].y - 20} ${B[6].x + 170} ${B[6].y - 40} ${top(B[6], .68)}`],
+    ];
+    const edges = E.map(([c, d]) => el('path', { class: 'e ' + c, d, 'marker-end': `url(#ah${c})` }));
+    svg.insertBefore(defs, svg.firstChild);
+    edges.forEach(e => svg.insertBefore(e, blocks[0]));
+    const note = el('text', { class: 'note', x: B[3].x - 16, y: B[3].y + 66, 'text-anchor': 'end' });
+    note.textContent = 'The decision';
+    const order = [0, 1, 2, 3, 4, 5, 6];
+    let anims = [];
+    hooks.cfg = {
+      enter(delay) {
+        if (calm()) return;
+        order.forEach((k, i) => anims.push(blocks[k].animate(KF.up, { duration: 450, delay: delay + i * 140, easing: EASE, fill: 'backwards' })));
+        const edgeAt = [1, 2, 3, 4, 5, 5, 6, 6];
+        edges.forEach((p, i) => {
+          const len = p.getTotalLength();
+          anims.push(p.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: 500, delay: delay + edgeAt[i] * 140 + 120, easing: EASE, fill: 'backwards' }));
+        });
+        anims.push(note.animate(KF.fade, { duration: 400, delay: delay + 1300, fill: 'backwards' }));
+        anims.push(blocks[3].querySelector('rect').animate([{ strokeWidth: 3 }, { strokeWidth: 7 }, { strokeWidth: 3 }], { duration: 700, delay: delay + 1350 }));
+      },
+      leave() { anims.forEach(a => a.cancel()); anims = []; },
+    };
+  }
+
+  /* ================= pseudocode (shared by decompile and AI slides) ================= */
+  const NAMES = { f: ['sub_401A20', 'check_serial'], a1: ['a1', 'name'], a2: ['a2', 'serial'], v2: ['v2', 'hash'] };
+  const PC = [
+    ['p', '<span class="kw">int</span> __cdecl $f(<span class="kw">char</span> *$a1, <span class="kw">int</span> $a2)'],
+    ['', '{'],
+    ['', '  <span class="kw">int</span> $v2; <span class="cm">// eax</span>'],
+    ['', ''],
+    ['a', '  $v2 = <span class="nu">0</span>;'],
+    ['b', '  <span class="kw">while</span> ( *$a1 )'],
+    ['c', '    $v2 = (<span class="kw">unsigned __int16</span>)(<span class="nu">31</span> * $v2 + *$a1++);'],
+    ['d', '  <span class="kw">if</span> ( ($v2 ^ <span class="nu">0xBEEF</span>) == $a2 )'],
+    ['e', '    <span class="kw">return</span> <span class="fn">puts</span>(<span class="st">"Access granted"</span>);'],
+    ['', '  <span class="kw">else</span>'],
+    ['f', '    <span class="kw">return</span> <span class="fn">puts</span>(<span class="st">"Wrong serial"</span>);'],
+    ['g', '}'],
+  ];
+  function pseudo(host) {
+    host.innerHTML = PC.map(([g, s]) => `<div class="pl"${g ? ` data-l="${g}"` : ''}>${s.replace(/\$(f|a1|a2|v2)/g, (_, k) => `<span class="nm${k === 'f' ? ' fn' : ''}" data-k="${k}">${NAMES[k][0]}</span>`) || ' '}</div>`).join('');
+  }
+
+  /* ================= slide: decompile, linked lines ================= */
+  {
+    const asm = $('decAsm'), pc = $('decPc');
+    const rows = LIST.map(r => r.label ? { ...r, at: nextVa(r) } : r);
+    asm.classList.add('nobytes');
+    listing(asm, rows, { seg: '' });
+    pseudo(pc);
+    const box = $('decomp');
+    const mark = g => box.querySelectorAll('[data-l]').forEach(n => n.classList.toggle('on', !!g && n.dataset.l === g));
+    let t = [], manual = false;
+    box.addEventListener('pointerover', e => { const l = e.target.closest('[data-l]'); if (l && l.dataset.l) { manual = true; t.forEach(clearTimeout); mark(l.dataset.l); } });
+    box.addEventListener('pointerleave', () => { if (manual) mark('d'); });
+    hooks.decomp = {
+      enter(delay) {
+        manual = false;
+        if (calm()) { mark('d'); return; }
+        ['a', 'b', 'c', 'd'].forEach((g, i) => t.push(setTimeout(() => { if (!manual) mark(g); }, delay + 500 + i * 1100)));
+      },
+      leave() { t.forEach(clearTimeout); t = []; mark(null); },
+    };
+  }
+
+  /* ================= slide: MCP calls ================= */
+  {
+    const row = $('mcpRow'), req = $('mcpReq'), res = $('mcpRes'), log = $('mcpLog');
+    const CALLS = [
+      ['decompile_function(0x401A20)', 'int __cdecl sub_401A20(char *a1, int a2) { … }'],
+      ['get_xrefs_to(0x403110)', '[ sub_401A20+31 ]'],
+      ['rename_local_variable(0x401A20, "v2", "hash")', 'ok'],
+    ];
+    let anims = [], live = false;
+    hooks.mcp = {
+      async enter(delay) {
+        live = true;
+        log.innerHTML = '';
+        const nodes = [...row.querySelectorAll('.node')];
+        const xs = nodes.map(n => n.offsetLeft + n.offsetWidth / 2);
+        const y = nodes[0].offsetTop + nodes[0].offsetHeight / 2;
+        [req, res].forEach(p => { p.style.top = y + 'px'; });
+        if (calm()) { log.innerHTML = CALLS.map(([q, r]) => `<div class="q">→ ${esc(q)}</div><div class="r">← ${esc(r)}</div>`).join(''); return; }
+        await wait(delay + 400);
+        for (const [q, r] of CALLS) {
+          if (!live) return;
+          const line = document.createElement('div'); line.className = 'q'; line.textContent = '→ ' + q; log.appendChild(line);
+          const a = req.animate(xs.map((x, i) => ({ transform: `translateX(${x}px)`, opacity: i === 0 ? 0 : 1 })), { duration: 1100, easing: 'cubic-bezier(.5,0,.5,1)', fill: 'forwards' });
+          anims.push(a);
+          await a.finished.catch(() => {});
+          if (!live) return;
+          req.style.opacity = 0; a.cancel();
+          const b = res.animate([...xs].reverse().map((x, i) => ({ transform: `translateX(${x}px)`, opacity: i === xs.length - 1 ? 0 : 1 })), { duration: 1100, easing: 'cubic-bezier(.5,0,.5,1)' });
+          anims.push(b);
+          await b.finished.catch(() => {});
+          if (!live) return;
+          const l2 = document.createElement('div'); l2.className = 'r'; l2.textContent = '← ' + r; log.appendChild(l2);
+          while (log.children.length > 3) log.firstChild.remove();
+          await wait(300);
+        }
+      },
+      leave() { live = false; anims.forEach(a => a.cancel()); anims = []; },
+    };
+  }
+
+  /* ================= slide: AI pass ================= */
+  {
+    const pc = $('aiPc');
+    const msgs = [...document.querySelectorAll('#chat .msg')];
+    let live = false, anims = [];
+    const setNames = (on, animate) => pc.querySelectorAll('.nm').forEach((n, i) => {
+      const [a, b] = NAMES[n.dataset.k];
+      const txt = on ? b : a;
+      if (n.textContent === txt) return;
+      n.textContent = txt;
+      n.classList.toggle('new', on);
+      if (animate) anims.push(n.animate([{ backgroundColor: 'rgba(255,178,63,.9)', clipPath: 'inset(0 100% 0 0)' }, { backgroundColor: 'rgba(255,178,63,.9)', clipPath: 'inset(0 0 0 0)', offset: .4 }, { backgroundColor: 'rgba(255,178,63,0)', clipPath: 'inset(0 0 0 0)' }], { duration: 1100, delay: i * 70, easing: 'ease-out' }));
+    });
+    pseudo(pc);
+    async function play(delay) {
+      live = true;
+      setNames(false);
+      if (calm()) { setNames(true); return; }
+      msgs.forEach(m => m.style.opacity = 0);
+      await wait(delay);
+      for (let i = 0; i < msgs.length; i++) {
+        if (!live) return;
+        msgs[i].style.opacity = 1;
+        anims.push(msgs[i].animate(KF.up, { duration: 450, easing: EASE }));
+        await wait([900, 900, 1500, 500][i]);
+      }
+      if (live) setNames(true, true);
+    }
+    $('aiReplay').addEventListener('click', () => { anims.forEach(a => a.cancel()); anims = []; live = false; play(200); });
+    hooks.aipass = {
+      enter(delay) { play(delay); },
+      leave() { live = false; anims.forEach(a => a.cancel()); anims = []; msgs.forEach(m => m.style.opacity = 1); setNames(true); },
+    };
+  }
+
+  /* ================= slide: debugger ================= */
+  {
+    const list = $('dbgList'), regs = $('dbgRegs'), out = $('dbgOut'), state = $('dbgState');
+    const rows = INS.filter(r => r.va >= '401A27' && r.va <= '401A51');
+    list.innerHTML = rows.map(r => `<div class="ln${r.va === '401A40' ? ' brk' : ''}" data-va="${r.va}"><span class="bp"></span><span class="a">00${r.va}</span><span class="b">${r.b}</span><span class="m"></span><span class="o"><i>${r.m === 'jnz' ? 'jne' : r.m === 'retn' ? 'ret' : r.m}</i> ${esc(r.d)}</span></div>`).join('');
+    const lines = Object.fromEntries([...list.children].map(n => [n.dataset.va, n]));
+    const R = ['EAX', 'EBX', 'ECX', 'EDX', 'EBP', 'ESP', 'ESI', 'EDI', 'EIP'];
+    const val = { EAX: 0x0019FF2C, EBX: 0x00286000, ECX: 0x00000073, EDX: 0x00000000, EBP: 0x0019FE40, ESP: 0x0019FE38, ESI: 0x0019FE5C, EDI: 0x0019FE5C, EIP: 0x00401A27 };
+    regs.innerHTML = R.map(k => `<div class="rg" data-r="${k}"><span>${k}</span><span>${hex(val[k], 8)}</span></div>`).join('') +
+      '<hr><div class="rg" data-r="ZF"><span>ZF</span><span>0</span></div><div class="rg" data-r="ARG"><span>[ebp+C]</span><span>00000000</span></div>';
+    const set = (k, v, flash = true) => {
+      const r = regs.querySelector(`[data-r="${k}"]`);
+      r.lastChild.textContent = typeof v === 'number' ? hex(v >>> 0, 8) : v;
+      if (flash && !calm()) { r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 350); }
+    };
+    const eip = va => { Object.values(lines).forEach(n => n.classList.remove('eip')); lines[va]?.classList.add('eip'); set('EIP', parseInt(va, 16), false); };
+    let token = 0;
+    async function run(fast) {
+      const my = ++token;
+      const name = $('dbgName').value || 'student';
+      const sRaw = $('dbgSerial').value.trim();
+      regs.querySelectorAll('.rg').forEach(r => r.classList.remove('key'));
+      if (!/^[0-9a-fA-F]{1,4}$/.test(sRaw)) {
+        out.innerHTML = '<span class="no">Serial must be 1 to 4 hex digits, 0 to 9 and A to F.</span>';
+        return;
+      }
+      const serial = parseInt(sRaw, 16);
+      const bytes = [...new TextEncoder().encode(name)];
+      state.textContent = 'Running'; state.classList.remove('on');
+      out.innerHTML = '<span class="muted">Running&hellip;</span>';
+      set('ARG', serial, false);
+      let h = 0;
+      set('EAX', 0, false); set('ESI', 0x0019FE5C, false);
+      const step = fast ? 0 : 140;
+      const tick = async va => { eip(va); if (step) await wait(step); return my === token; };
+      if (!await tick('401A27')) return;
+      const shown = fast ? bytes.length : Math.min(bytes.length, 4);
+      for (let i = 0; i <= bytes.length; i++) {
+        const c = bytes[i] ?? 0;
+        const visible = i < shown || i === bytes.length;
+        if (visible && !await tick('401A29')) return;
+        set('ECX', c, visible && !fast);
+        if (visible && !await tick('401A2C')) return;
+        if (visible && !await tick('401A2E')) return;
+        if (i === bytes.length) break;
+        h = (h * 31 + c) & 0xFFFF;
+        if (visible && !await tick('401A30')) return;
+        if (visible && !await tick('401A35')) return;
+        set('EAX', h, visible && !fast);
+        set('ESI', 0x0019FE5C + i + 1, false);
+        if (visible && !await tick('401A39')) return;
+      }
+      if (!await tick('401A3B')) return;
+      const expect = h ^ 0xBEEF;
+      set('EAX', expect);
+      eip('401A40');
+      state.textContent = 'Paused at breakpoint'; state.classList.add('on');
+      regs.querySelector('[data-r="EAX"]').classList.add('key');
+      regs.querySelector('[data-r="ARG"]').classList.add('key');
+      const ok = expect === serial;
+      set('ZF', ok ? '1' : '0', false);
+      out.innerHTML = `EAX = <b>${hex(expect)}</b> is the serial the program expects for “${esc(name)}”. You typed <b>${hex(serial)}</b>. ` +
+        (ok ? '<span class="ok">ZF = 1 after the compare: jne falls through to “Access granted”.</span>'
+          : '<span class="no">ZF = 0 after the compare: jne jumps to “Wrong serial”.</span>');
+    }
+    $('dbgForm').addEventListener('submit', e => { e.preventDefault(); run(calm()); });
+    hooks.dbg = {
+      enter(delay) { token++; eip('401A27'); state.textContent = 'Paused'; state.classList.remove('on'); out.innerHTML = '<span class="muted">Breakpoint set on 00401A40 (cmp). Select Run, or press F9.</span>'; setTimeout(() => { if (slides[cur]?.dataset.hook === 'dbg' || isDoc()) run(calm()); }, delay + 700); },
+      leave() { token++; },
+    };
+  }
+
+  /* ================= slide: patch ================= */
+  {
+    const view = $('hexView'), lst = $('patchLst'), btn = $('patchBtn'), runOut = $('patchRun');
+    const START = 0xE20, TGT = [0xE43, 0xE44];
+    const bytes = [...BYTES, 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC', 'CC'];
+    const ascii = b => { const n = parseInt(b, 16); return n >= 0x20 && n < 0x7F ? String.fromCharCode(n) : '.'; };
+    let patched = true;
+    function render() {
+      const cur = bytes.slice();
+      if (patched) { cur[TGT[0] - START] = '90'; cur[TGT[1] - START] = '90'; }
+      let html = '<div class="hx h"><span>Offset</span><span>00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F</span><span>Text</span></div>';
+      for (let r = 0; r < 5; r++) {
+        const off = START + r * 16;
+        const row = cur.slice(r * 16, r * 16 + 16);
+        html += `<div class="hx"><span class="o">${hex(off, 4)}</span><span class="bs">${row.map((b, i) => {
+          const o = off + i, t = TGT.includes(o);
+          return `<span class="${t ? (patched ? 'pat' : 'tgt') : ''}" data-o="${o}">${b}</span>`;
+        }).join('')}</span><span class="as">${esc(row.map(ascii).join(''))}</span></div>`;
+      }
+      view.innerHTML = html;
+      const show = patched
+        ? [INS.find(r => r.va === '401A40'), { va: '401A43', b: '90', m: 'nop', o: '' }, { va: '401A44', b: '90', m: 'nop', o: '' }, INS.find(r => r.va === '401A45')]
+        : [INS.find(r => r.va === '401A40'), INS.find(r => r.va === '401A43'), INS.find(r => r.va === '401A45')];
+      listing(lst, show);
+      lst.querySelectorAll('.ln').forEach(n => n.classList.toggle('on', n.dataset.va === '401A43' || n.dataset.va === '401A44'));
+      runOut.innerHTML = `C:\\lab&gt; unpacked.exe\nName: student\nSerial: 1234\n${patched ? '<span class="good">Access granted</span>' : '<span class="bad">Wrong serial</span>'}`;
+      btn.textContent = patched ? 'Undo patch' : 'Apply patch';
+      btn.setAttribute('aria-pressed', String(patched));
+    }
+    function flip(animate) {
+      render();
+      if (!animate || calm()) return;
+      view.querySelectorAll('.bs span.pat, .bs span.tgt').forEach((s, i) => s.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 380, delay: i * 120, easing: EASE, fill: 'backwards' }));
+      lst.querySelectorAll('.ln.on').forEach(n => n.animate(KF.left, { duration: 400, easing: EASE }));
+      runOut.lastElementChild?.animate(KF.fade, { duration: 400, delay: 300, fill: 'backwards' });
+    }
+    btn.addEventListener('click', () => { patched = !patched; flip(true); });
+    let t = [];
+    hooks.patch = {
+      enter(delay) {
+        patched = false; render();
+        if (calm()) { patched = true; render(); return; }
+        // the cursor walks to offset E43, then the two bytes flip
+        const spans = [...view.querySelectorAll('.bs span')];
+        const stop = spans.findIndex(s => Number(s.dataset.o) === 0xE43);
+        const path = [0, 4, 9, 15, 16 + 2, 32 + 3, stop];
+        path.forEach((k, i) => t.push(setTimeout(() => { spans.forEach(s => s.classList.remove('cur')); spans[k]?.classList.add('cur'); }, delay + 300 + i * 170)));
+        t.push(setTimeout(() => { patched = true; flip(true); }, delay + 300 + path.length * 170 + 300));
+      },
+      leave() { t.forEach(clearTimeout); t = []; patched = true; render(); },
+    };
+    render();
+  }
+
+  /* ================= slide: keygen ================= */
+  {
+    const inp = $('kgName'), steps = $('kgSteps'), outEl = $('kgOut');
+    function calc(animate) {
+      const name = inp.value;
+      const b = [...new TextEncoder().encode(name)];
+      let h = 0;
+      const rows = b.map(c => { h = (h * 31 + c) & 0xFFFF; return `<div><span class="ch">'${esc(String.fromCharCode(c))}'</span><span class="cd">${hex(c, 2)}</span><span class="hv">h = ${hex(h)}</span></div>`; });
+      const MAX = 9;
+      const shown = rows.length > MAX ? [...rows.slice(0, MAX - 1), `<span class="more">… ${rows.length - MAX + 1} more characters</span>`] : rows;
+      steps.innerHTML = name ? shown.join('') + `<div><span class="ch"></span><span class="cd">^</span><span class="hv">${hex(h)} ^ BEEF = ${hex(h ^ 0xBEEF)}</span></div>` : '<span class="more">Type a name to see each step.</span>';
+      outEl.textContent = name ? hex(h ^ 0xBEEF) : '----';
+      if (animate && !calm()) [...steps.children].forEach((r, i) => r.animate(KF.left, { duration: 300, delay: i * 60, easing: EASE, fill: 'backwards' }));
+    }
+    inp.addEventListener('input', () => calc(false));
+    hooks.keygen = { enter(delay) { setTimeout(() => calc(true), delay + 300); } };
+    calc(false);
+  }
+
+  /* ================= start ================= */
+  fit();
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0, false);
+  if (isDoc()) applyMode();
+  if (!isDoc() && slides[cur] && !calm()) { build(slides[cur], 200); }
+})();
+</script>
+</body>
+</html>

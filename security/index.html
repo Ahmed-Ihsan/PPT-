@@ -1,0 +1,2005 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encrypt, Attack, Detect</title>
+<meta name="description" content="A lecture deck on cryptography, red and blue team tooling, SIEM, NIDS, HIDS, XDR, incident response and zero trust, with simple Arabic explanations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EDF0F3;
+  --ink:#0E1B2C;
+  --night:#08111D;
+  --red:#C2362D;
+  --blue:#2559C4;
+
+  --bg:var(--paper);
+  --fg:var(--ink);
+  --fg-2:#4D5C6E;
+  --line:#B6C0CB;
+  --surface:#DEE4EA;
+  --field:#F8FAFB;
+  --acc-r:var(--red);
+  --acc-b:var(--blue);
+  --ring:rgba(37,89,196,.28);
+  --code-bg:#0E1B2C;
+  --code-fg:#E3E8EE;
+  --code-dim:#8193A8;
+
+  --fs-display:150px;
+  --fs-h2:58px;
+  --fs-h3:29px;
+  --fs-lede:31px;
+  --fs-body:26px;
+  --fs-sm:22px;
+  --fs-xs:18px;
+  --fs-code:18px;
+  --pad-x:96px;
+
+  --ease-out:cubic-bezier(.2,.75,.2,1);
+  --ease-io:cubic-bezier(.77,0,.18,1);
+
+  --sans:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ar:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+}
+.dark{
+  --bg:#0E1B2C;
+  --fg:#EDF0F3;
+  --fg-2:#9AABBE;
+  --line:rgba(237,240,243,.16);
+  --surface:#17293F;
+  --field:#112237;
+  --acc-r:#FF7D71;
+  --acc-b:#8DAEF5;
+  --ring:rgba(141,174,245,.35);
+  --code-bg:#08111D;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--night);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc-b);outline-offset:3px}
+
+/* ================= stage ================= */
+.viewport{position:fixed;inset:0}
+.stage{
+  position:absolute;left:50%;top:50%;width:1600px;height:900px;
+  transform:translate(-50%,-50%) scale(var(--s,1));background:var(--night);overflow:hidden;
+}
+.slides{position:absolute;inset:0;transform-origin:0 0;overflow:hidden;transition:transform .8s var(--ease-io),border-radius .8s var(--ease-io),box-shadow .8s}
+.stage.explain .slides{transform:translate(24px,124px) scale(.64);border-radius:16px;box-shadow:0 40px 90px rgba(0,0,0,.5)}
+.slide{
+  position:absolute;inset:0;padding:72px var(--pad-x) 104px;display:flex;flex-direction:column;
+  background:var(--bg);color:var(--fg);font-size:var(--fs-body);line-height:1.42;visibility:hidden;
+}
+.slide.active{visibility:visible;z-index:2}
+.slide.leaving{visibility:visible;z-index:1}
+.slide.dark{
+  background-image:
+    linear-gradient(rgba(237,240,243,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(237,240,243,.035) 1px,transparent 1px);
+  background-size:40px 40px;background-position:-1px -1px;
+}
+
+/* ================= chrome ================= */
+.chrome{
+  --c1:#0E1B2C;--c2:#4D5C6E;
+  position:absolute;left:0;right:0;bottom:0;height:72px;padding:0 var(--pad-x);z-index:10;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  font-size:var(--fs-xs);font-stretch:75%;font-weight:600;color:var(--c2);transition:color .5s;
+}
+.stage.chrome-dark .chrome{--c1:#EDF0F3;--c2:#9AABBE}
+.chrome .left{display:flex;align-items:center;gap:20px}
+.parts{display:flex;gap:5px}
+.parts span{height:4px;border-radius:2px;background:color-mix(in srgb,var(--c2) 35%,transparent);position:relative;overflow:hidden}
+.parts span i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--c1);transition:width .6s var(--ease-out)}
+.chrome .nav{display:flex;align-items:center;gap:8px}
+.chrome .count{font-variant-numeric:tabular-nums;margin:0 10px 0 6px;min-width:52px;text-align:right}
+.icon-btn{
+  width:40px;height:40px;border:1.5px solid color-mix(in srgb,var(--c2) 55%,transparent);border-radius:50%;
+  background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--c1);transition:border-color .2s,background .2s;
+}
+.icon-btn:hover{border-color:var(--c1)}
+.icon-btn:disabled{opacity:.3;cursor:default}
+.icon-btn svg{width:16px;height:16px}
+.ex-btn{
+  height:40px;padding:0 18px 0 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--c2) 55%,transparent);
+  background:transparent;color:var(--c1);cursor:pointer;display:flex;align-items:center;gap:10px;
+  font-family:var(--ar);font-stretch:100%;font-weight:600;font-size:17px;transition:background .3s,color .3s,border-color .3s;
+}
+.ex-btn kbd{font-family:var(--sans);font-size:13px;font-weight:700;border:1.5px solid currentColor;border-radius:4px;padding:0 5px;opacity:.6}
+.ex-btn:hover{border-color:var(--c1)}
+.stage.explain .ex-btn{background:var(--c1);color:var(--night);border-color:var(--c1)}
+
+/* ================= drawer ================= */
+.drawer{
+  position:absolute;top:0;right:0;bottom:72px;width:536px;z-index:9;
+  padding:56px 48px 24px 40px;color:#E6EBF1;font-family:var(--ar);
+  transform:translateX(105%);transition:transform .8s var(--ease-io);
+  display:flex;flex-direction:column;
+}
+.stage.explain .drawer{transform:none}
+.drawer .tag{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;color:#8DAEF5;margin-bottom:14px}
+.drawer .tag::before{content:"";width:28px;height:3px;background:#8DAEF5;border-radius:2px}
+.drawer-body{overflow-y:auto;flex:1;padding-left:8px;scrollbar-width:thin;scrollbar-color:#2A3D57 transparent}
+.ex h4{font-size:30px;font-weight:700;line-height:1.35;margin:0 0 18px;color:#fff}
+.ex p,.ex li{font-size:21px;line-height:1.85;margin:0 0 10px}
+.ex ul,.ex ol{margin:0 0 14px;padding:0 1.2em 0 0}
+.ex li{margin-bottom:8px}
+.ex li::marker{color:#8DAEF5;font-weight:700}
+.ex b{font-weight:700;color:#fff}
+.ex .eg{margin-top:18px;border-right:4px solid #8DAEF5;background:rgba(141,174,245,.1);padding:14px 18px;border-radius:4px 0 0 4px;font-size:20px;line-height:1.8}
+.ex .eg strong{display:block;color:#8DAEF5;font-size:16px;margin-bottom:4px;font-weight:600}
+.ex .warn{border-right-color:#FF7D71;background:rgba(255,125,113,.1)}
+.ex .warn strong{color:#FF7D71}
+.ex bdi{font-family:var(--sans);font-weight:600}
+.slide > .ex{display:none}
+
+/* ================= type ================= */
+.display{font-size:var(--fs-display);font-stretch:125%;font-weight:820;line-height:.92;letter-spacing:-.025em;margin:0}
+h2.t{font-size:var(--fs-h2);font-stretch:112%;font-weight:760;line-height:1.04;letter-spacing:-.018em;margin:0 0 44px;max-width:28em}
+h2.t + .sub{margin-top:-30px;margin-bottom:34px}
+h3{font-size:var(--fs-h3);font-weight:720;line-height:1.15;margin:0 0 10px;letter-spacing:-.005em}
+p{margin:0 0 .6em}
+.lede{font-size:var(--fs-lede);line-height:1.35;color:var(--fg-2);max-width:30em}
+.sm{font-size:var(--fs-sm);line-height:1.42}
+.xs{font-size:var(--fs-xs);line-height:1.4}
+.muted{color:var(--fg-2)}
+b,strong{font-weight:680}
+code{font-family:var(--mono);font-size:.86em}
+.r{color:var(--acc-r)} .b{color:var(--acc-b)}
+.num{font-stretch:75%;font-weight:760;font-variant-numeric:tabular-nums}
+
+/* ================= layout ================= */
+.grid{display:grid;gap:40px 48px}
+.fill{flex:1;min-height:0}
+.bottom{margin-top:auto}
+.rt{border-top:4px solid var(--fg);padding-top:18px}
+.rt-red{border-color:var(--acc-r)} .rt-blue{border-color:var(--acc-b)}
+.rt-red > h3{color:var(--acc-r)} .rt-blue > h3{color:var(--acc-b)}
+.rt-thin{border-top:1.5px solid var(--line);padding-top:14px}
+.note{border-left:6px solid var(--fg);padding-left:18px;font-size:var(--fs-sm)}
+ul.plain{list-style:none;margin:0;padding:0}
+ul.plain li{padding:8px 0;border-bottom:1px solid var(--line)}
+ul.plain li:last-child{border-bottom:0}
+ul.plain.lg{font-size:var(--fs-body)}
+ul.plain.lg li{padding:11px 0}
+pre{
+  font-family:var(--mono);font-size:var(--fs-code);line-height:1.5;margin:0;background:var(--code-bg);color:var(--code-fg);
+  padding:18px 22px;border-radius:8px;white-space:pre-wrap;word-break:break-word;
+}
+.dark pre{border:1px solid var(--line)}
+pre .c{color:var(--code-dim)} pre .k{color:#F5B5AE} pre .v{color:#AFC6EC}
+
+/* ================= redaction reveal ================= */
+.redact{position:relative;display:inline-block}
+.redact::after{
+  content:"";position:absolute;left:-.05em;right:-.05em;top:.08em;bottom:.04em;background:var(--fg);
+  transform-origin:100% 50%;transform:scaleX(1);
+  transition:transform .8s var(--ease-io);transition-delay:calc(var(--d,0) * 170ms + 650ms);
+}
+.slide.active .redact::after{transform:scaleX(0)}
+.slide:not(.active) .redact::after{transition:none}
+
+/* ================= title ================= */
+.s-title{padding-top:96px}
+.s-title .grid{grid-template-columns:1fr 540px;flex:1;gap:0 56px}
+.s-title .display{align-self:end}
+.s-title .right{display:flex;flex-direction:column;justify-content:space-between}
+.hexfield{
+  display:grid;grid-template-columns:repeat(16,1fr);gap:4px 0;font-family:var(--mono);font-size:17px;line-height:1.55;
+  color:var(--fg-2);opacity:.55;user-select:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 22%,#000 70%,transparent);mask-image:linear-gradient(180deg,transparent,#000 22%,#000 70%,transparent);
+}
+.hexfield span{text-align:center;transition:color .6s}
+.hexfield span.lit{color:var(--acc-b)}
+.title-meta{font-size:var(--fs-sm);color:var(--fg-2);border-top:1.5px solid var(--line);padding-top:14px;margin:0}
+.title-hint{font-family:var(--ar);font-size:18px;color:var(--acc-b);margin-top:14px}
+
+/* ================= agenda & dividers ================= */
+.agenda{grid-template-columns:repeat(4,1fr);gap:0 36px;flex:1;align-content:center}
+.agenda button{text-align:left;background:none;border:0;border-top:4px solid var(--fg);padding:22px 0 0;cursor:pointer;display:flex;flex-direction:column;gap:12px}
+.agenda button:hover h3{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.agenda .num{font-size:72px;line-height:1;font-stretch:125%;font-weight:820}
+.agenda .pages{font-stretch:75%;font-weight:600;font-size:var(--fs-xs);color:var(--fg-2)}
+.divider .part{font-stretch:75%;font-weight:700;font-size:30px;color:var(--acc-b);margin:0 0 18px}
+.divider .display{font-size:128px;margin-bottom:30px}
+.toc{list-style:none;margin:auto 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 56px;max-width:1240px}
+.toc li{display:grid;grid-template-columns:1fr 60px;border-top:1.5px solid var(--line);padding:12px 0;font-size:var(--fs-sm)}
+.toc li span:last-child{text-align:right;font-stretch:75%;font-weight:600;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.toc button{all:unset;cursor:pointer}
+.toc button:hover{text-decoration:underline}
+.toc button:focus-visible{outline:3px solid var(--acc-b);outline-offset:3px}
+
+/* ================= primitives flows ================= */
+.flow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:4px 0 6px;font-size:var(--fs-xs)}
+.chip{font-family:var(--mono);font-size:16px;padding:6px 10px;border-radius:6px;background:var(--surface);white-space:nowrap}
+.chip.ct{background:var(--fg);color:var(--bg)}
+.via{position:relative;text-align:center;font-stretch:80%;font-weight:650;font-size:15px;color:var(--fg-2);padding-bottom:8px}
+.via::after{content:"";position:absolute;left:0;right:8px;bottom:0;height:2px;background:currentColor}
+.via::before{content:"";position:absolute;right:0;bottom:-5px;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
+.via.blue{color:var(--acc-b)} .via.red{color:var(--acc-r)}
+.via.no::after{background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 11px)}
+.hex-out{font-family:var(--mono);font-size:16px;line-height:1.5;background:var(--field);border:1.5px solid var(--line);border-radius:6px;padding:10px 14px;word-break:break-all}
+.hex-out .chg{animation:chg 1.4s ease-out}
+@keyframes chg{0%,30%{color:var(--acc-r);font-weight:600}100%{color:inherit}}
+
+/* ================= AES round ================= */
+.aes-wrap{grid-template-columns:330px 1fr;gap:0 72px}
+.aesviz{display:flex;flex-direction:column;gap:14px}
+.state{position:relative;width:247px;height:207px}
+.cell{
+  position:absolute;left:0;top:0;width:58px;height:48px;border-radius:5px;display:grid;place-items:center;
+  font-family:var(--mono);font-size:19px;background:var(--surface);color:var(--fg);will-change:transform;
+  transition:background .3s,color .3s;
+}
+.cell.hl{background:var(--fg);color:var(--bg)}
+.cell.key{background:var(--acc-b);color:#fff}
+.aes-cap{min-height:92px}
+.aes-cap b{display:block;font-size:var(--fs-sm)}
+.aes-cap span{display:block;font-size:var(--fs-xs);color:var(--fg-2);line-height:1.4}
+.aes-ctl{display:flex;gap:10px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:56px 1fr;padding:13px 0 13px 12px;border-top:1.5px solid var(--line);position:relative;transition:background .4s}
+.steps li::before{counter-increment:s;content:counter(s);font-stretch:75%;font-weight:800;font-size:30px;line-height:1.05;transition:color .4s}
+.steps li b{display:block}
+.steps.inline li{grid-template-columns:56px 190px 1fr;align-items:baseline;padding:12px 0 12px 12px}
+.steps.inline li b{display:inline}
+.steps li.now{background:var(--surface)}
+.steps li.now::before{color:var(--acc-b)}
+.steps li.now::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc-b)}
+.modes{grid-template-columns:repeat(4,1fr);gap:0 28px}
+.modes > div{border-top:4px solid var(--fg);padding-top:12px}
+.modes .bad{border-color:var(--acc-r)}
+.modes .good{border-color:var(--acc-b)}
+
+/* ================= buttons & fields ================= */
+.btn{
+  border:2px solid var(--fg);background:var(--fg);color:var(--bg);padding:11px 22px;border-radius:999px;
+  font-weight:650;font-size:var(--fs-xs);cursor:pointer;transition:transform .15s,opacity .2s;
+}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--fg)}
+.btn.warn{background:transparent;color:var(--acc-r);border-color:var(--acc-r)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.field{display:block;margin-bottom:18px}
+.field > span{display:block;font-stretch:75%;font-weight:650;font-size:var(--fs-xs);color:var(--fg-2);margin-bottom:6px}
+textarea,input[type=text],input[type=number]{
+  width:100%;background:var(--field);border:1.5px solid var(--line);border-radius:8px;padding:14px 16px;font-size:var(--fs-sm);color:var(--fg);
+}
+textarea{height:110px;resize:none}
+textarea:focus,input:focus{outline:none;border-color:var(--acc-b);box-shadow:0 0 0 4px var(--ring)}
+.out{font-family:var(--mono);font-size:17px;line-height:1.6;background:var(--field);border:1.5px solid var(--line);border-radius:8px;padding:12px 16px;word-break:break-all;min-height:52px}
+.out .tag{color:var(--acc-b);font-weight:600}
+.out .flip{background:var(--acc-r);color:#fff;border-radius:3px;padding:0 3px}
+
+/* ================= demo ================= */
+.demo{grid-template-columns:500px 1fr;gap:0 56px;flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 22px}
+.result{border-left:6px solid var(--fg-2);padding:10px 0 10px 18px;font-size:var(--fs-sm);min-height:80px}
+.result.ok{border-color:var(--acc-b)}
+.result.fail{border-color:var(--acc-r);color:var(--acc-r)}
+
+/* ================= RSA ================= */
+.calc{background:var(--surface);border-radius:10px;padding:28px 30px}
+.calc .out{font-size:22px;margin-bottom:16px}
+.calc .out:last-child{margin-bottom:0}
+.flash{animation:flash .6s ease-out}
+@keyframes flash{from{background:var(--ring)}}
+
+/* ================= tables ================= */
+.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-sm);line-height:1.3}
+.tbl th{text-align:left;font-stretch:75%;font-weight:650;color:var(--fg-2);font-size:var(--fs-xs);padding:0 18px 10px 0;border-bottom:2.5px solid var(--fg)}
+.tbl td{padding:11px 18px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td:first-child{font-weight:680}
+.st{display:inline-flex;align-items:baseline;gap:10px}
+.st::before{content:"";width:13px;height:13px;flex:none;transform:translateY(1px);border:2px solid var(--fg)}
+.st.ok::before{background:var(--fg)}
+.st.mid::before{background:linear-gradient(90deg,var(--fg) 50%,transparent 50%)}
+.st.bad{color:var(--acc-r)}
+.st.bad::before{border-color:var(--acc-r);background:repeating-linear-gradient(45deg,var(--acc-r) 0 2px,transparent 2px 5px)}
+.st.new{color:var(--acc-b)}
+.st.new::before{border-color:var(--acc-b);background:var(--acc-b)}
+
+/* ================= TLS ================= */
+.tls{position:relative;display:grid;grid-template-columns:150px 1fr 150px 360px;flex:1;align-content:start}
+.tls .lane{font-weight:720;text-align:center;padding-bottom:14px;font-size:var(--fs-sm)}
+.tls .prim-h{font-stretch:75%;font-weight:650;font-size:var(--fs-xs);color:var(--fg-2);padding:0 0 14px 40px;align-self:end}
+.tls .life{position:absolute;top:44px;bottom:0;width:2px;background:var(--line)}
+.tls .life.l{left:74px}
+.tls .life.s{left:calc(100% - 360px - 76px)}
+.tls .row{display:contents}
+.tls .arr{grid-column:1 / 4;margin:0 75px;position:relative;padding:15px 26px 10px;border-bottom:3px solid var(--fg);z-index:1}
+.tls .arr b{display:block;font-size:var(--fs-sm)}
+.tls .arr small{display:block;font-size:var(--fs-xs);color:var(--fg-2);line-height:1.35}
+.tls .arr::after,.tls .arr::before{content:"";position:absolute;bottom:-9px;border:7.5px solid transparent}
+.tls .to-s .arr::after,.tls .both .arr::after{right:-3px;border-left:15px solid var(--fg);border-right:0}
+.tls .to-c .arr::before,.tls .both .arr::before{left:-3px;border-right:15px solid var(--fg);border-left:0}
+.tls .enc .arr{border-bottom-style:dashed}
+.tls .to-c .arr{text-align:right}
+.tls .both .arr{text-align:center}
+.tls .prim{grid-column:4;padding:15px 0 10px 40px;font-size:var(--fs-xs);align-self:end;line-height:1.35}
+.tls .prim b{display:block;font-size:var(--fs-sm)}
+
+/* ================= quantum ================= */
+.qline{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.qline::before{content:"";position:absolute;left:0;right:0;top:9px;height:3px;background:var(--line)}
+.qline div{position:relative;padding-top:30px;font-size:var(--fs-xs)}
+.qline div::before{content:"";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--bg);border:4px solid var(--fg)}
+.qline .warn::before{border-color:var(--acc-r)}
+.qline b{display:block;font-size:var(--fs-sm)}
+
+/* ================= red / blue ================= */
+.versus{grid-template-columns:1fr 1fr;gap:0;flex:1;margin:0 calc(var(--pad-x) * -1)}
+.versus > div{padding:0 var(--pad-x)}
+.versus .vr{border-top:10px solid var(--red)}
+.versus .vb{border-top:10px solid var(--blue)}
+.versus h3{font-size:40px;font-stretch:112%;margin:24px 0 18px}
+.versus dl{margin:0;display:grid;grid-template-columns:170px 1fr}
+.versus dt,.versus dd{margin:0;padding:11px 0;border-top:1.5px solid var(--line);font-size:var(--fs-sm)}
+.versus dt{font-stretch:75%;font-weight:650;color:var(--fg-2)}
+.purple{border-top:1.5px solid var(--fg);padding-top:18px;display:grid;grid-template-columns:260px 1fr;gap:40px;font-size:var(--fs-sm)}
+.purple b{font-size:var(--fs-h3);color:#6B3FA8}
+
+.phases{grid-template-columns:repeat(3,1fr);gap:28px 44px;flex:1;align-content:start}
+.phase h3{display:flex;gap:14px;align-items:baseline;margin-bottom:8px}
+.phase h3 .num{font-size:26px}
+.tool{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:var(--fs-xs);line-height:1.3}
+.tool b{font-size:19px}
+.blue-grid{grid-template-columns:repeat(4,1fr);gap:34px 36px;flex:1;align-content:start}
+.blue-grid .tool{grid-template-columns:1fr;gap:0;padding:7px 0}
+
+/* ================= map ================= */
+svg.map{width:100%;height:auto;display:block;font-family:var(--sans);overflow:visible}
+svg.map .box{fill:var(--bg);stroke:var(--fg);stroke-width:2}
+svg.map .box.panel{fill:var(--surface);stroke:none}
+svg.map .box.bl{stroke:var(--acc-b);stroke-width:3}
+svg.map .box.ink{fill:var(--fg);stroke:none}
+svg.map .lbl{font-size:21px;font-weight:700;fill:var(--fg)}
+svg.map .sub{font-size:16px;fill:var(--fg-2)}
+svg.map .inv{fill:var(--bg)}
+svg.map .inv-sub{fill:color-mix(in srgb,var(--bg) 75%,transparent);font-size:17px}
+svg.map .ln{stroke:var(--fg);stroke-width:2;fill:none}
+svg.map .log{stroke:var(--fg-2);stroke-width:2;stroke-dasharray:5 6;fill:none}
+svg.map .tap{stroke:var(--acc-b);stroke-width:3;stroke-dasharray:3 5;fill:none}
+svg.map .xdr{stroke:var(--acc-b);stroke-width:2.5;stroke-dasharray:10 7;fill:none}
+svg.map .bluet{fill:var(--acc-b);font-weight:700;font-size:18px}
+svg.map .agent{fill:var(--acc-b);font-size:15px;font-weight:650}
+svg.map .pkt{fill:var(--acc-b)}
+svg.map .pkt.r{fill:var(--acc-r)}
+.slide.active svg.map .log{animation:march 1s linear infinite}
+.slide.active svg.map .tap{animation:march .8s linear infinite}
+@keyframes march{to{stroke-dashoffset:-22}}
+
+/* ================= SIEM ================= */
+.siem-flow{width:100%;height:120px;display:block}
+.pipe{grid-template-columns:repeat(6,1fr);gap:0 18px}
+.pipe > div{border-top:4px solid var(--fg);padding-top:12px;font-size:var(--fs-xs);line-height:1.35}
+.pipe b{display:block;font-size:var(--fs-sm);margin-bottom:4px}
+.pipe .num{display:block;font-size:24px;line-height:1;margin-bottom:6px}
+.pipe .hot{border-color:var(--acc-r)}
+.counters{display:flex;gap:44px;margin:-20px 0 10px;font-size:var(--fs-xs);color:var(--fg-2)}
+.counters b{font-size:30px;color:var(--fg);font-variant-numeric:tabular-nums;margin-right:8px;font-stretch:90%}
+.counters .r b{color:var(--acc-r)}
+
+/* ================= matrix ================= */
+.mx{table-layout:fixed;font-size:var(--fs-body)}
+.mx th{font-size:var(--fs-sm);padding-bottom:14px}
+.mx td{padding:22px 0}
+.mx td,.mx th{text-align:center}
+.mx td:first-child,.mx th:first-child{text-align:left}
+.dot{display:inline-block;width:26px;height:26px;border-radius:50%;border:2.5px solid var(--fg);vertical-align:middle}
+.dot.f{background:var(--fg)}
+.dot.h{background:linear-gradient(90deg,var(--fg) 50%,transparent 50%)}
+.dot.n{border-color:var(--line);border-width:2px}
+.legend{display:flex;gap:28px;font-size:var(--fs-xs);color:var(--fg-2);align-items:center}
+.legend .dot{width:16px;height:16px;margin-right:6px;border-width:2px}
+
+/* ================= timeline ================= */
+.timeline{grid-template-columns:repeat(4,1fr);gap:0 28px}
+.timeline > div{border-top:4px solid var(--fg);padding-top:14px;position:relative}
+.timeline > div::before{content:"";position:absolute;left:0;top:-13px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:4px solid var(--fg)}
+.timeline .when{font-stretch:75%;font-weight:700;color:var(--fg-2);font-size:var(--fs-xs);margin-top:10px}
+.timeline .now{border-color:var(--acc-b)}
+.timeline .now::before{background:var(--acc-b);border-color:var(--acc-b)}
+
+/* ================= IR ================= */
+.ir{grid-template-columns:repeat(4,1fr);gap:0 26px}
+.ir > div{border-top:4px solid var(--fg);padding-top:14px;font-size:var(--fs-sm)}
+.ir .num{font-size:44px;line-height:1;display:block;margin-bottom:10px;font-stretch:100%}
+.loop{margin:22px 22px 0;height:44px;border:3px solid var(--fg);border-top:0;border-radius:0 0 18px 18px;position:relative}
+.loop::before{content:"";position:absolute;left:-10.5px;top:-6px;border:9px solid transparent;border-bottom:16px solid var(--fg);border-top:0}
+.loop span{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);background:var(--bg);padding:0 16px;font-size:var(--fs-xs);font-weight:650;white-space:nowrap}
+
+/* ================= zero trust ================= */
+.zt{display:grid;grid-template-columns:270px 60px 1fr 60px 270px;align-items:end}
+.zt .node{border:2px solid var(--fg);border-radius:8px;padding:16px 18px;font-size:var(--fs-xs);background:var(--bg);position:relative}
+.zt .node b{display:block;font-size:var(--fs-sm)}
+.zt .pdp{background:var(--fg);color:var(--bg)}
+.zt .pdp .muted{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.zt .ar{height:3px;background:var(--fg);position:relative;margin-bottom:40px}
+.zt .ar::after{content:"";position:absolute;right:-2px;top:-7.5px;border:9px solid transparent;border-left:15px solid var(--fg);border-right:0}
+.zt .vline{width:3px;height:48px;background:var(--fg);margin:0 auto;position:relative}
+.zt i.pk{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--acc-b);opacity:0;box-shadow:0 0 0 5px var(--ring)}
+.zt .ar i.pk{top:-5.5px;left:0}
+.zt .vline i.pk{left:-5.5px;top:calc(100% - 14px)}
+.signals{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.signals span{font-size:16px;border:1.5px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:999px;padding:3px 12px}
+.ok-tag{position:absolute;right:14px;top:-16px;background:var(--acc-b);color:#fff;font-size:15px;font-weight:700;padding:3px 12px;border-radius:999px;opacity:0}
+.slide.active .zt .a1 i.pk{animation:zt-a1 6s 1.8s infinite}
+.slide.active .zt .vline i.pk{animation:zt-v 6s 1.8s infinite}
+.slide.active .zt .a2 i.pk{animation:zt-a2 6s 1.8s infinite}
+.slide.active .zt .pep{animation:zt-pep 6s 1.8s infinite}
+.slide.active .zt .pdp{animation:zt-pdp 6s 1.8s infinite}
+.slide.active .zt .res{animation:zt-res 6s 1.8s infinite}
+.slide.active .zt .ok-tag{animation:zt-ok 6s 1.8s infinite}
+.slide.active .zt .signals span{animation:zt-sig 6s infinite}
+.slide.active .zt .signals span:nth-child(1){animation-delay:1.8s}
+.slide.active .zt .signals span:nth-child(2){animation-delay:1.95s}
+.slide.active .zt .signals span:nth-child(3){animation-delay:2.1s}
+.slide.active .zt .signals span:nth-child(4){animation-delay:2.25s}
+@keyframes zt-a1{0%{left:0;opacity:0}3%{opacity:1}14%{left:calc(100% - 14px);opacity:1}17%,100%{left:calc(100% - 14px);opacity:0}}
+@keyframes zt-v{0%,16%{top:calc(100% - 14px);opacity:0}18%{opacity:1}26%{top:0;opacity:1}28%{top:0;opacity:0}40%{top:0;opacity:0}42%{top:0;opacity:1}50%{top:calc(100% - 14px);opacity:1}52%,100%{top:calc(100% - 14px);opacity:0}}
+@keyframes zt-a2{0%,52%{left:0;opacity:0}54%{opacity:1}65%{left:calc(100% - 14px);opacity:1}68%,100%{left:calc(100% - 14px);opacity:0}}
+@keyframes zt-pep{0%,12%,24%,49%,58%,100%{box-shadow:0 0 0 0 transparent}15%,20%,51%,55%{box-shadow:0 0 0 6px var(--ring)}}
+@keyframes zt-pdp{0%,26%,42%,100%{box-shadow:0 0 0 0 transparent}29%,39%{box-shadow:0 0 0 6px var(--ring)}}
+@keyframes zt-res{0%,64%,84%,100%{box-shadow:0 0 0 0 transparent}67%,80%{box-shadow:0 0 0 6px var(--ring)}}
+@keyframes zt-ok{0%,64%,86%,100%{opacity:0;transform:translateY(6px)}68%,82%{opacity:1;transform:none}}
+@keyframes zt-sig{0%,27%,40%,100%{background:transparent}30%,37%{background:rgba(141,174,245,.35)}}
+
+/* ================= closing ================= */
+.take{grid-template-columns:1fr 1fr;gap:0 64px}
+.take li{font-size:var(--fs-body);padding:16px 0;border-top:1.5px solid var(--line)}
+
+/* ================= reduced motion ================= */
+@media (prefers-reduced-motion:reduce){
+  .slides,.drawer,.parts span i{transition:none}
+  .redact::after{display:none}
+  .slide.active svg.map .log,.slide.active svg.map .tap{animation:none}
+  svg.map .pkt{display:none}
+  .zt *,.zt{animation:none !important}
+  .hex-out .chg{animation:none;color:var(--acc-r)}
+}
+
+/* ================= small screens: scrolling document ================= */
+@media (max-width:820px){
+  :root{--fs-display:58px;--fs-h2:30px;--fs-h3:21px;--fs-lede:19px;--fs-body:17px;--fs-sm:16px;--fs-xs:14px;--fs-code:13px;--pad-x:16px}
+  body{overflow:auto;background:var(--paper)}
+  .viewport{position:static}
+  .stage,.slides{position:static;width:auto;height:auto;transform:none !important;overflow:visible;background:none;box-shadow:none !important}
+  .slide{position:relative;visibility:visible;padding:44px 16px 52px}
+  .chrome,.drawer{display:none}
+  .redact::after{display:none}
+  .redact{display:inline}
+  .display{overflow-wrap:anywhere}
+  .grid,.s-title .grid,.agenda,.demo,.versus,.phases,.blue-grid,.pipe,.modes,.timeline,.ir,.take,.purple,.toc,.aes-wrap,.qline{grid-template-columns:1fr !important}
+  .grid{gap:28px}
+  .agenda{gap:24px}
+  .hexfield{display:none}
+  .versus{margin:0;gap:28px}
+  .versus > div{padding:0}
+  .versus h3{font-size:24px}
+  .versus dl{grid-template-columns:110px 1fr}
+  .divider .display{font-size:44px;font-stretch:100%}
+  .divider .part{font-size:18px}
+  .toc{margin-top:28px}
+  .tool{grid-template-columns:120px 1fr}
+  .tool b{font-size:15px}
+  .scroll-x{overflow-x:auto}
+  .tbl{min-width:640px}
+  .tls{grid-template-columns:1fr}
+  .tls .life,.tls .prim-h,.tls .lane{display:none}
+  .tls .arr{grid-column:1;margin:0;padding:10px 12px 8px}
+  .tls .prim{grid-column:1;padding:4px 0 14px}
+  .zt{grid-template-columns:1fr}
+  .zt .ar{width:3px;height:28px;margin:0 auto}
+  .zt .ar::after{right:auto;left:-7.5px;top:auto;bottom:-2px;border:9px solid transparent;border-top:15px solid var(--fg);border-bottom:0}
+  .zt i.pk,.ok-tag{display:none}
+  .loop{display:none}
+  .qline::before{display:none}
+  .out,.hex-out{font-size:13px}
+  .flow .chip{font-size:13px}
+  .steps.inline li{grid-template-columns:40px 1fr}
+  .steps.inline li b{display:block}
+  .steps.inline li span{grid-column:2}
+  .s-title{padding-top:56px}
+  .siem-flow{height:80px}
+  .counters{flex-wrap:wrap;gap:16px;margin-top:0}
+  .slide > .ex{
+    display:block;margin-top:28px;background:var(--ink);color:#E6EBF1;border-radius:12px;padding:22px 20px;font-family:var(--ar);
+  }
+  .slide > .ex::before{content:"شرح مبسط";display:block;color:#8DAEF5;font-weight:600;font-size:14px;margin-bottom:8px}
+  .ex h4{font-size:20px}
+  .ex p,.ex li{font-size:16px}
+  .ex .eg{font-size:15px}
+}
+
+/* ================= print ================= */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:var(--paper)}
+  .viewport{position:static}
+  .stage,.slides{position:static;transform:none !important;height:auto;overflow:visible}
+  .slide{position:relative;visibility:visible;height:900px;break-after:page}
+  .chrome,.drawer,.slide > .ex{display:none !important}
+  .redact::after{display:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="viewport">
+<main class="stage" id="stage">
+<div class="slides" id="slides">
+
+<!-- 1 · title -->
+<section class="slide dark s-title" data-part="0" data-hook="title" aria-label="Title">
+  <div class="grid">
+    <h1 class="display">
+      <span class="redact" style="--d:0">Encrypt.</span><br>
+      <span class="redact" style="--d:1">Attack.</span><br>
+      <span class="redact" style="--d:2">Detect.</span><br>
+      <span class="redact" style="--d:3">Respond.</span>
+    </h1>
+    <div class="right">
+      <div class="hexfield" id="hexfield" aria-hidden="true" data-a="fade"></div>
+      <div>
+        <p class="lede" data-a="up" style="font-size:28px;margin-bottom:26px">How modern systems protect data, how attackers and defenders actually work, and the platforms that notice when something goes wrong.</p>
+        <p class="title-meta" data-a="up">Security fundamentals for fourth-year students</p>
+        <p class="title-hint" dir="rtl" lang="ar" data-a="up">اضغط <bdi>S</bdi> أو زر «شرح مبسط» لعرض شرح بسيط بالعربي لكل شريحة</p>
+      </div>
+    </div>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>عن ماذا تتكلم هذه المحاضرة؟</h4>
+    <p>الأمن السيبراني يقوم على أربع أفكار بسيطة:</p>
+    <ol>
+      <li><b>نشفّر</b> البيانات حتى لا يقرأها أحد غير صاحبها.</li>
+      <li><b>نفهم</b> كيف يفكر المهاجم وما الأدوات التي يستخدمها.</li>
+      <li><b>نكتشف</b> الهجوم بأسرع وقت ممكن.</li>
+      <li><b>نستجيب</b>: نوقف الهجوم ونصلح الضرر.</li>
+    </ol>
+    <div class="eg"><strong>مثال من الحياة</strong>تخيّل بنكاً: الخزنة هي التشفير، واللص هو المهاجم، وكاميرات المراقبة هي أنظمة الكشف مثل <bdi>SIEM</bdi>، والشرطة هي فريق الاستجابة للحوادث.</div>
+  </aside>
+</section>
+
+<!-- 2 · agenda -->
+<section class="slide" data-part="0" aria-label="Agenda">
+  <h2 class="t" data-a="up">Four parts, in the order an attack unfolds</h2>
+  <div class="grid agenda" data-build="up">
+    <button data-go="3"><span class="num">1</span><h3>Cryptography</h3><span class="muted">Symmetric, asymmetric and hashing. AES, RSA, TLS 1.3 and the move to post-quantum.</span><span class="pages">Slides 3 to 10</span></button>
+    <button data-go="11"><span class="num">2</span><h3>Red and blue teams</h3><span class="muted">What each side is for, the tools they use at every stage, and how purple teaming connects them.</span><span class="pages">Slides 11 to 15</span></button>
+    <button data-go="16"><span class="num">3</span><h3>Detection platforms</h3><span class="muted">SIEM, NIDS, HIDS, EDR and XDR: where each sits, what it sees, and what it misses.</span><span class="pages">Slides 16 to 21</span></button>
+    <button data-go="22"><span class="num">4</span><h3>Response and architecture</h3><span class="muted">The incident response lifecycle and zero trust design.</span><span class="pages">Slides 22 to 25</span></button>
+  </div>
+  <p class="xs muted bottom" data-a="fade">Arrow keys or the buttons below move between slides. F toggles full screen. S opens the Arabic explanation. Print the page to save every slide as a PDF.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>خطة المحاضرة</h4>
+    <p>المحاضرة مقسّمة إلى أربعة أجزاء، بنفس ترتيب أي هجوم حقيقي:</p>
+    <ol>
+      <li><b>التشفير</b>: كيف نحمي البيانات أصلاً.</li>
+      <li><b>الفريق الأحمر والأزرق</b>: من يهاجم ومن يدافع، وبأي أدوات.</li>
+      <li><b>أنظمة الكشف</b>: كيف نرى الهجوم وهو يحدث.</li>
+      <li><b>الاستجابة والتصميم</b>: ماذا نفعل بعد الاكتشاف، وكيف نبني شبكة أصعب على المهاجم.</li>
+    </ol>
+    <div class="eg"><strong>نصيحة</strong>ركّز على سؤال «لماذا نستخدم هذه الأداة؟» وليس فقط على اسمها. الأسماء تتغير، لكن الفكرة تبقى.</div>
+  </aside>
+</section>
+
+<!-- 3 · divider -->
+<section class="slide dark divider" data-part="1" aria-label="Part 1: Cryptography">
+  <p class="part" data-a="fade">Part 1</p>
+  <h2 class="display"><span class="redact">Cryptography</span></h2>
+  <p class="lede" data-a="up">Three primitives, two famous algorithms, and the protocol that combines them every time you open a website.</p>
+  <ul class="toc" data-build="up">
+    <li><button data-go="4">Three primitives, three different promises</button><span>4</span></li>
+    <li><button data-go="8">Which algorithm, and is it still safe?</button><span>8</span></li>
+    <li><button data-go="5">AES: inside one round</button><span>5</span></li>
+    <li><button data-go="9">TLS 1.3: one connection, all three primitives</button><span>9</span></li>
+    <li><button data-go="6">Live demo: AES-256-GCM and tampering</button><span>6</span></li>
+    <li><button data-go="10">The quantum deadline</button><span>10</span></li>
+    <li><button data-go="7">RSA in six lines of arithmetic</button><span>7</span></li>
+  </ul>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>ما هو التشفير؟</h4>
+    <p><b>التشفير</b> هو تحويل رسالة مقروءة (<bdi>Plaintext</bdi>) إلى كلام غير مفهوم (<bdi>Ciphertext</bdi>) باستخدام <b>مفتاح</b> (<bdi>Key</bdi>).</p>
+    <p><b>فك التشفير</b> هو العملية العكسية، ولا يقدر عليها إلا من يملك المفتاح الصحيح.</p>
+    <div class="eg"><strong>مثال من الحياة</strong>قفل الباب: طريقة عمل القفل معروفة للجميع، لكن الأمان كله في المفتاح. كذلك في التشفير: الخوارزمية معلنة، والسرّ هو المفتاح فقط.</div>
+  </aside>
+</section>
+
+<!-- 4 · primitives -->
+<section class="slide" data-part="1" aria-label="Three primitives">
+  <h2 class="t" data-a="up">Three primitives, three different promises</h2>
+  <div class="grid fill" style="grid-template-columns:1fr 1fr 1fr" data-build="wipe">
+    <div class="rt">
+      <h3>Symmetric encryption</h3>
+      <div class="flow"><span class="chip">hello</span><span class="via">same key</span><span class="chip ct">9f2a…</span></div>
+      <div class="flow" style="margin-bottom:14px"><span class="chip ct">9f2a…</span><span class="via">same key</span><span class="chip">hello</span></div>
+      <ul class="plain sm">
+        <li><b>Promises</b> confidentiality, plus integrity in AEAD modes</li>
+        <li><b>Speed</b> several GB/s per core with AES-NI</li>
+        <li><b>Examples</b> AES, ChaCha20</li>
+        <li><b>Hard part</b> sharing the key safely</li>
+      </ul>
+    </div>
+    <div class="rt">
+      <h3>Asymmetric encryption</h3>
+      <div class="flow"><span class="chip">hello</span><span class="via blue">public key</span><span class="chip ct">7c1e…</span></div>
+      <div class="flow" style="margin-bottom:14px"><span class="chip ct">7c1e…</span><span class="via red">private key</span><span class="chip">hello</span></div>
+      <ul class="plain sm">
+        <li><b>Promises</b> key exchange, authenticity, signatures</li>
+        <li><b>Speed</b> about 1,000× slower, used only for keys and signatures</li>
+        <li><b>Examples</b> RSA, ECDH, ECDSA, Ed25519</li>
+      </ul>
+    </div>
+    <div class="rt">
+      <h3>Hashing</h3>
+      <div class="flow" style="margin-bottom:14px"><span class="chip">hello</span><span class="via no">no way back</span><span class="chip ct">2cf2…</span></div>
+      <label class="field" style="margin-bottom:8px"><span>Type to hash with SHA-256</span>
+        <input type="text" id="hashIn" value="transfer 100 to alice" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="hex-out" id="hashOut">…</div>
+      <p class="xs muted" id="hashDiff" style="margin-top:8px">Change one letter: about half of the 256 bits flip.</p>
+    </div>
+  </div>
+  <p class="note bottom" data-a="up">Encryption can be reversed with the key. Hashing can't be reversed at all. Encoding, such as Base64, isn't security: anyone can decode it.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>ثلاث أدوات، لكل واحدة وظيفة</h4>
+    <ul>
+      <li><b>المتماثل (<bdi>Symmetric</bdi>)</b>: مفتاح واحد يقفل ويفتح. سريع جداً، لكن المشكلة: كيف أعطي صديقي نسخة من المفتاح بأمان؟</li>
+      <li><b>غير المتماثل (<bdi>Asymmetric</bdi>)</b>: مفتاحان. <b>العام</b> يعطى لأي شخص، و<b>الخاص</b> يبقى معك فقط. ما يُقفل بالعام لا يُفتح إلا بالخاص.</li>
+      <li><b>الهاش (<bdi>Hashing</bdi>)</b>: بصمة للبيانات بطول ثابت. لا يمكن إرجاع البيانات من البصمة، لكن يمكن التأكد أنها لم تتغير.</li>
+    </ul>
+    <div class="eg"><strong>مثال من الحياة</strong>المتماثل مثل مفتاح بيتك. غير المتماثل مثل صندوق البريد: أي شخص يرمي رسالة من الفتحة (المفتاح العام)، لكن أنت فقط تملك مفتاح الصندوق (المفتاح الخاص). والهاش مثل بصمة الإصبع: تثبت الهوية لكن لا تعيد بناء الشخص.</div>
+    <div class="eg"><strong>جرّب بنفسك</strong>غيّر حرفاً واحداً في مربع الهاش، وستلاحظ أن البصمة تتغير بالكامل تقريباً. هذا اسمه «تأثير الانهيار» (<bdi>Avalanche</bdi>).</div>
+  </aside>
+</section>
+
+<!-- 5 · AES -->
+<section class="slide" data-part="1" data-hook="aes" aria-label="AES">
+  <h2 class="t" data-a="up">AES: inside one round</h2>
+  <p class="sm muted sub" data-a="up">FIPS 197 (2001). 128-bit blocks; 128, 192 or 256-bit keys run 10, 12 or 14 rounds. No practical attack after 25 years.</p>
+  <div class="grid fill aes-wrap">
+    <div class="aesviz" data-a="up">
+      <div class="state" id="aesState" aria-label="AES state matrix"></div>
+      <div class="aes-cap" aria-live="polite"><b id="aesName">Round 1 input</b><span id="aesText">The plaintext block, already XORed with the key.</span></div>
+      <div class="aes-ctl"><button class="btn" id="aesNext">Next step</button><button class="btn ghost" id="aesReplay">Replay</button></div>
+    </div>
+    <ol class="steps inline sm" id="aesSteps" data-build="up">
+      <li><b>SubBytes</b><span>Each byte is swapped through a fixed S-box, the only non-linear step.</span></li>
+      <li><b>ShiftRows</b><span>Row r rotates left by r places, spreading each column across all four.</span></li>
+      <li><b>MixColumns</b><span>Each column is multiplied by a fixed matrix in GF(2<sup>8</sup>). Skipped in the final round.</span></li>
+      <li><b>AddRoundKey</b><span>The state is XORed with a round key derived from the main key.</span></li>
+    </ol>
+  </div>
+  <div class="grid modes bottom sm" data-build="wipe">
+    <div class="bad"><b class="r">ECB</b><br><span class="xs">Never use it. Identical blocks give identical ciphertext, so patterns leak.</span></div>
+    <div><b>CBC</b><br><span class="xs">Legacy. Needs a random IV and a separate MAC, and is open to padding-oracle bugs.</span></div>
+    <div><b>CTR</b><br><span class="xs">Turns AES into a stream cipher. Fast, but has no integrity check.</span></div>
+    <div class="good"><b class="b">GCM</b><br><span class="xs">Recommended. Encrypts and authenticates. Never reuse a nonce with one key.</span></div>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>كيف يعمل <bdi>AES</bdi>؟</h4>
+    <p><bdi>AES</bdi> هو أشهر تشفير متماثل في العالم. يستخدمه واتساب والـ <bdi>Wi-Fi</bdi> ومواقع <bdi>HTTPS</bdi>.</p>
+    <p>يأخذ البيانات قطعاً بحجم <b>16 بايت</b>، ويرتّبها في جدول <b>4×4</b>، ثم يخلطها عدة جولات (10 جولات لمفتاح 128 بت). كل جولة فيها 4 خطوات:</p>
+    <ol>
+      <li><b>تبديل</b> كل بايت بقيمة أخرى من جدول ثابت.</li>
+      <li><b>تدوير</b> الصفوف إلى اليسار.</li>
+      <li><b>خلط</b> كل عمود رياضياً.</li>
+      <li><b>دمج</b> المفتاح باستخدام <bdi>XOR</bdi>.</li>
+    </ol>
+    <div class="eg"><strong>مثال من الحياة</strong>مثل خلط أوراق اللعب عدة مرات بطريقة محددة لا يعرف عكسها إلا صاحب المفتاح. الجدول على اليسار يعرض جولة حقيقية بأرقام المعيار الرسمي، شاهد كيف تتحرك البايتات.</div>
+    <div class="eg warn"><strong>انتبه</strong>لا تستخدم وضع <bdi>ECB</bdi> أبداً، لأن الكتل المتشابهة تعطي نتائج متشابهة فتظهر الأنماط. استخدم <bdi>GCM</bdi>.</div>
+  </aside>
+</section>
+
+<!-- 6 · demo -->
+<section class="slide dark" data-part="1" aria-label="AES-GCM live demo">
+  <h2 class="t" data-a="up">Try it: AES-256-GCM, running in this browser</h2>
+  <div class="grid demo">
+    <div data-a="up">
+      <label class="field"><span>Plaintext</span>
+        <textarea id="aesIn" spellcheck="false">Wire 2,400 USD to account 7781 on Friday</textarea>
+      </label>
+      <div class="btns">
+        <button class="btn" id="gcmEnc">Encrypt</button>
+        <button class="btn warn" id="gcmFlip" disabled>Flip one bit</button>
+        <button class="btn ghost" id="gcmDec" disabled>Decrypt</button>
+      </div>
+      <div class="result" id="gcmRes" role="status">Encrypt the message to generate a fresh random key and nonce.</div>
+      <p class="xs muted" style="margin-top:22px">This uses the browser's Web Crypto API, the same AES code that protects your HTTPS traffic. Nothing leaves this page.</p>
+    </div>
+    <div data-build="up">
+      <label class="field"><span>Key: 256 random bits, kept secret</span><div class="out" id="gcmKey">not generated yet</div></label>
+      <label class="field"><span>Nonce (IV): 96 bits, public, must never repeat under one key</span><div class="out" id="gcmIv">not generated yet</div></label>
+      <label class="field"><span>Ciphertext, followed by the <span class="b">128-bit authentication tag</span></span><div class="out" id="gcmCt" style="min-height:120px">not generated yet</div></label>
+    </div>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>تجربة عملية: التشفير يكشف العبث</h4>
+    <ol>
+      <li>اضغط <b><bdi>Encrypt</bdi></b>: المتصفح يولّد مفتاحاً عشوائياً ويشفّر الرسالة.</li>
+      <li>اضغط <b><bdi>Flip one bit</bdi></b>: نغيّر بتاً واحداً فقط (0 يصبح 1)، كأن مهاجماً عبث بالرسالة أثناء الطريق.</li>
+      <li>اضغط <b><bdi>Decrypt</bdi></b>: سيرفض فك التشفير!</li>
+    </ol>
+    <p>السبب أن <bdi>GCM</bdi> يضيف في النهاية <b>ختماً</b> (<bdi>Tag</bdi>) يُحسب من الرسالة والمفتاح. أي تغيير ولو بسيط يجعل الختم غير مطابق.</p>
+    <p>الـ <bdi>Nonce</bdi> رقم عشوائي يستخدم مرة واحدة فقط، وهو ليس سراً.</p>
+    <div class="eg"><strong>مثال من الحياة</strong>مثل ظرف مختوم بالشمع: لو فتحه أحد في الطريق، ستعرف فوراً لأن الختم مكسور. التشفير الجيد لا يخفي البيانات فقط، بل يكشف إذا تغيّرت.</div>
+  </aside>
+</section>
+
+<!-- 7 · RSA -->
+<section class="slide" data-part="1" aria-label="RSA">
+  <h2 class="t" data-a="up">RSA in six lines of arithmetic</h2>
+  <div class="grid fill" style="grid-template-columns:1fr 540px;gap:0 72px">
+    <ol class="steps sm" style="align-self:start" data-build="up">
+      <li><div><b>Pick two primes</b>p = 61, q = 53. Real keys use primes over 1,000 bits each.</div></li>
+      <li><div><b>Multiply them</b>n = p × q = 3233. This is the public modulus.</div></li>
+      <li><div><b>Compute Euler's totient</b>φ(n) = (p − 1)(q − 1) = 3120. Keep it secret.</div></li>
+      <li><div><b>Choose the public exponent</b>e = 17, coprime with 3120. Real systems use 65537.</div></li>
+      <li><div><b>Derive the private exponent</b>d = e<sup>−1</sup> mod φ(n) = 2753, because 17 × 2753 = 15 × 3120 + 1.</div></li>
+      <li><div><b>Encrypt and decrypt</b>c = m<sup>e</sup> mod n, then m = c<sup>d</sup> mod n. To sign, swap them: s = m<sup>d</sup> mod n.</div></li>
+    </ol>
+    <div data-a="up">
+      <div class="calc">
+        <h3>Calculator</h3>
+        <label class="field"><span>Message m, a number from 0 to 3232</span>
+          <input type="number" id="rsaM" value="65" min="0" max="3232">
+        </label>
+        <p class="sm" style="margin:0 0 6px">Encrypt with the public key (e = 17, n = 3233)</p>
+        <div class="out" id="rsaC">2790</div>
+        <p class="sm" style="margin:0 0 6px">Decrypt with the private key (d = 2753)</p>
+        <div class="out" id="rsaD">65</div>
+      </div>
+      <p class="xs muted" style="margin-top:20px">Security rests on how hard it is to factor n back into p and q. Use 2048-bit keys at minimum and 3072-bit for long-term data. Textbook RSA like this is insecure: real systems pad with OAEP for encryption and PSS for signatures.</p>
+    </div>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>فكرة <bdi>RSA</bdi> ببساطة</h4>
+    <p><bdi>RSA</bdi> يعتمد على حقيقة رياضية: <b>ضرب</b> عددين أوليين سهل جداً، لكن <b>تحليل</b> الناتج والرجوع إلى العددين صعب جداً عندما يكونان كبيرين.</p>
+    <ul>
+      <li>61 × 53 = 3233: سهلة.</li>
+      <li>لكن لو أعطيتك 3233 فقط وطلبت العددين؟ أصعب بكثير.</li>
+      <li>ومع أعداد طولها أكثر من 600 رقم: مستحيل عملياً بالحواسيب الحالية.</li>
+    </ul>
+    <p>المفتاح العام هو (<bdi>e, n</bdi>) ويعطى للجميع، والمفتاح الخاص <bdi>d</bdi> سرّي.</p>
+    <div class="eg"><strong>جرّب الحاسبة</strong>أدخل أي رقم، وسترى أنه يتشفّر بالمفتاح العام إلى رقم مختلف تماماً، ثم يرجع إلى نفس الرقم الأصلي بالمفتاح الخاص.</div>
+  </aside>
+</section>
+
+<!-- 8 · table -->
+<section class="slide" data-part="1" aria-label="Algorithm reference">
+  <h2 class="t" data-a="up">Which algorithm, and is it still safe?</h2>
+  <div class="scroll-x" data-a="fade">
+  <table class="tbl">
+    <thead><tr><th style="width:250px">Algorithm</th><th style="width:220px">Type</th><th style="width:220px">Size</th><th>Typical use</th><th style="width:380px">Status</th></tr></thead>
+    <tbody data-build="left">
+      <tr><td>AES-GCM</td><td>Symmetric, AEAD</td><td>128 or 256-bit key</td><td>TLS, disk encryption, VPNs</td><td><span class="st ok">Recommended</span></td></tr>
+      <tr><td>ChaCha20-Poly1305</td><td>Symmetric, AEAD</td><td>256-bit key</td><td>Mobile TLS, WireGuard</td><td><span class="st ok">Recommended</span></td></tr>
+      <tr><td>3DES</td><td>Symmetric block</td><td>112-bit effective</td><td>Old payment systems</td><td><span class="st bad">Disallowed by NIST after 2023</span></td></tr>
+      <tr><td>RSA</td><td>Asymmetric</td><td>2048 to 4096-bit</td><td>Certificates, signatures</td><td><span class="st mid">Safe today, needs a quantum plan</span></td></tr>
+      <tr><td>ECDH, ECDSA, Ed25519</td><td>Asymmetric, elliptic curve</td><td>256-bit ≈ RSA-3072</td><td>TLS key exchange, SSH, code signing</td><td><span class="st mid">Safe today, needs a quantum plan</span></td></tr>
+      <tr><td>ML-KEM, ML-DSA</td><td>Post-quantum</td><td>ML-KEM-768, ML-DSA-65</td><td>Hybrid TLS key exchange, signatures</td><td><span class="st new">Standardized in FIPS 203 and 204</span></td></tr>
+      <tr><td>SHA-256, SHA-3</td><td>Hash</td><td>256-bit output</td><td>Integrity, signatures, HMAC</td><td><span class="st ok">Recommended</span></td></tr>
+      <tr><td>MD5, SHA-1</td><td>Hash</td><td>128 and 160-bit</td><td>Old checksums only</td><td><span class="st bad">Broken: real collisions, 2004 and 2017</span></td></tr>
+      <tr><td>Argon2id, bcrypt</td><td>Password hash</td><td>Tunable cost</td><td>Storing user passwords</td><td><span class="st ok">Recommended</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>من الآمن ومن المكسور؟</h4>
+    <ul>
+      <li><b>آمن (مربع ممتلئ)</b>: استخدمه بثقة.</li>
+      <li><b>نصف ممتلئ</b>: آمن اليوم، لكن الحاسوب الكمّي سيكسره مستقبلاً، فيجب التخطيط للانتقال.</li>
+      <li><b>مكسور (أحمر)</b>: الباحثون وجدوا طريقة عملية لاختراقه.</li>
+    </ul>
+    <p>مثلاً في <bdi>MD5</bdi> و <bdi>SHA-1</bdi> يمكن صنع ملفين مختلفين لهما نفس البصمة، وهذا اسمه «تصادم» (<bdi>Collision</bdi>).</p>
+    <p>كلمات المرور لا تُشفَّر، بل يعمل لها <b>هاش بطيء عمداً</b> مثل <bdi>Argon2</bdi> أو <bdi>bcrypt</bdi>، حتى يصبح تخمينها بطيئاً جداً على المهاجم.</p>
+    <div class="eg"><strong>قاعدة سهلة للحفظ</strong><bdi>AES-GCM</bdi> للتشفير، و <bdi>SHA-256</bdi> للبصمة، و <bdi>Argon2</bdi> لكلمات المرور.</div>
+  </aside>
+</section>
+
+<!-- 9 · TLS -->
+<section class="slide" data-part="1" data-stagger="160" aria-label="TLS 1.3 handshake">
+  <h2 class="t" data-a="up">TLS 1.3: one connection, all three primitives</h2>
+  <div class="tls">
+    <i class="life l"></i><i class="life s"></i>
+    <div class="lane">Browser</div><div></div><div class="lane">Server</div><div class="prim-h">Primitive at work</div>
+    <div class="row to-s"><div class="arr" data-a="wipe"><b>ClientHello</b><small>Supported cipher suites and an ephemeral X25519 public key</small></div><div class="prim" data-a="fade"><b>Asymmetric</b>ECDHE key exchange, part 1</div></div>
+    <div class="row to-c"><div class="arr" data-a="wipeL"><b>ServerHello</b><small>Chosen suite and the server's key share. Both sides now derive the same secret.</small></div><div class="prim" data-a="fade"><b>Asymmetric and hash</b>ECDHE part 2, then HKDF-SHA-256</div></div>
+    <div class="row to-c enc"><div class="arr" data-a="wipeL"><b>Certificate, CertificateVerify</b><small>The server signs the handshake to prove it owns the certificate's private key</small></div><div class="prim" data-a="fade"><b>Digital signature</b>RSA-PSS or ECDSA</div></div>
+    <div class="row both enc"><div class="arr" data-a="fade"><b>Finished</b><small>Each side sends an HMAC of the whole transcript, so any tampering is caught</small></div><div class="prim" data-a="fade"><b>Hash</b>HMAC-SHA-256 or SHA-384</div></div>
+    <div class="row both enc"><div class="arr" data-a="fade"><b>Application data</b><small>Every HTTP request and response</small></div><div class="prim" data-a="fade"><b>Symmetric</b>AES-GCM or ChaCha20-Poly1305</div></div>
+  </div>
+  <p class="sm bottom muted" data-a="fade">Dashed lines are already encrypted. The handshake takes one round trip (RFC 8446, 2018). Keys are ephemeral, so stealing the server's private key later can't decrypt traffic recorded today. That property is called forward secrecy.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>ماذا يحدث عندما تفتح موقع <bdi>https</bdi>؟</h4>
+    <p>يحدث «تعارف» سريع بين متصفحك والسيرفر خلال أجزاء من الثانية:</p>
+    <ol>
+      <li><b>الاتفاق على مفتاح سرّي</b> بدون إرساله فعلياً عبر الشبكة (<bdi>ECDHE</bdi>). هذا تشفير غير متماثل.</li>
+      <li><b>السيرفر يثبت هويته</b> بشهادة وتوقيع رقمي، حتى لا يكون موقعاً مزيفاً.</li>
+      <li><b>التأكد</b> أن أحداً لم يغيّر رسائل التعارف (<bdi>Finished</bdi>) باستخدام الهاش.</li>
+      <li>بعدها <b>كل البيانات</b> تُشفَّر بـ <bdi>AES</bdi> لأنه سريع. هذا تشفير متماثل.</li>
+    </ol>
+    <div class="eg"><strong>الخلاصة</strong>غير المتماثل للتعارف وتبادل المفتاح، والمتماثل لنقل البيانات، والهاش للتأكد من عدم التلاعب. الثلاثة يعملون معاً في كل اتصال.</div>
+  </aside>
+</section>
+
+<!-- 10 · quantum -->
+<section class="slide" data-part="1" aria-label="Post-quantum">
+  <h2 class="t" data-a="up">The quantum deadline</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr" data-build="wipe">
+    <div class="rt rt-red">
+      <h3>The threat</h3>
+      <ul class="plain sm">
+        <li><b>Shor's algorithm</b> on a large quantum computer breaks RSA, Diffie-Hellman and elliptic curves outright.</li>
+        <li><b>Grover's algorithm</b> only halves symmetric strength. AES-256 stays safe.</li>
+        <li><b>Harvest now, decrypt later.</b> Traffic recorded today can be decrypted once the hardware exists.</li>
+      </ul>
+    </div>
+    <div class="rt rt-blue">
+      <h3>The new standards</h3>
+      <ul class="plain sm">
+        <li><b>FIPS 203, ML-KEM</b> key encapsulation, formerly Kyber</li>
+        <li><b>FIPS 204, ML-DSA</b> signatures, formerly Dilithium</li>
+        <li><b>FIPS 205, SLH-DSA</b> hash-based signatures, formerly SPHINCS+</li>
+      </ul>
+    </div>
+    <div class="rt">
+      <h3>What to do now</h3>
+      <ul class="plain sm">
+        <li><b>Inventory</b> every place RSA and ECC are used: certificates, VPNs, SSH, code signing.</li>
+        <li><b>Go hybrid.</b> X25519MLKEM768 already ships by default in major browsers.</li>
+        <li><b>Plan crypto agility</b> so algorithms can be swapped without rewrites.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="qline bottom" data-build="up">
+    <div><b>2016</b>NIST opens the post-quantum competition</div>
+    <div><b>August 2024</b>FIPS 203, 204 and 205 published</div>
+    <div class="warn"><b>2030</b>RSA and ECC deprecated (draft NIST IR 8547)</div>
+    <div class="warn"><b>2035</b>RSA and ECC disallowed</div>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>لماذا نخاف من الحاسوب الكمّي؟</h4>
+    <ul>
+      <li>الحاسوب الكمّي الكبير (عندما يُبنى) يستطيع كسر <bdi>RSA</bdi> و <bdi>ECC</bdi> بسرعة باستخدام خوارزمية <bdi>Shor</bdi>.</li>
+      <li><bdi>AES</bdi> يبقى آمناً إذا استخدمنا مفتاح 256 بت.</li>
+      <li>لهذا أصدرت <bdi>NIST</bdi> سنة 2024 خوارزميات جديدة مقاومة للكمّ، أشهرها <bdi>ML-KEM</bdi>.</li>
+    </ul>
+    <div class="eg warn"><strong>الخطر الحالي</strong>«اجمع الآن، وفُكّ لاحقاً»: المهاجم يسجّل بياناتك المشفرة اليوم، ويخزنها حتى يتوفر الحاسوب الكمّي ثم يفكّها. لذلك البيانات طويلة العمر (طبية، عسكرية) تحتاج حماية من الآن.</div>
+    <div class="eg"><strong>مثال من الحياة</strong>مثل قفل ممتاز اليوم، لكنك تعرف أن مفتاحاً سحرياً سيُخترع بعد سنوات. الحل: غيّر القفل قبل أن يُخترع المفتاح.</div>
+  </aside>
+</section>
+
+<!-- 11 · divider -->
+<section class="slide dark divider" data-part="2" aria-label="Part 2: Red and blue teams">
+  <p class="part" data-a="fade">Part 2</p>
+  <h2 class="display"><span class="redact" style="--d:0">Red team,</span><br><span class="redact" style="--d:1">blue team</span></h2>
+  <p class="lede" data-a="up">One side thinks like the adversary, the other builds the defenses. Each is only useful if it makes the other better.</p>
+  <ul class="toc" data-build="up">
+    <li><button data-go="12">Two teams, one goal</button><span>12</span></li>
+    <li><button data-go="14">The blue team toolkit, by job</button><span>14</span></li>
+    <li><button data-go="13">The red team toolkit, by attack phase</button><span>13</span></li>
+    <li><button data-go="15">One technique, both sides: dumping LSASS</button><span>15</span></li>
+  </ul>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>الأحمر والأزرق</h4>
+    <ul>
+      <li><b>الفريق الأحمر</b> هو «المهاجم الأخلاقي»: يهاجم المؤسسة <b>بإذن رسمي مكتوب</b> ليكتشف الثغرات قبل المخترق الحقيقي.</li>
+      <li><b>الفريق الأزرق</b> هو «المدافع»: يراقب الأنظمة، يكتشف الهجمات، ويصدّها.</li>
+    </ul>
+    <div class="eg"><strong>مثال من الحياة</strong>في تدريب كرة القدم: لاعبو الهجوم يحاولون التسجيل، ولاعبو الدفاع يحاولون المنع. الهدف ليس أن يفوز أحدهما، بل أن يتحسن الفريق كله قبل المباراة الحقيقية.</div>
+  </aside>
+</section>
+
+<!-- 12 · versus -->
+<section class="slide" data-part="2" aria-label="Red versus blue">
+  <h2 class="t" data-a="up">Two teams, one goal</h2>
+  <div class="grid versus">
+    <div class="vr" data-a="wipe">
+      <h3 class="r">Red team</h3>
+      <dl>
+        <dt>Mission</dt><dd>Emulate a real adversary against an agreed objective, such as the customer database or domain admin</dd>
+        <dt>Mindset</dt><dd>Attack paths: what's the quietest route from a phishing email to the goal?</dd>
+        <dt>Success</dt><dd>Reaching the objective, and showing which alerts never fired</dd>
+        <dt>Delivers</dt><dd>An attack narrative, findings and the detection gaps behind them</dd>
+      </dl>
+    </div>
+    <div class="vb" data-a="wipeL">
+      <h3 class="b">Blue team</h3>
+      <dl>
+        <dt>Mission</dt><dd>Prevent, detect and contain intrusions, every day, on every system</dd>
+        <dt>Mindset</dt><dd>Telemetry and coverage: if this happened, which log would show it?</dd>
+        <dt>Success</dt><dd>Short time to detect (MTTD) and time to respond (MTTR)</dd>
+        <dt>Delivers</dt><dd>Detections, hardening, incident response and playbooks</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="purple bottom" data-a="up">
+    <b>Purple teaming</b>
+    <span>Both teams work side by side, technique by technique, so every red-team action ends as a tested blue-team detection. A penetration test is different: it looks for as many vulnerabilities as possible within a scope, rather than testing detection and response.</span>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>كيف يفكر كل فريق؟</h4>
+    <ul>
+      <li>الأحمر يسأل: «كيف أصل إلى الهدف <b>دون أن يكتشفني أحد</b>؟»</li>
+      <li>الأزرق يسأل: «لو حدث هذا الهجوم، <b>أي سجل</b> (<bdi>Log</bdi>) سيُظهره؟»</li>
+      <li><bdi>MTTD</bdi>: متوسط الوقت حتى نكتشف الهجوم. <bdi>MTTR</bdi>: متوسط الوقت حتى نوقفه. كلما قلّ الرقمان كان الدفاع أفضل.</li>
+      <li><b>البنفسجي</b> (<bdi>Purple</bdi>) = أحمر + أزرق يعملان معاً خطوة بخطوة.</li>
+    </ul>
+    <div class="eg"><strong>الفرق عن اختبار الاختراق</strong>اختبار الاختراق (<bdi>Pentest</bdi>) يشبه فحص كل أقفال البيت وكتابة قائمة بالضعيف منها. أما الفريق الأحمر فيشبه لصاً محترفاً يحاول سرقة شيء واحد محدد، ليختبر هل سينتبه الحارس أم لا.</div>
+  </aside>
+</section>
+
+<!-- 13 · red tools -->
+<section class="slide" data-part="2" aria-label="Red team tools">
+  <h2 class="t" data-a="up">The red team toolkit, by attack phase</h2>
+  <div class="grid phases" data-build="wipe">
+    <div class="phase rt rt-red"><h3><span class="num">1</span>Reconnaissance</h3>
+      <div class="tool"><b>Nmap</b><span>Hosts, open ports and service versions</span></div>
+      <div class="tool"><b>Amass</b><span>Subdomain and attack-surface mapping</span></div>
+      <div class="tool"><b>Shodan</b><span>Search engine for exposed devices</span></div>
+      <div class="tool"><b>theHarvester</b><span>Emails and names from public sources</span></div>
+    </div>
+    <div class="phase rt rt-red"><h3><span class="num">2</span>Initial access</h3>
+      <div class="tool"><b>GoPhish</b><span>Run and track phishing campaigns</span></div>
+      <div class="tool"><b>Evilginx</b><span>Phishing proxy that steals session cookies past MFA</span></div>
+      <div class="tool"><b>Burp Suite</b><span>Intercept and attack web applications</span></div>
+      <div class="tool"><b>sqlmap</b><span>Find and exploit SQL injection</span></div>
+    </div>
+    <div class="phase rt rt-red"><h3><span class="num">3</span>Exploitation</h3>
+      <div class="tool"><b>Metasploit</b><span>Exploit, payload and post-exploit framework</span></div>
+      <div class="tool"><b>Nuclei</b><span>Template-based vulnerability scanning</span></div>
+      <div class="tool"><b>searchsploit</b><span>Offline copy of Exploit-DB</span></div>
+      <div class="tool"><b>msfvenom</b><span>Generate and encode payloads</span></div>
+    </div>
+    <div class="phase rt rt-red"><h3><span class="num">4</span>Credential access</h3>
+      <div class="tool"><b>Mimikatz</b><span>Extract passwords and tickets from memory</span></div>
+      <div class="tool"><b>Responder</b><span>Poison LLMNR and NBT-NS to capture hashes</span></div>
+      <div class="tool"><b>Hashcat</b><span>GPU password cracking</span></div>
+      <div class="tool"><b>John the Ripper</b><span>CPU cracking across hundreds of formats</span></div>
+    </div>
+    <div class="phase rt rt-red"><h3><span class="num">5</span>Lateral movement</h3>
+      <div class="tool"><b>BloodHound</b><span>Graph attack paths through Active Directory</span></div>
+      <div class="tool"><b>Impacket</b><span>Windows protocols in Python: psexec, secretsdump</span></div>
+      <div class="tool"><b>NetExec</b><span>Spray credentials and run commands at scale</span></div>
+      <div class="tool"><b>Rubeus</b><span>Kerberos abuse, such as Kerberoasting</span></div>
+    </div>
+    <div class="phase rt rt-red"><h3><span class="num">6</span>Command and control</h3>
+      <div class="tool"><b>Cobalt Strike</b><span>Commercial adversary simulation</span></div>
+      <div class="tool"><b>Sliver</b><span>Open-source, cross-platform C2</span></div>
+      <div class="tool"><b>Havoc</b><span>Open-source C2 with a modern UI</span></div>
+      <div class="tool"><b>Mythic</b><span>Modular, plug-in agent framework</span></div>
+    </div>
+  </div>
+  <p class="xs muted bottom" data-a="fade">Use these only with written authorization. Defenders run the same tools in a lab to check that their detections work.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>مراحل الهجوم مثل خطة سرقة</h4>
+    <ol>
+      <li><b>الاستطلاع</b>: معرفة الأبواب والنوافذ المفتوحة. <bdi>Nmap</bdi> يفحص المنافذ (<bdi>Ports</bdi>) المفتوحة على كل جهاز.</li>
+      <li><b>الدخول</b>: رسالة تصيّد (<bdi>Phishing</bdi>) أو ثغرة في موقع ويب مثل <bdi>SQL Injection</bdi>.</li>
+      <li><b>الاستغلال</b>: <bdi>Metasploit</bdi> مكتبة فيها آلاف الثغرات الجاهزة.</li>
+      <li><b>سرقة كلمات المرور</b>: <bdi>Mimikatz</bdi> يقرأها من الذاكرة، و <bdi>Hashcat</bdi> يكسر الهاش بكرت الشاشة.</li>
+      <li><b>التنقل داخل الشبكة</b>: <bdi>BloodHound</bdi> يرسم أقصر طريق للوصول إلى مدير الشبكة.</li>
+      <li><b>التحكم عن بعد</b> (<bdi>C2</bdi>): قناة سرية بين المهاجم والأجهزة المخترقة.</li>
+    </ol>
+    <div class="eg warn"><strong>تحذير مهم</strong>استخدام هذه الأدوات على أي نظام بدون إذن مكتوب من صاحبه جريمة يعاقب عليها القانون. تدرّب فقط في بيئة خاصة بك (<bdi>Lab</bdi>).</div>
+  </aside>
+</section>
+
+<!-- 14 · blue tools -->
+<section class="slide" data-part="2" aria-label="Blue team tools">
+  <h2 class="t" data-a="up">The blue team toolkit, by job</h2>
+  <div class="grid blue-grid" data-build="wipe">
+    <div class="rt rt-blue"><h3>Network visibility</h3>
+      <div class="tool"><b>Wireshark</b><span>Packet-level analysis</span></div>
+      <div class="tool"><b>Zeek</b><span>Rich connection, DNS and HTTP logs</span></div>
+      <div class="tool"><b>Suricata, Snort</b><span>Signature-based NIDS and IPS</span></div>
+    </div>
+    <div class="rt rt-blue"><h3>Endpoint telemetry</h3>
+      <div class="tool"><b>Sysmon</b><span>Detailed Windows process and network events</span></div>
+      <div class="tool"><b>osquery</b><span>Query hosts with SQL</span></div>
+      <div class="tool"><b>Velociraptor</b><span>Hunt and collect across thousands of hosts</span></div>
+    </div>
+    <div class="rt rt-blue"><h3>SIEM and search</h3>
+      <div class="tool"><b>Splunk</b><span>Search and correlation with SPL</span></div>
+      <div class="tool"><b>Microsoft Sentinel</b><span>Cloud SIEM using KQL</span></div>
+      <div class="tool"><b>Elastic, Wazuh</b><span>Open stacks for SIEM and HIDS</span></div>
+    </div>
+    <div class="rt rt-blue"><h3>Detection content</h3>
+      <div class="tool"><b>Sigma</b><span>Vendor-neutral log detection rules</span></div>
+      <div class="tool"><b>YARA</b><span>Pattern rules for malware files</span></div>
+      <div class="tool"><b>ATT&amp;CK Navigator</b><span>Map your coverage to techniques</span></div>
+    </div>
+    <div class="rt rt-blue"><h3>Forensics</h3>
+      <div class="tool"><b>Volatility 3</b><span>Memory image analysis</span></div>
+      <div class="tool"><b>Autopsy</b><span>Disk image investigation</span></div>
+      <div class="tool"><b>KAPE</b><span>Fast triage artifact collection</span></div>
+    </div>
+    <div class="rt rt-blue"><h3>Threat intelligence</h3>
+      <div class="tool"><b>MISP</b><span>Share indicators between organizations</span></div>
+      <div class="tool"><b>OpenCTI</b><span>Model actors, campaigns and techniques</span></div>
+      <div class="tool"><b>VirusTotal</b><span>Check files, URLs and domains</span></div>
+    </div>
+    <div class="rt rt-blue"><h3>Vulnerability management</h3>
+      <div class="tool"><b>Nessus</b><span>Network vulnerability scanning</span></div>
+      <div class="tool"><b>OpenVAS</b><span>Open-source scanner by Greenbone</span></div>
+      <div class="tool"><b>Trivy</b><span>Container and dependency scanning</span></div>
+    </div>
+    <div class="rt rt-blue"><h3>Response and automation</h3>
+      <div class="tool"><b>TheHive</b><span>Case management for incidents</span></div>
+      <div class="tool"><b>Shuffle</b><span>Open-source SOAR playbooks</span></div>
+      <div class="tool"><b>Cortex XSOAR</b><span>Commercial SOAR platform</span></div>
+    </div>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>أدوات المدافع حسب الوظيفة</h4>
+    <ul>
+      <li><b>رؤية الشبكة</b>: <bdi>Wireshark</bdi> و <bdi>Zeek</bdi> «يسمعان» كل ما يمر في الشبكة.</li>
+      <li><b>رؤية الأجهزة</b>: <bdi>Sysmon</bdi> يسجّل كل برنامج يعمل على ويندوز ومع من يتصل.</li>
+      <li><b>التجميع والبحث</b>: <bdi>Splunk</bdi> و <bdi>Sentinel</bdi> يجمعان كل السجلات في مكان واحد.</li>
+      <li><b>قواعد الكشف</b>: <bdi>Sigma</bdi> لاكتشاف الهجمات من السجلات، و <bdi>YARA</bdi> لاكتشاف الملفات الخبيثة.</li>
+      <li><b>الطب الشرعي الرقمي</b>: <bdi>Volatility</bdi> يحلل ذاكرة الجهاز بعد الهجوم لمعرفة ما حدث.</li>
+      <li><b>الأتمتة</b>: <bdi>SOAR</bdi> ينفّذ خطوات الرد تلقائياً بدل الإنسان.</li>
+    </ul>
+    <div class="eg"><strong>مثال من الحياة</strong>مثل جهاز أمن مطار: كاميرات (رؤية)، أجهزة تفتيش (كشف)، غرفة تحكم (تجميع)، قائمة مطلوبين (معلومات التهديد)، وفريق تحقيق بعد الحادث (طب شرعي).</div>
+  </aside>
+</section>
+
+<!-- 15 · purple example -->
+<section class="slide" data-part="2" aria-label="Purple team example">
+  <h2 class="t" data-a="up">One technique, both sides: dumping LSASS</h2>
+  <p class="sm muted sub" data-a="up">MITRE ATT&amp;CK T1003.001, OS credential dumping from LSASS memory</p>
+  <div class="grid fill" style="grid-template-columns:1fr 1fr;gap:0 56px">
+    <div class="rt rt-red" data-a="wipe">
+      <h3>What the attacker does</h3>
+      <p class="sm">With admin rights, read the memory of <code>lsass.exe</code> to pull out password hashes and Kerberos tickets for everyone logged in.</p>
+<pre><span class="c"># Mimikatz</span>
+<span class="k">privilege::debug</span>
+<span class="k">sekurlsa::logonpasswords</span>
+
+<span class="c"># Or living off the land, with no extra tools</span>
+rundll32 comsvcs.dll, MiniDump <span class="v">&lt;lsass PID&gt;</span> out.dmp full</pre>
+    </div>
+    <div class="rt rt-blue" data-a="wipe" data-delay="350">
+      <h3>What the defender sees</h3>
+      <p class="sm">Sysmon Event ID 10 logs a process opening <code>lsass.exe</code> with memory-read rights. A Sigma rule turns that into an alert.</p>
+<pre><span class="k">title:</span> LSASS memory access
+<span class="k">logsource:</span> { product: windows, category: process_access }
+<span class="k">detection:</span>
+  selection:
+    TargetImage|endswith: <span class="v">'\lsass.exe'</span>
+    GrantedAccess|contains: [<span class="v">'0x1010'</span>, <span class="v">'0x1410'</span>, <span class="v">'0x1fffff'</span>]
+  condition: selection
+<span class="k">level:</span> high</pre>
+      <p class="xs muted" style="margin-top:14px">To prevent it: turn on Credential Guard and LSA protection (RunAsPPL), and limit who has local admin.</p>
+    </div>
+  </div>
+  <p class="note bottom" data-a="up">Run the technique, check the alert fired, tune out false positives, then repeat. Atomic Red Team ships ready-made tests for this technique.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>مثال حقيقي من الجهتين</h4>
+    <p><bdi>LSASS</bdi> برنامج في ويندوز يحتفظ في الذاكرة ببيانات دخول المستخدمين الموجودين على الجهاز.</p>
+    <ul>
+      <li><b>المهاجم</b>: يقرأ ذاكرة <bdi>LSASS</bdi> بأداة <bdi>Mimikatz</bdi> فيحصل على كلمات المرور أو الهاش الخاص بها.</li>
+      <li><b>المدافع</b>: <bdi>Sysmon</bdi> يسجّل حدثاً معناه «برنامج ما فتح ذاكرة <bdi>LSASS</bdi>» (<bdi>Event ID 10</bdi>)، وقاعدة <bdi>Sigma</bdi> تحوّل هذا الحدث إلى تنبيه.</li>
+      <li><b>الوقاية</b>: تفعيل <bdi>Credential Guard</bdi> يمنع قراءة هذه الذاكرة أصلاً.</li>
+    </ul>
+    <div class="eg"><strong>هذا هو العمل البنفسجي</strong>نفّذ الهجوم، ثم اسأل: هل ظهر التنبيه؟ إذا لا، حسّن القاعدة. ثم أعد التجربة. وهكذا مع كل تقنية.</div>
+  </aside>
+</section>
+
+<!-- 16 · divider -->
+<section class="slide dark divider" data-part="3" aria-label="Part 3: Detection platforms">
+  <p class="part" data-a="fade">Part 3</p>
+  <h2 class="display"><span class="redact" style="--d:0">Detection</span><br><span class="redact" style="--d:1">platforms</span></h2>
+  <p class="lede" data-a="up">You can't respond to what you never saw. Each platform watches a different part of the environment.</p>
+  <ul class="toc" data-build="up">
+    <li><button data-go="17">Where each one watches</button><span>17</span></li>
+    <li><button data-go="20">From antivirus to XDR</button><span>20</span></li>
+    <li><button data-go="18">SIEM turns raw logs into alerts</button><span>18</span></li>
+    <li><button data-go="21">Which tool sees what</button><span>21</span></li>
+    <li><button data-go="19">NIDS and HIDS see different halves</button><span>19</span></li>
+  </ul>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>لماذا نحتاج أنظمة الكشف؟</h4>
+    <p>لا يمكنك إيقاف هجوم لم تره. وكل نظام كشف مثل كاميرا موضوعة في مكان مختلف:</p>
+    <ul>
+      <li>كاميرا عند <b>الباب والطريق</b> = مراقبة الشبكة (<bdi>NIDS</bdi>).</li>
+      <li>كاميرا <b>داخل كل غرفة</b> = مراقبة الأجهزة (<bdi>HIDS</bdi>، <bdi>EDR</bdi>).</li>
+      <li><b>غرفة تحكم</b> تجمع كل الكاميرات = <bdi>SIEM</bdi>.</li>
+    </ul>
+    <div class="eg"><strong>الفكرة الأساسية</strong>لا توجد كاميرا واحدة ترى كل شيء، لذلك نجمع بينها.</div>
+  </aside>
+</section>
+
+<!-- 17 · map -->
+<section class="slide" data-part="3" data-stagger="55" aria-label="Placement diagram">
+  <h2 class="t" data-a="up">Where each one watches</h2>
+  <svg class="map" viewBox="0 0 1408 600" role="img" aria-label="Network diagram showing NIDS on a switch tap, HIDS and EDR agents on hosts, XDR spanning hosts, identity, email and cloud, and SIEM collecting logs from everything">
+    <rect class="xdr" x="742" y="6" width="660" height="304" rx="14" data-a="fade" data-delay="900"/>
+    <text class="bluet" x="762" y="290" data-a="fade" data-delay="900">XDR: one vendor's sensors, correlated into incidents</text>
+
+    <path class="ln" d="M180 78 H250" data-a="draw"/>
+    <path class="ln" d="M430 78 H500" data-a="draw"/>
+    <path class="ln" d="M680 78 H720 V54 H770 M720 78 V144 H770 M720 144 V234 H770" data-a="draw"/>
+
+    <g data-a="up"><rect class="box panel" x="0" y="40" width="180" height="76" rx="6"/><text class="lbl" x="22" y="74">Internet</text><text class="sub" x="22" y="98">attackers start here</text></g>
+    <g data-a="up"><rect class="box" x="250" y="40" width="180" height="76" rx="6"/><text class="lbl" x="272" y="74">Firewall</text><text class="sub" x="272" y="98">allow and deny logs</text></g>
+    <g data-a="up"><rect class="box" x="500" y="40" width="180" height="76" rx="6"/><text class="lbl" x="522" y="74">Core switch</text><text class="sub" x="522" y="98">all internal traffic</text></g>
+
+    <g data-a="fade"><line class="tap" x1="590" y1="116" x2="590" y2="200"/>
+      <text class="agent" x="578" y="152" text-anchor="end">SPAN or tap:</text><text class="agent" x="578" y="172" text-anchor="end">a copy of all traffic</text></g>
+    <g data-a="up"><rect class="box bl" x="480" y="200" width="220" height="80" rx="6"/><text class="lbl" x="500" y="234">NIDS sensor</text><text class="sub" x="500" y="258">Suricata, Snort, Zeek</text></g>
+
+    <g data-a="up"><rect class="box" x="770" y="24" width="270" height="62" rx="6"/><text class="lbl" x="790" y="54">Workstations</text><text class="agent" x="790" y="75">HIDS and EDR agent</text></g>
+    <g data-a="up"><rect class="box" x="770" y="114" width="270" height="62" rx="6"/><text class="lbl" x="790" y="144">Web servers</text><text class="agent" x="790" y="165">HIDS and EDR agent</text></g>
+    <g data-a="up"><rect class="box" x="770" y="204" width="270" height="62" rx="6"/><text class="lbl" x="790" y="234">Domain controller</text><text class="agent" x="790" y="255">HIDS and EDR agent</text></g>
+
+    <g data-a="up"><rect class="box panel" x="1100" y="24" width="282" height="62" rx="6"/><text class="lbl" x="1120" y="54">Identity provider</text><text class="sub" x="1120" y="75">sign-ins, MFA, risky users</text></g>
+    <g data-a="up"><rect class="box panel" x="1100" y="114" width="282" height="62" rx="6"/><text class="lbl" x="1120" y="144">Email</text><text class="sub" x="1120" y="165">phishing, attachments</text></g>
+    <g data-a="up"><rect class="box panel" x="1100" y="204" width="282" height="62" rx="6"/><text class="lbl" x="1120" y="234">Cloud and SaaS</text><text class="sub" x="1120" y="255">audit and API logs</text></g>
+
+    <g data-a="fade" data-delay="600">
+      <line class="log" x1="340" y1="116" x2="340" y2="420"/>
+      <line class="log" x1="590" y1="280" x2="590" y2="420"/>
+      <line class="log" x1="905" y1="310" x2="905" y2="420"/>
+      <line class="log" x1="1241" y1="310" x2="1241" y2="420"/>
+      <text class="sub" x="352" y="380">logs</text><text class="sub" x="602" y="380">alerts and flow logs</text><text class="sub" x="917" y="380">host events</text><text class="sub" x="1253" y="380">cloud events</text>
+    </g>
+
+    <g data-a="up" data-delay="600"><rect class="box ink" x="0" y="420" width="1408" height="86" rx="8"/>
+      <text class="lbl inv" x="28" y="458">SIEM</text>
+      <text class="inv-sub" x="28" y="484">Collects logs from everything above, normalizes them, correlates across sources, alerts, and keeps them for months or years.</text></g>
+
+    <g data-a="fade" data-delay="700"><text class="lbl" x="0" y="556">SOAR</text>
+      <text class="sub" x="74" y="556" style="font-size:19px">Runs playbooks on SIEM and XDR alerts: isolate a host, disable an account, block an IP.</text></g>
+
+    <circle class="pkt" r="6"><animateMotion dur="3.4s" repeatCount="indefinite" begin="1.5s" path="M90 78 H720 V54 H770"/></circle>
+    <circle class="pkt" r="6"><animateMotion dur="3.4s" repeatCount="indefinite" begin="2.6s" path="M90 78 H720 V234 H770"/></circle>
+    <circle class="pkt r" r="6" opacity="0">
+      <animateMotion dur="4s" repeatCount="indefinite" begin="3.2s" path="M90 78 H246" keyPoints="0;1;1" keyTimes="0;.45;1" calcMode="linear"/>
+      <animate attributeName="opacity" dur="4s" repeatCount="indefinite" begin="3.2s" values="1;1;0;0" keyTimes="0;.45;.6;1"/>
+    </circle>
+  </svg>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>أين يقف كل نظام؟</h4>
+    <ul>
+      <li><bdi>NIDS</bdi>: جهاز يأخذ <b>نسخة</b> من كل البيانات المارة في الشبكة ويفحصها، مثل جهاز التفتيش في المطار.</li>
+      <li><bdi>HIDS / EDR</bdi>: برنامج صغير (<bdi>Agent</bdi>) مثبّت على كل جهاز، يرى ما يحدث <b>داخله</b>.</li>
+      <li><bdi>XDR</bdi>: يربط بيانات الأجهزة والبريد والحسابات والسحابة من شركة واحدة، ويعرض الهجوم كقصة واحدة.</li>
+      <li><bdi>SIEM</bdi>: غرفة التحكم التي تجمع السجلات من كل شيء.</li>
+      <li><bdi>SOAR</bdi>: «الروبوت» الذي ينفّذ الرد تلقائياً، مثل عزل جهاز مصاب.</li>
+    </ul>
+    <div class="eg"><strong>شاهد الرسم</strong>النقاط الزرقاء حركة طبيعية تمر في الشبكة، والنقطة الحمراء اتصال من الإنترنت يوقفه الجدار الناري. والخطوط المتقطعة تمثل السجلات وهي تتجه إلى <bdi>SIEM</bdi>.</div>
+  </aside>
+</section>
+
+<!-- 18 · SIEM -->
+<section class="slide" data-part="3" data-hook="siem" aria-label="SIEM">
+  <h2 class="t" data-a="up">SIEM turns raw logs into alerts</h2>
+  <div class="counters" data-a="fade">
+    <span><b id="evCount">0</b>events processed</span>
+    <span class="r"><b id="alCount">0</b>alerts raised</span>
+  </div>
+  <canvas class="siem-flow" id="siemCanvas" aria-hidden="true" data-a="fade"></canvas>
+  <div class="grid pipe" data-build="wipe">
+    <div><span class="num">1</span><b>Collect</b>Agents, syslog and cloud APIs from every source</div>
+    <div><span class="num">2</span><b>Normalize</b>Map fields to one schema, such as ECS or CIM</div>
+    <div><span class="num">3</span><b>Enrich</b>Add GeoIP, asset owner and threat intel</div>
+    <div class="hot"><span class="num r">4</span><b>Correlate</b>Rules and behavior analytics (UEBA) across sources</div>
+    <div><span class="num">5</span><b>Alert and triage</b>Analysts investigate, close or escalate</div>
+    <div><span class="num">6</span><b>Retain</b>Keep for hunting and compliance, often a year or more</div>
+  </div>
+  <div class="grid bottom" style="grid-template-columns:1fr 1fr;gap:0 56px">
+    <div data-a="up">
+      <h3>A correlation rule, in plain words</h3>
+      <p class="sm">Alert when one account fails to sign in 10 or more times within 5 minutes, then succeeds from the same IP address.</p>
+      <p class="xs muted">Common platforms: Splunk Enterprise Security, Microsoft Sentinel, Elastic Security, Google SecOps, IBM QRadar, and Wazuh as an open-source option.</p>
+    </div>
+<pre data-a="up"><span class="c"># Splunk SPL. 4625 = failed sign-in, 4624 = success</span>
+index=wineventlog (EventCode=4625 OR EventCode=4624)
+| bin _time span=5m
+| stats count(eval(EventCode=4625)) AS fails,
+        count(eval(EventCode=4624)) AS wins BY _time, user, src_ip
+| where fails >= 10 AND wins >= 1</pre>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>ماذا يفعل <bdi>SIEM</bdi>؟</h4>
+    <p>الشركة تنتج <b>ملايين السجلات</b> يومياً، ولا يمكن لإنسان قراءتها. <bdi>SIEM</bdi> يقوم بست خطوات:</p>
+    <ol>
+      <li><b>يجمع</b> السجلات من كل الأجهزة.</li>
+      <li><b>يوحّد</b> شكلها حتى تصبح قابلة للمقارنة.</li>
+      <li><b>يضيف</b> معلومات مفيدة، مثل دولة عنوان الـ <bdi>IP</bdi>.</li>
+      <li><b>يربط</b> بين الأحداث (<bdi>Correlation</bdi>): وهذا هو السر.</li>
+      <li><b>ينبّه</b> المحلل ليحقق.</li>
+      <li><b>يحتفظ</b> بالسجلات لمدة طويلة للرجوع إليها.</li>
+    </ol>
+    <div class="eg"><strong>مثال على الربط</strong>10 محاولات دخول فاشلة: ربما المستخدم نسي كلمة المرور. لكن 10 فاشلة ثم <b>نجاح</b> من نفس الـ <bdi>IP</bdi>؟ غالباً المهاجم خمّن كلمة المرور! حدث واحد لا يعني شيئاً، لكن الحدثين معاً يكشفان الهجوم.</div>
+    <div class="eg"><strong>شاهد الرسم</strong>آلاف الأحداث (نقاط رمادية) تدخل من اليسار، وعند مرحلة الربط القليل جداً منها يصبح تنبيهاً أحمر.</div>
+  </aside>
+</section>
+
+<!-- 19 · NIDS vs HIDS -->
+<section class="slide" data-part="3" aria-label="NIDS and HIDS">
+  <h2 class="t" data-a="up">NIDS and HIDS see different halves</h2>
+  <div class="scroll-x" data-a="fade">
+  <table class="tbl">
+    <thead><tr><th style="width:220px"></th><th>NIDS: network-based</th><th>HIDS: host-based</th></tr></thead>
+    <tbody data-build="left">
+      <tr><td>Runs on</td><td>A sensor fed by a switch SPAN port or network tap</td><td>An agent on each server or workstation</td></tr>
+      <tr><td>Sees</td><td>Every packet on the segment: scans, exploits, C2 beacons</td><td>Logs, file changes, processes, registry, local sign-ins</td></tr>
+      <tr><td>Misses</td><td>Inside encrypted TLS, and anything that stays on one host</td><td>Hosts without an agent; can be tampered with once the host is owned</td></tr>
+      <tr><td>Detects by</td><td>Signatures, protocol anomalies, traffic baselines</td><td>File integrity checks, log rules, rootkit checks</td></tr>
+      <tr><td>Examples</td><td>Suricata, Snort, Zeek</td><td>Wazuh, OSSEC, Tripwire, AIDE</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="grid bottom" style="grid-template-columns:1fr 1fr;gap:0 40px" data-build="up">
+<pre><span class="c"># Suricata: flag SQL injection in a URL</span>
+alert http $EXTERNAL_NET any -> $HOME_NET any (
+  msg:<span class="v">"SQLi: UNION SELECT in URI"</span>;
+  http.uri; content:<span class="v">"union"</span>; nocase;
+  content:<span class="v">"select"</span>; nocase; distance:0;
+  sid:1000001; rev:1;)</pre>
+<pre><span class="c">&lt;!-- Wazuh: watch key files in real time --&gt;</span>
+&lt;syscheck&gt;
+  &lt;directories realtime=<span class="v">"yes"</span> check_all=<span class="v">"yes"</span>&gt;
+    /etc,/usr/bin,/usr/sbin
+  &lt;/directories&gt;
+&lt;/syscheck&gt;</pre>
+  </div>
+  <p class="xs muted" style="margin-top:14px" data-a="fade">Place a NIDS inline and let it drop packets, and it becomes an IPS.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>الشبكة أم الجهاز؟</h4>
+    <ul>
+      <li><bdi>NIDS</bdi> يراقب <b>الطريق</b> (الشبكة)، و <bdi>HIDS</bdi> يراقب <b>البيت</b> (الجهاز نفسه).</li>
+      <li><bdi>NIDS</bdi> لا يرى داخل البيانات المشفّرة بـ <bdi>HTTPS</bdi>، و <bdi>HIDS</bdi> لا يرى الأجهزة التي ليس عليها <bdi>Agent</bdi>. لهذا نستخدم الاثنين معاً.</li>
+      <li><bdi>IDS</bdi> <b>ينبّه فقط</b> مثل جرس الإنذار، أما <bdi>IPS</bdi> <b>يمنع</b> الهجوم ويقطع الاتصال مثل الحارس.</li>
+    </ul>
+    <div class="eg"><strong>في الأمثلة</strong>قاعدة <bdi>Suricata</bdi> تبحث عن كلمتي <bdi>union</bdi> و <bdi>select</bdi> في الرابط، وهي علامة على هجوم <bdi>SQL Injection</bdi>. وإعداد <bdi>Wazuh</bdi> ينبّه فوراً إذا تغيّر أي ملف مهم في النظام.</div>
+  </aside>
+</section>
+
+<!-- 20 · AV to XDR -->
+<section class="slide" data-part="3" aria-label="Antivirus to XDR">
+  <h2 class="t" data-a="up">From antivirus to XDR</h2>
+  <div class="grid timeline" style="margin-top:14px" data-build="wipe">
+    <div><p class="when">From the 1990s</p><h3>Antivirus</h3><p class="sm">Matches files against signatures of known malware. Blind to new or fileless attacks.</p></div>
+    <div><p class="when">From 2013</p><h3>EDR</h3><p class="sm">Records process, file, registry and network activity on each endpoint. Analysts can hunt and isolate a host.</p></div>
+    <div class="now"><p class="when">From 2018</p><h3>XDR</h3><p class="sm">Extends EDR with identity, email, network and cloud data from one platform, grouped into incidents with built-in response.</p></div>
+    <div><p class="when">As a service</p><h3>MDR</h3><p class="sm">A provider's analysts run the EDR or XDR for you, around the clock.</p></div>
+  </div>
+  <div class="grid bottom" style="grid-template-columns:1fr 1fr;gap:0 56px" data-build="up">
+    <div class="rt-thin"><h3>XDR is strongest at</h3><p class="sm">Curated data, ready-made detections, and one-click response such as isolating a laptop. Mostly limited to one vendor's sensors.</p></div>
+    <div class="rt-thin"><h3>SIEM is strongest at</h3><p class="sm">Any data source, custom rules, long retention and compliance reporting. Takes more tuning. Most security teams run both.</p></div>
+  </div>
+  <p class="xs muted" style="margin-top:22px" data-a="fade">XDR examples: CrowdStrike Falcon, Microsoft Defender XDR, SentinelOne Singularity, Palo Alto Networks Cortex XDR, Trend Vision One.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>كيف تطورت حماية الأجهزة؟</h4>
+    <ol>
+      <li><b>مضاد الفيروسات</b>: يقارن الملفات بقائمة فيروسات معروفة، مثل قائمة صور المطلوبين. لا يكشف المجرم الجديد.</li>
+      <li><b><bdi>EDR</bdi></b>: يراقب <b>السلوك</b>: ماذا فتح البرنامج؟ بمن اتصل؟ مثل كاميرا تسجّل كل شيء، حتى لو كان الشخص غير معروف.</li>
+      <li><b><bdi>XDR</bdi></b>: يوسّع الـ <bdi>EDR</bdi> ليشمل البريد والحسابات والسحابة، ويربطها معاً.</li>
+      <li><b><bdi>MDR</bdi></b>: شركة خارجية تراقب لك 24 ساعة، مثل التعاقد مع شركة حراسة.</li>
+    </ol>
+    <div class="eg"><strong>الخلاصة</strong>معظم الشركات تستخدم <bdi>XDR</bdi> للرد السريع، و <bdi>SIEM</bdi> للصورة الكاملة والاحتفاظ الطويل بالسجلات.</div>
+  </aside>
+</section>
+
+<!-- 21 · matrix -->
+<section class="slide" data-part="3" data-stagger="22" aria-label="Coverage matrix">
+  <h2 class="t" data-a="up">Which tool sees what</h2>
+  <div class="scroll-x">
+  <table class="tbl mx">
+    <thead data-a="fade"><tr><th style="width:200px"></th><th>Network traffic</th><th>Host files and logs</th><th>Process behavior</th><th>Identity</th><th>Email</th><th>Cloud</th><th>Can respond</th></tr></thead>
+    <tbody>
+      <tr><td data-a="left">NIDS</td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot h"></i></td></tr>
+      <tr><td data-a="left">HIDS</td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot h"></i></td></tr>
+      <tr><td data-a="left">EDR</td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot f"></i></td></tr>
+      <tr><td data-a="left">XDR</td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td></tr>
+      <tr><td data-a="left">SIEM</td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot h"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot f"></i></td><td><i data-a="pop" class="dot h"></i></td></tr>
+      <tr><td data-a="left">SOAR</td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot n"></i></td><td><i data-a="pop" class="dot f"></i></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="legend bottom" data-a="fade">
+    <span><i class="dot f"></i>Primary strength</span>
+    <span><i class="dot h"></i>Partial</span>
+    <span><i class="dot n"></i>Not covered</span>
+    <span>Typical coverage. A SIEM only sees what you send it.</span>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>من يرى ماذا؟</h4>
+    <ul>
+      <li>الدائرة الممتلئة = هذه نقطة قوته. نصف ممتلئة = يرى جزءاً فقط. فارغة = لا يرى شيئاً.</li>
+      <li>لاحظ أنه <b>لا توجد أداة واحدة</b> ترى كل شيء وتستطيع الرد على كل شيء.</li>
+      <li><bdi>SOAR</bdi> لا يرى شيئاً بنفسه، هو فقط <b>ينفّذ</b> الرد بناءً على تنبيهات الأدوات الأخرى.</li>
+      <li><bdi>SIEM</bdi> يرى كل شيء، <b>بشرط</b> أن ترسل له السجلات.</li>
+    </ul>
+    <div class="eg"><strong>سؤال امتحان محتمل</strong>«لماذا لا يكفي <bdi>NIDS</bdi> وحده؟» الجواب: لأنه لا يرى داخل الجهاز ولا داخل البيانات المشفّرة.</div>
+  </aside>
+</section>
+
+<!-- 22 · divider -->
+<section class="slide dark divider" data-part="4" aria-label="Part 4: Response and architecture">
+  <p class="part" data-a="fade">Part 4</p>
+  <h2 class="display"><span class="redact" style="--d:0">Response and</span><br><span class="redact" style="--d:1">architecture</span></h2>
+  <p class="lede" data-a="up">Detection only matters if people know what to do next, and if the network limits how far an intruder can get.</p>
+  <ul class="toc" data-build="up">
+    <li><button data-go="23">The incident response lifecycle</button><span>23</span></li>
+    <li><button data-go="25">What to remember</button><span>25</span></li>
+    <li><button data-go="24">Zero trust: location earns nothing</button><span>24</span></li>
+  </ul>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>بعد الاكتشاف: ماذا نفعل؟</h4>
+    <p>اكتشاف الهجوم هو <b>نصف الطريق</b> فقط. النصف الثاني: ماذا نفعل الآن؟ ومن يفعل ماذا؟</p>
+    <p>وأيضاً: التصميم الجيد للشبكة يقلل الضرر حتى لو دخل المهاجم.</p>
+    <div class="eg"><strong>مثال من الحياة</strong>جهاز إنذار الحريق مهم، لكن بدون خطة إخلاء وطفايات وأبواب مقاومة للنار لن يكفي وحده.</div>
+  </aside>
+</section>
+
+<!-- 23 · IR -->
+<section class="slide" data-part="4" aria-label="Incident response">
+  <h2 class="t" data-a="up">The incident response lifecycle</h2>
+  <div class="grid ir" style="margin-top:8px" data-build="wipe">
+    <div><span class="num">1</span><h3>Preparation</h3><p>Playbooks, contact lists, logging turned on, and tabletop exercises before anything happens.</p></div>
+    <div><span class="num">2</span><h3>Detection and analysis</h3><p>Triage the alert, decide severity and scope, and preserve evidence such as memory and disk images.</p></div>
+    <div><span class="num">3</span><h3>Containment, eradication and recovery</h3><p>Isolate hosts, reset credentials, remove persistence, and restore from known-clean backups.</p></div>
+    <div><span class="num">4</span><h3>Post-incident activity</h3><p>Lessons learned within two weeks: fix the root cause and add the detection that was missing.</p></div>
+  </div>
+  <div class="loop" aria-hidden="true" data-a="wipeL" data-delay="350"><span>Lessons learned feed back into preparation</span></div>
+  <div class="grid bottom" style="grid-template-columns:1fr 1fr 1fr;gap:0 48px" data-build="up">
+    <div class="rt-thin"><h3>MTTD</h3><p class="sm muted">Mean time to detect: from first malicious action to the first alert someone acts on.</p></div>
+    <div class="rt-thin"><h3>MTTR</h3><p class="sm muted">Mean time to respond: from that alert to the threat being contained.</p></div>
+    <div class="rt-thin"><h3>The framework</h3><p class="sm muted">NIST SP 800-61. Revision 3 (2025) maps these phases onto the CSF 2.0 functions.</p></div>
+  </div>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>دورة الاستجابة للحوادث</h4>
+    <p>تشبه تماماً خطة الطوارئ عند الحريق:</p>
+    <ol>
+      <li><b>التحضير</b>: طفايات، خطة إخلاء، أرقام الطوارئ، وتدريب، كله قبل الحريق.</li>
+      <li><b>الاكتشاف والتحليل</b>: هل هو حريق فعلاً أم إنذار كاذب؟ ما حجمه؟ أين بدأ؟</li>
+      <li><b>الاحتواء والإزالة والتعافي</b>: عزل الجهاز المصاب، تغيير كلمات المرور، حذف ما زرعه المهاجم، وإرجاع النسخ الاحتياطية السليمة.</li>
+      <li><b>ما بعد الحادث</b>: ماذا تعلمنا؟ كيف نمنع تكراره؟</li>
+    </ol>
+    <div class="eg"><strong>لماذا هي دائرة؟</strong>لأن الدروس من كل حادث تعود لتحسين التحضير للحادث القادم، فنصبح أقوى في كل مرة.</div>
+  </aside>
+</section>
+
+<!-- 24 · zero trust -->
+<section class="slide" data-part="4" aria-label="Zero trust">
+  <h2 class="t" data-a="up">Zero trust: location earns nothing</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr" data-build="wipe">
+    <div class="rt"><h3>Verify explicitly</h3><p class="sm">Check every request: who the user is, how healthy the device is, and whether the behavior is normal.</p></div>
+    <div class="rt"><h3>Least privilege</h3><p class="sm">Grant just enough access, just in time, and take it away automatically afterward.</p></div>
+    <div class="rt"><h3>Assume breach</h3><p class="sm">Segment everything, encrypt internal traffic, and monitor as if the intruder is already inside.</p></div>
+  </div>
+  <div class="zt bottom" data-build="up">
+    <div class="node"><b>User and device</b>Any network: office, home or café</div>
+    <div class="ar a1"><i class="pk"></i></div>
+    <div class="mid">
+      <div class="node pdp"><b>Policy decision point</b><span class="muted">Decides allow or deny for each request, using live signals</span>
+        <div class="signals"><span>Identity and MFA</span><span>Device health from EDR</span><span>Threat intel</span><span>SIEM risk score</span></div>
+      </div>
+      <div class="vline"><i class="pk"></i></div>
+      <div class="node pep"><b>Policy enforcement point</b>A gateway or proxy that applies the decision</div>
+    </div>
+    <div class="ar a2"><i class="pk"></i></div>
+    <div class="node res"><span class="ok-tag">Allowed</span><b>Resource</b>An app, API or database, never reachable directly</div>
+  </div>
+  <p class="xs muted" style="margin-top:18px" data-a="fade">Based on NIST SP 800-207 (2020). Use phishing-resistant MFA, such as FIDO2 passkeys, wherever possible.</p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>انعدام الثقة (<bdi>Zero Trust</bdi>)</h4>
+    <ul>
+      <li><b>النموذج القديم</b>: «من هو داخل الشبكة موثوق»، مثل قلعة لها سور. إذا عبر المهاجم السور يصبح حراً في كل مكان.</li>
+      <li><b><bdi>Zero Trust</bdi></b>: «لا تثق بأحد، وتحقق دائماً». كل طلب يُفحص: من أنت؟ هل جهازك سليم؟ هل سلوكك طبيعي؟</li>
+      <li><b>أقل صلاحية</b>: أعطِ كل شخص ما يحتاجه فقط، ولوقت محدد.</li>
+    </ul>
+    <div class="eg"><strong>مثال من الحياة</strong>مبنى فيه بطاقة دخول لكل باب وليس للباب الرئيسي فقط. حتى لو دخلت المبنى، لا تستطيع فتح غرفة الخوادم إلا إذا كانت بطاقتك تسمح بذلك الآن.</div>
+    <div class="eg"><strong>شاهد الرسم</strong>الطلب يمر على نقطة التنفيذ (<bdi>PEP</bdi>)، التي تسأل نقطة القرار (<bdi>PDP</bdi>). القرار يعتمد على الإشارات (الهوية، صحة الجهاز...)، ثم يُسمح للطلب بالوصول إلى المورد.</div>
+  </aside>
+</section>
+
+<!-- 25 · closing -->
+<section class="slide dark" data-part="5" aria-label="Closing">
+  <h2 class="t" data-a="up">What to remember</h2>
+  <ul class="plain take grid" data-build="up">
+    <li><b>Use authenticated encryption.</b> AES-GCM or ChaCha20-Poly1305. Never ECB, and never reuse a nonce.</li>
+    <li><b>RSA and ECC need a post-quantum plan.</b> Start with an inventory, then move to hybrid key exchange.</li>
+    <li><b>Store passwords with Argon2id or bcrypt.</b> Never with MD5, SHA-1, or plain SHA-256.</li>
+    <li><b>The red team proves the gap, the blue team closes it.</b> Purple teaming makes progress measurable.</li>
+    <li><b>NIDS and HIDS see different halves.</b> SIEM joins them. XDR speeds up the response.</li>
+    <li><b>Logs you never collected can't be searched later.</b> Prepare before the incident, not during it.</li>
+  </ul>
+  <p class="display bottom" style="font-size:120px"><span class="redact">Questions?</span></p>
+  <aside class="ex" lang="ar" dir="rtl">
+    <h4>الخلاصة في ست جمل</h4>
+    <ol>
+      <li>شفّر بـ <bdi>AES-GCM</bdi>، ولا تكرر الـ <bdi>Nonce</bdi> أبداً.</li>
+      <li><bdi>RSA</bdi> و <bdi>ECC</bdi> سيكسرهما الحاسوب الكمّي، فابدأ التخطيط من الآن.</li>
+      <li>خزّن كلمات المرور بـ <bdi>Argon2</bdi> أو <bdi>bcrypt</bdi>، وليس بـ <bdi>MD5</bdi>.</li>
+      <li>الأحمر يجد الثغرة، والأزرق يغلقها، والبنفسجي يجعلهما يعملان معاً.</li>
+      <li><bdi>NIDS</bdi> للشبكة، <bdi>HIDS</bdi> للجهاز، <bdi>SIEM</bdi> يجمع الكل، و <bdi>XDR</bdi> للرد السريع.</li>
+      <li>جهّز نفسك قبل الحادث: السجل الذي لم تجمعه لن تستطيع البحث فيه لاحقاً.</li>
+    </ol>
+    <div class="eg"><strong>نصيحة أخيرة</strong>أفضل طريقة للتعلم هي التطبيق: ابنِ مختبراً صغيراً على حاسوبك بأجهزة افتراضية، وجرّب الهجوم والكشف بنفسك.</div>
+  </aside>
+</section>
+
+</div><!-- /slides -->
+
+<aside class="drawer" id="drawer" aria-label="شرح مبسط" aria-hidden="true">
+  <div class="tag" dir="rtl" lang="ar">شرح مبسط</div>
+  <div class="drawer-body ex" id="drawerBody" dir="rtl" lang="ar"></div>
+</aside>
+
+<div class="chrome">
+  <div class="left">
+    <div class="parts" id="parts" aria-hidden="true"></div>
+    <span id="partLabel">Security fundamentals</span>
+  </div>
+  <div class="nav">
+    <button class="ex-btn" id="exBtn" aria-pressed="false" lang="ar" dir="rtl">شرح مبسط <kbd>S</kbd></button>
+    <span class="count" id="count">1 / 25</span>
+    <button class="icon-btn" id="prev" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="icon-btn" id="next" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button class="icon-btn" id="fs" aria-label="Toggle full screen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+</div>
+</main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const docMQ = matchMedia('(max-width: 820px)');
+  const rmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const isDoc = () => docMQ.matches;
+  const calm = () => rmMQ.matches;
+  const PART_NAMES = ['Security fundamentals', 'Part 1: Cryptography', 'Part 2: Red and blue teams', 'Part 3: Detection platforms', 'Part 4: Response and architecture', 'Security fundamentals'];
+  let cur = -1;
+  let explain = false;
+
+  /* ---------- fit ---------- */
+  const fit = () => stage.style.setProperty('--s', Math.min(innerWidth / 1600, innerHeight / 900));
+
+  /* ---------- part progress ---------- */
+  const partSlides = [1, 2, 3, 4].map(p => slides.map((s, i) => i).filter(i => slides[i].dataset.part === String(p)));
+  const partsEl = $('parts');
+  partSlides.forEach(list => {
+    const s = document.createElement('span');
+    s.style.width = (list.length * 14) + 'px';
+    s.appendChild(document.createElement('i'));
+    partsEl.appendChild(s);
+  });
+  function updateParts(n) {
+    [...partsEl.children].forEach((seg, k) => {
+      const list = partSlides[k];
+      let pct = 0;
+      if (n > list[list.length - 1]) pct = 100;
+      else if (n >= list[0]) pct = ((n - list[0] + 1) / list.length) * 100;
+      seg.firstChild.style.width = pct + '%';
+    });
+  }
+
+  /* ---------- build animations ---------- */
+  const EASE = 'cubic-bezier(.2,.75,.2,1)';
+  const KF = {
+    up: [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }],
+    left: [{ opacity: 0, transform: 'translateX(-28px)' }, { opacity: 1, transform: 'none' }],
+    fade: [{ opacity: 0 }, { opacity: 1 }],
+    pop: [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }],
+    wipe: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+    wipeL: [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }],
+  };
+  function build(slide, base) {
+    const step = Number(slide.dataset.stagger || 75);
+    const els = [...slide.querySelectorAll('[data-a], [data-build] > *')].filter(el => !el.closest('.ex'));
+    els.forEach((el, i) => {
+      const type = el.dataset.a || el.parentElement.dataset.build;
+      const delay = base + Math.min(i, 24) * step + Number(el.dataset.delay || 0);
+      if (type === 'draw' && el.getTotalLength) {
+        const L = el.getTotalLength();
+        el.animate([{ strokeDasharray: L, strokeDashoffset: L }, { strokeDasharray: L, strokeDashoffset: 0 }],
+          { duration: 900, delay, easing: EASE, fill: 'backwards' });
+        return;
+      }
+      const long = type === 'wipe' || type === 'wipeL';
+      el.animate(KF[type] || KF.up, { duration: long ? 850 : 650, delay, easing: long ? 'cubic-bezier(.65,0,.25,1)' : EASE, fill: 'backwards' });
+    });
+  }
+
+  /* ---------- slide transition ---------- */
+  function transition(from, to, dir) {
+    const themeChange = from.classList.contains('dark') !== to.classList.contains('dark');
+    from.classList.add('leaving');
+    let out;
+    if (themeChange) {
+      to.animate([{ clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+        { duration: 800, easing: 'cubic-bezier(.77,0,.18,1)' });
+      out = from.animate([{ transform: 'none' }, { transform: `translateX(${-120 * dir}px)` }],
+        { duration: 800, easing: 'cubic-bezier(.77,0,.18,1)' });
+    } else {
+      out = from.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-50 * dir}px)` }],
+        { duration: 380, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' });
+      to.animate([{ opacity: 0, transform: `translateX(${60 * dir}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 650, delay: 140, easing: EASE, fill: 'backwards' });
+    }
+    out.onfinish = () => { from.classList.remove('leaving'); out.cancel(); };
+    return themeChange ? 520 : 240;
+  }
+
+  /* ---------- hooks (live parts per slide) ---------- */
+  const hooks = {};
+  const running = new Set();
+  function enter(slide, delay) {
+    const h = hooks[slide.dataset.hook];
+    if (h && !running.has(slide)) { running.add(slide); h.enter(delay); }
+  }
+  function leave(slide) {
+    const h = hooks[slide.dataset.hook];
+    if (h && running.has(slide)) { running.delete(slide); h.leave(); }
+  }
+
+  /* ---------- show ---------- */
+  function show(n, animate = true) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    if (n === cur) return;
+    const prev = cur;
+    const from = slides[prev], to = slides[n];
+    cur = n;
+    slides.forEach((s, k) => {
+      const on = k === n;
+      if (s !== from) s.classList.remove('leaving');
+      s.classList.toggle('active', on);
+      s.toggleAttribute('inert', !on);
+      s.setAttribute('aria-hidden', String(!on));
+    });
+    let base = 0;
+    if (from && animate && !calm()) base = transition(from, to, n > prev ? 1 : -1);
+    if (from) leave(from);
+    if (!calm()) build(to, base + 120);
+    enter(to, calm() ? 0 : base + 700);
+    updateChrome();
+    history.replaceState(null, '', '#' + (n + 1));
+  }
+
+  function updateChrome() {
+    const s = slides[cur];
+    const p = Number(s.dataset.part || 0);
+    $('partLabel').textContent = PART_NAMES[p];
+    $('count').textContent = `${cur + 1} / ${slides.length}`;
+    $('prev').disabled = cur === 0;
+    $('next').disabled = cur === slides.length - 1;
+    stage.classList.toggle('chrome-dark', s.classList.contains('dark') || explain);
+    updateParts(cur);
+    fillDrawer();
+  }
+
+  function fillDrawer() {
+    const src = slides[cur].querySelector(':scope > .ex');
+    const body = $('drawerBody');
+    body.innerHTML = src ? src.innerHTML : '';
+    body.scrollTop = 0;
+    if (explain && !calm()) {
+      [...body.children].forEach((el, i) =>
+        el.animate(KF.up, { duration: 550, delay: 120 + i * 70, easing: EASE, fill: 'backwards' }));
+    }
+  }
+
+  function setExplain(on) {
+    explain = on;
+    stage.classList.toggle('explain', on);
+    $('exBtn').setAttribute('aria-pressed', String(on));
+    $('drawer').setAttribute('aria-hidden', String(!on));
+    try { localStorage.setItem('sec-explain', on ? '1' : '0'); } catch (e) {}
+    updateChrome();
+  }
+
+  function go(n) {
+    if (isDoc()) { slides[n]?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); return; }
+    show(n);
+  }
+
+  /* ---------- doc mode (phones) ---------- */
+  let io = null;
+  function applyMode() {
+    if (isDoc()) {
+      slides.forEach(s => { s.classList.add('active'); s.removeAttribute('inert'); s.removeAttribute('aria-hidden'); });
+      running.forEach(s => leave(s));
+      io = new IntersectionObserver(entries => entries.forEach(e => e.isIntersecting ? enter(e.target, 300) : leave(e.target)), { threshold: .25 });
+      slides.filter(s => s.dataset.hook).forEach(s => io.observe(s));
+    } else {
+      io?.disconnect(); io = null;
+      running.forEach(s => leave(s));
+      const keep = cur < 0 ? 0 : cur;
+      cur = -1;
+      slides.forEach(s => s.classList.remove('active'));
+      show(keep, false);
+    }
+  }
+
+  /* ---------- input ---------- */
+  $('prev').addEventListener('click', () => go(cur - 1));
+  $('next').addEventListener('click', () => go(cur + 1));
+  $('exBtn').addEventListener('click', () => setExplain(!explain));
+  const toggleFs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  $('fs').addEventListener('click', toggleFs);
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.go) - 1)));
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' '].includes(k)) { e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+    else if (e.code === 'KeyF') toggleFs();
+    else if (e.code === 'KeyS' || e.code === 'KeyE') setExplain(!explain);
+    else if (k === 'Escape' && explain) setExplain(false);
+  });
+
+  let tx = null;
+  stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (tx === null || isDoc()) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+  addEventListener('hashchange', () => {
+    const n = parseInt(location.hash.slice(1), 10);
+    if (Number.isFinite(n) && !isDoc()) show(n - 1);
+  });
+  addEventListener('resize', fit);
+  docMQ.addEventListener('change', applyMode);
+
+  /* ================= live parts ================= */
+  const te = new TextEncoder(), td = new TextDecoder();
+  const subtle = globalThis.crypto && crypto.subtle;
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0'));
+  const noCrypto = 'Web Crypto is unavailable here. Open the deck over https or localhost.';
+
+  /* title: live hex field */
+  {
+    const field = $('hexfield');
+    const cells = [];
+    for (let i = 0; i < 16 * 13; i++) {
+      const s = document.createElement('span');
+      s.textContent = (Math.random() * 256 | 0).toString(16).padStart(2, '0');
+      field.appendChild(s); cells.push(s);
+    }
+    let timer = null;
+    hooks.title = {
+      enter() {
+        if (calm()) return;
+        clearInterval(timer);
+        timer = setInterval(() => {
+          for (let k = 0; k < 7; k++) {
+            const c = cells[Math.random() * cells.length | 0];
+            c.textContent = (Math.random() * 256 | 0).toString(16).padStart(2, '0');
+          }
+          if (Math.random() < .35) {
+            const c = cells[Math.random() * cells.length | 0];
+            c.classList.add('lit');
+            setTimeout(() => c.classList.remove('lit'), 1400);
+          }
+        }, 80);
+      },
+      leave() { clearInterval(timer); },
+    };
+  }
+
+  /* SHA-256 avalanche */
+  {
+    let prev = null;
+    async function hashNow() {
+      if (!subtle) { $('hashOut').textContent = noCrypto; return; }
+      const d = new Uint8Array(await subtle.digest('SHA-256', te.encode($('hashIn').value)));
+      const h = hex(d).join('');
+      const old = prev ? hex(prev).join('') : h;
+      $('hashOut').innerHTML = [...h].map((ch, i) => ch !== old[i] ? `<span class="chg">${ch}</span>` : ch).join('');
+      if (prev) {
+        let diff = 0;
+        d.forEach((b, i) => { let x = b ^ prev[i]; while (x) { diff += x & 1; x >>= 1; } });
+        $('hashDiff').textContent = `${diff} of 256 bits changed since the last keystroke.`;
+      }
+      prev = d;
+    }
+    $('hashIn').addEventListener('input', hashNow);
+    hashNow();
+  }
+
+  /* AES round animator (FIPS-197 Appendix B values) */
+  {
+    const rotl8 = (x, s) => ((x << s) | (x >>> (8 - s))) & 0xff;
+    const SBOX = new Uint8Array(256);
+    { let p = 1, q = 1; do { p = (p ^ ((p << 1) & 0xff) ^ (p & 0x80 ? 0x1b : 0)) & 0xff; q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 0xff; if (q & 0x80) q ^= 0x09; SBOX[p] = (q ^ rotl8(q, 1) ^ rotl8(q, 2) ^ rotl8(q, 3) ^ rotl8(q, 4) ^ 0x63) & 0xff; } while (p !== 1); SBOX[0] = 0x63; }
+    const xt = a => ((a << 1) ^ (a & 0x80 ? 0x1b : 0)) & 0xff;
+    const input = [0x32,0x43,0xf6,0xa8,0x88,0x5a,0x30,0x8d,0x31,0x31,0x98,0xa2,0xe0,0x37,0x07,0x34];
+    const key = [0x2b,0x7e,0x15,0x16,0x28,0xae,0xd2,0xa6,0xab,0xf7,0x15,0x88,0x09,0xcf,0x4f,0x3c];
+    const rk1 = (() => {
+      const w = [0, 1, 2, 3].map(i => key.slice(4 * i, 4 * i + 4));
+      const t = [w[3][1], w[3][2], w[3][3], w[3][0]].map(b => SBOX[b]); t[0] ^= 1;
+      const w4 = w[0].map((b, i) => b ^ t[i]), w5 = w4.map((b, i) => b ^ w[1][i]), w6 = w5.map((b, i) => b ^ w[2][i]), w7 = w6.map((b, i) => b ^ w[3][i]);
+      return [...w4, ...w5, ...w6, ...w7];
+    })();
+    const hx = b => b.toString(16).padStart(2, '0');
+    const CW = 58, CH = 48, G = 5;
+    const pos = (r, c) => `translate(${c * (CW + G)}px, ${r * (CH + G)}px)`;
+    const box = $('aesState');
+    // cells[r + 4c] is the element currently shown at row r, column c
+    let cells = [], state = [], stepIdx = 0, timer = null;
+    const stepsLi = [...$('aesSteps').children];
+    const TEXT = [
+      ['Round 1 input', 'The plaintext block, already XORed with the key. Bytes fill the grid column by column.'],
+      ['1. SubBytes', 'Every byte goes through the S-box. 19 becomes d4, 3d becomes 27, and so on.'],
+      ['2. ShiftRows', 'Row 1 rotates left by one, row 2 by two, row 3 by three.'],
+      ['3. MixColumns', 'Each column is mixed so every output byte depends on all four input bytes.'],
+      ['4. AddRoundKey', 'XOR with round key 1: ' + rk1.slice(0, 8).map(hx).join(' ') + ' …'],
+      ['End of round 1', 'Matches FIPS 197 Appendix B exactly. Nine more rounds follow for AES-128.'],
+    ];
+    function setText(i) {
+      $('aesName').textContent = TEXT[i][0];
+      $('aesText').textContent = TEXT[i][1];
+      stepsLi.forEach((li, k) => li.classList.toggle('now', k === i - 1));
+    }
+    function reset() {
+      box.innerHTML = ''; cells = [];
+      state = input.map((b, i) => b ^ key[i]);
+      for (let i = 0; i < 16; i++) {
+        const r = i % 4, c = i / 4 | 0;
+        const el = document.createElement('div');
+        el.className = 'cell'; el.textContent = hx(state[i]); el.style.transform = pos(r, c);
+        box.appendChild(el); cells[i] = el;
+      }
+      stepIdx = 0; setText(0);
+      $('aesNext').disabled = false;
+    }
+    function swapText(el, txt, delay, cls) {
+      if (calm()) { el.textContent = txt; return; }
+      const base = el.style.transform;
+      const a = el.animate([{ transform: base }, { transform: base + ' scaleY(0)' }], { duration: 180, delay, easing: 'ease-in', fill: 'forwards' });
+      a.onfinish = () => {
+        el.textContent = txt;
+        if (cls) { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 800); }
+        a.cancel();
+        el.animate([{ transform: base + ' scaleY(0)' }, { transform: base }], { duration: 240, easing: 'ease-out' });
+      };
+    }
+    function next() {
+      if (stepIdx >= 5) return;
+      stepIdx++;
+      setText(stepIdx);
+      if (stepIdx === 1) {
+        state = state.map(b => SBOX[b]);
+        cells.forEach((el, i) => swapText(el, hx(state[i]), i * 35));
+      } else if (stepIdx === 2) {
+        const nextCells = [], nextState = [];
+        for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+          const fromC = (c + r) % 4;
+          nextCells[r + 4 * c] = cells[r + 4 * fromC];
+          nextState[r + 4 * c] = state[r + 4 * fromC];
+        }
+        for (let r = 1; r < 4; r++) for (let c = 0; c < 4; c++) {
+          const el = cells[r + 4 * c];
+          const nc = (c - r + 4) % 4;
+          const fromT = pos(r, c), toT = pos(r, nc);
+          el.style.transform = toT;
+          if (calm()) continue;
+          if (nc > c) {
+            el.animate([
+              { transform: fromT, opacity: 1 },
+              { transform: `translate(${(c - .7) * (CW + G)}px, ${r * (CH + G)}px)`, opacity: 0, offset: .42 },
+              { transform: `translate(${(nc + .7) * (CW + G)}px, ${r * (CH + G)}px)`, opacity: 0, offset: .58 },
+              { transform: toT, opacity: 1 }], { duration: 900, delay: r * 120, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'backwards' });
+          } else {
+            el.animate([{ transform: fromT }, { transform: toT }], { duration: 900, delay: r * 120, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'backwards' });
+          }
+        }
+        cells = nextCells; state = nextState;
+      } else if (stepIdx === 3) {
+        const o = [];
+        for (let c = 0; c < 4; c++) {
+          const a = state.slice(4 * c, 4 * c + 4);
+          o[4*c]   = xt(a[0]) ^ xt(a[1]) ^ a[1] ^ a[2] ^ a[3];
+          o[4*c+1] = a[0] ^ xt(a[1]) ^ xt(a[2]) ^ a[2] ^ a[3];
+          o[4*c+2] = a[0] ^ a[1] ^ xt(a[2]) ^ xt(a[3]) ^ a[3];
+          o[4*c+3] = xt(a[0]) ^ a[0] ^ a[1] ^ a[2] ^ xt(a[3]);
+        }
+        state = o;
+        for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) swapText(cells[r + 4 * c], hx(state[r + 4 * c]), c * 260, 'hl');
+      } else if (stepIdx === 4) {
+        state = state.map((b, i) => b ^ rk1[i]);
+        cells.forEach((el, i) => swapText(el, hx(state[i]), (i % 4 + (i / 4 | 0)) * 60, 'key'));
+      } else {
+        $('aesNext').disabled = true;
+      }
+    }
+    function autoplay(delay) {
+      clearTimeout(timer);
+      const tick = () => { next(); if (stepIdx < 5) timer = setTimeout(tick, 2000); };
+      timer = setTimeout(tick, delay);
+    }
+    $('aesNext').addEventListener('click', () => { clearTimeout(timer); next(); });
+    $('aesReplay').addEventListener('click', () => { reset(); if (!calm()) autoplay(600); });
+    reset();
+    hooks.aes = {
+      enter(d) { reset(); if (!calm()) autoplay(d + 900); },
+      leave() { clearTimeout(timer); },
+    };
+  }
+
+  /* AES-GCM tamper demo */
+  {
+    let key, iv, ct, flipped = -1;
+    const TAG = 16;
+    const res = $('gcmRes');
+    function renderCt(scramble) {
+      const h = hex(ct);
+      const paint = settled => h.map((b, i) => {
+        const v = i < settled ? b : (Math.random() * 256 | 0).toString(16).padStart(2, '0');
+        if (i === flipped) return `<span class="flip">${v}</span>`;
+        if (i >= h.length - TAG) return `<span class="tag">${v}</span>`;
+        return v;
+      }).join(' ');
+      if (!scramble || calm()) { $('gcmCt').innerHTML = paint(h.length); return; }
+      const t0 = performance.now();
+      const frame = t => {
+        const settled = Math.floor((t - t0) / 14);
+        $('gcmCt').innerHTML = paint(settled);
+        if (settled < h.length) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }
+    $('gcmEnc').addEventListener('click', async () => {
+      if (!subtle) { res.textContent = noCrypto; return; }
+      key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+      iv = crypto.getRandomValues(new Uint8Array(12));
+      ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode($('aesIn').value)));
+      flipped = -1;
+      $('gcmKey').textContent = hex(await subtle.exportKey('raw', key)).join(' ');
+      $('gcmIv').textContent = hex(iv).join(' ');
+      renderCt(true);
+      res.className = 'result';
+      res.textContent = `Encrypted ${ct.length - TAG} bytes of text plus a 16-byte tag. Decrypt it, or flip a bit first.`;
+      $('gcmFlip').disabled = false; $('gcmDec').disabled = false;
+    });
+    $('gcmFlip').addEventListener('click', () => {
+      if (!ct || ct.length <= TAG) return;
+      flipped = Math.floor(Math.random() * (ct.length - TAG));
+      const bit = Math.floor(Math.random() * 8);
+      ct[flipped] ^= 1 << bit;
+      renderCt(false);
+      res.className = 'result';
+      res.textContent = `Flipped bit ${bit} of byte ${flipped + 1}. Now try to decrypt.`;
+    });
+    $('gcmDec').addEventListener('click', async () => {
+      try {
+        const pt = td.decode(await subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
+        res.className = 'result ok';
+        if (calm()) { res.textContent = `Decrypted and verified: “${pt}”`; return; }
+        let i = 0;
+        const type = () => { res.textContent = `Decrypted and verified: “${pt.slice(0, i)}”`; if (i++ < pt.length) setTimeout(type, 22); };
+        type();
+      } catch {
+        res.className = 'result fail';
+        res.textContent = 'Decryption refused. The tag no longer matches, so the data was changed after encryption. GCM returns nothing rather than corrupted text.';
+        if (!calm()) res.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 420, easing: 'ease-out' });
+      }
+    });
+  }
+
+  /* RSA toy calculator */
+  {
+    const N = 3233n, E = 17n, D = 2753n;
+    const modpow = (b, e, m) => { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; };
+    function rsa(flash) {
+      const v = Number($('rsaM').value);
+      if (!Number.isInteger(v) || v < 0 || v > 3232) {
+        $('rsaC').textContent = 'Enter a whole number from 0 to 3232';
+        $('rsaD').textContent = '';
+        return;
+      }
+      const c = modpow(BigInt(v), E, N);
+      $('rsaC').textContent = `${v}^17 mod 3233 = ${c}`;
+      $('rsaD').textContent = `${c}^2753 mod 3233 = ${modpow(c, D, N)}`;
+      if (flash) ['rsaC', 'rsaD'].forEach(id => { const el = $(id); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
+    }
+    $('rsaM').addEventListener('input', () => rsa(true));
+    rsa(false);
+  }
+
+  /* SIEM event flow */
+  {
+    const cv = $('siemCanvas');
+    const ctx = cv.getContext('2d');
+    const W = 1408, H = 120, GAP = 18, colW = (W - 5 * GAP) / 6;
+    const cx = i => i * (colW + GAP) + colW / 2;
+    let raf = null, dots = [], events = 0, alerts = 0, last = 0, colors = {};
+    const fmt = new Intl.NumberFormat('en-US');
+    function prep() {
+      const cs = getComputedStyle(cv);
+      colors = { fg2: cs.getPropertyValue('--fg-2').trim(), red: cs.getPropertyValue('--acc-r').trim(), line: cs.getPropertyValue('--line').trim() };
+      const dpr = 3;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function drawStatic() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = colors.fg2; ctx.globalAlpha = .5;
+      for (let i = 0; i < 140; i++) { ctx.beginPath(); ctx.arc(Math.random() * cx(3), 14 + Math.random() * (H - 28), 2.2, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1; ctx.fillStyle = colors.red;
+      ctx.beginPath(); ctx.arc(cx(4), H / 2, 5, 0, 7); ctx.fill();
+    }
+    function frame(t) {
+      const dt = Math.min(3, (t - (last || t)) / 16.67); last = t;
+      for (let k = 0; k < 2; k++) { dots.push({ x: -4, y: 14 + Math.random() * (H - 28), v: 2.1 + Math.random() * 1.6, s: 0 }); events += 1375; }
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = 1; ctx.fillStyle = colors.line;
+      for (let i = 1; i < 6; i++) ctx.fillRect(i * (colW + GAP) - GAP / 2, 10, 1, H - 20);
+      const keep = [];
+      for (const d of dots) {
+        if (d.s === 0) {
+          d.x += d.v * dt;
+          if (d.x >= cx(3)) d.s = Math.random() < .016 ? 2 : 1;
+        } else if (d.s === 1) {
+          d.x += d.v * dt * 1.15;
+        } else if (d.s === 2) {
+          d.x += (cx(4) - d.x) * .07 * dt; d.y += (H / 2 - d.y) * .07 * dt;
+          if (Math.abs(cx(4) - d.x) < 2) { d.s = 3; d.t = 0; alerts++; $('alCount').textContent = fmt.format(alerts); }
+        } else {
+          d.t += dt;
+        }
+        if (d.s === 0) { ctx.globalAlpha = .7; ctx.fillStyle = colors.fg2; ctx.beginPath(); ctx.arc(d.x, d.y, 2.3, 0, 7); ctx.fill(); }
+        else if (d.s === 1) { ctx.globalAlpha = .16; ctx.fillStyle = colors.fg2; ctx.beginPath(); ctx.arc(d.x, d.y, 2, 0, 7); ctx.fill(); }
+        else if (d.s === 2) { ctx.globalAlpha = 1; ctx.fillStyle = colors.red; ctx.beginPath(); ctx.arc(d.x, d.y, 5, 0, 7); ctx.fill(); }
+        else {
+          const p = d.t / 60;
+          ctx.globalAlpha = Math.max(0, 1 - p); ctx.strokeStyle = colors.red; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(d.x, d.y, 6 + p * 30, 0, 7); ctx.stroke();
+          ctx.fillStyle = colors.red; ctx.beginPath(); ctx.arc(d.x, d.y, 5, 0, 7); ctx.fill();
+        }
+        if ((d.s < 2 && d.x < W + 6) || d.s === 2 || (d.s === 3 && d.t < 60)) keep.push(d);
+      }
+      ctx.globalAlpha = 1;
+      dots = keep;
+      $('evCount').textContent = fmt.format(events);
+      raf = requestAnimationFrame(frame);
+    }
+    hooks.siem = {
+      enter(delay) {
+        prep();
+        dots = []; events = 0; alerts = 0; last = 0;
+        $('evCount').textContent = '0'; $('alCount').textContent = '0';
+        if (calm()) { drawStatic(); return; }
+        cancelAnimationFrame(raf);
+        setTimeout(() => { if (running.has(cv.closest('.slide'))) { last = 0; raf = requestAnimationFrame(frame); } }, delay);
+      },
+      leave() { cancelAnimationFrame(raf); raf = null; },
+    };
+  }
+
+  /* ---------- start ---------- */
+  fit();
+  try {
+    if (localStorage.getItem('sec-explain') === '1') {
+      explain = true; stage.classList.add('explain');
+      $('exBtn').setAttribute('aria-pressed', 'true'); $('drawer').setAttribute('aria-hidden', 'false');
+    }
+  } catch (e) {}
+  const start = parseInt(location.hash.slice(1), 10);
+  if (isDoc()) applyMode();
+  else show(Number.isFinite(start) ? start - 1 : 0, false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141b2d">
+<title>Adversarial Attacks</title>
+<!--FONTS-->
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+
+<!-- ============================================================ 1 -->
+<section class="slide" id="s-title" data-scene="title">
+  <canvas id="titleCanvas" width="1080" height="1080" aria-hidden="true"></canvas>
+  <div class="shade"></div>
+  <div class="tag"><span class="verdict" id="titleVerdict">panda <span class="num">57.7%</span></span></div>
+  <div class="copy">
+    <h1>Adversarial<br>attacks</h1>
+    <p class="lede">How to fool a neural network with noise you cannot see</p>
+    <div class="meta">
+      Artificial Intelligence, 4th class, Computer Techniques Engineering<br>
+      Presented by <span contenteditable="true" spellcheck="false" id="presenter">Hussam Hassan Ali</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>رحّب بالحضور. لا تشرح الصورة بعد؛ دع الوسم يتبدّل من panda إلى gibbon أمامهم.</p>
+    <p>قل: "خلال عشرين دقيقة سنفهم لماذا رأت الشبكة هذا الباندا قردًا، وسنخدع شبكة حقيقية بأنفسنا في النهاية."</p>
+    <p>(لتعديل الاسم: انقر عليه في الشريحة واكتب؛ يُحفظ تلقائيًا على هذا الجهاز.)</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="slide" id="s-hook" data-scene="hook" data-steps="2">
+  <h2>Are these the same image?</h2>
+  <div class="row">
+    <figure>
+      <canvas class="img" id="hookA" width="1000" height="1000"></canvas>
+      <div class="scan"></div>
+      <div class="bar" data-step="1" data-k="a"><b></b><span>panda</span><span class="num">57.7%</span></div>
+    </figure>
+    <div class="mid">
+      <div class="op" data-step="2">+ <span class="num">0.007</span> ×</div>
+      <canvas id="hookN" width="520" height="520" data-step="2"></canvas>
+      <div class="op" data-step="2">=</div>
+    </div>
+    <figure>
+      <canvas class="img" id="hookB" width="1000" height="1000"></canvas>
+      <div class="scan"></div>
+      <div class="bar fooled" data-step="1" data-k="b"><b></b><span>gibbon</span><span class="num">99.3%</span></div>
+    </figure>
+  </div>
+  <p class="cite">GoogLeNet trained on ImageNet. Recreation of Figure 1 in Goodfellow, Shlens and Szegedy, <i>Explaining and Harnessing Adversarial Examples</i>, ICLR 2015. ε = 0.007 is the size of the smallest step of an 8-bit image after GoogLeNet’s input scaling.</p>
+  <aside class="notes">
+    <p>اسأل الطلاب: هل الصورتان متطابقتان؟ انتظر الإجابات.</p>
+    <p>نقرة 1: الشبكة (GoogLeNet) ترى اليسار "باندا" بثقة 57.7%، واليمين "gibbon" بثقة 99.3%. لاحظ: صارت أكثر ثقة وهي مخطئة.</p>
+    <p>نقرة 2: الفرق هو هذه الضوضاء مضروبة في 0.007، أي أصغر خطوة ممكنة في صورة 8-bit. الضوضاء مكبّرة هنا لنراها، في الصورة الحقيقية لا تُرى.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="slide" id="s-outline" data-scene="outline">
+  <h2>The next twenty minutes</h2>
+  <ol>
+    <li>How one neuron makes a decision</li>
+    <li>What an adversarial example is</li>
+    <li>Attacks that worked in the real world</li>
+    <li>Why it works: the arithmetic</li>
+    <li>FGSM, the one-step attack</li>
+    <li>Four ways to describe an attack</li>
+    <li>What is at stake, and how we defend</li>
+    <li class="demo">Live: you fool a network</li>
+  </ol>
+  <aside class="notes">
+    <p>مرّ على الخطة بسرعة. ركّز على البند الأخير: "في النهاية سيأتي أحدكم ويخدع شبكة عصبية بيده."</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="slide" id="s-neuron" data-scene="neuron" data-steps="2">
+  <div>
+    <h2>A neuron is a weighted vote</h2>
+    <div class="eqs">
+      <div class="math">y<sub class="up">in</sub> = Σ w<sub>i</sub> x<sub>i</sub> + b</div>
+      <div class="math">y = f ( y<sub class="up">in</sub> )</div>
+    </div>
+    <p class="note small muted">f is the binary step from Lecture 4: the neuron fires when y<sub>in</sub> ≥ 0.</p>
+    <p class="note" data-step="2">y<sub>in</sub> = −0.1. Just below the threshold. Keep this neuron in mind.</p>
+  </div>
+  <svg id="neuronSvg" viewBox="0 0 1060 700" aria-label="A neuron with three inputs"></svg>
+  <aside class="notes">
+    <p>هذا هو نيورون المحاضرتين 3 و4 بالضبط: مجموع موزون ثم دالة تنشيط.</p>
+    <p>نقرة 1: الإشارات تسري. كل وصلة تضرب المدخل في وزنها: 0.6×2=1.2، 0.4×(−3)=−1.2، 0.5×1=0.5. المجموع مع الانحياز −0.6 يساوي −0.1.</p>
+    <p>نقرة 2: −0.1 أقل من العتبة صفر، إذن الخرج 0. "تذكّروا هذا النيورون؛ سنخدعه بعد قليل."</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="slide" id="s-what" data-scene="what" data-steps="2">
+  <div>
+    <div class="grid" id="pxGrid"></div>
+    <p class="gl">A 10 × 10 patch of the panda, as the network receives it: one number per pixel.</p>
+  </div>
+  <div>
+    <h2>An input changed on purpose, by a little</h2>
+    <div class="def">
+      <span class="math">x<sub class="up">adv</sub> = x + δ</span>
+      <ul>
+        <li>Every pixel moves by at most ε</li>
+        <li>A person sees no difference</li>
+        <li>The network’s answer changes, often with high confidence</li>
+      </ul>
+    </div>
+    <p class="origin small" data-step="2">First described by Szegedy et al. in 2013. The same small change often fooled a second network trained on different data.</p>
+  </div>
+  <aside class="notes">
+    <p>الشبكة لا ترى باندا؛ ترى أرقامًا. كل خلية هنا قيمة بكسل بين 0 و255.</p>
+    <p>نقرة 1: نضيف δ. بعض الأرقام تتغير بمقدار 2 فقط (الأحمر زيادة، الأزرق نقصان). اللون الحقيقي للخلايا لم يتغير بشكل يُرى.</p>
+    <p>نقرة 2: اكتشفها Szegedy وزملاؤه 2013. والأغرب: التغيير نفسه يخدع شبكة أخرى مدرّبة على بيانات مختلفة.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="slide" id="s-attacks" data-scene="attacks" data-steps="3">
+  <h2>It works outside the lab too</h2>
+  <div class="view" id="attackView">
+    <div class="case-art" data-case="0"><svg id="artStop" viewBox="0 0 820 640"></svg></div>
+    <div class="case-art" data-case="1"><svg id="artTurtle" viewBox="0 0 820 640"></svg></div>
+    <div class="case-art" data-case="2"><svg id="artFace" viewBox="0 0 820 640"></svg></div>
+    <div class="case-art" data-case="3"><canvas id="artPixel" width="1640" height="1280"></canvas></div>
+    <svg class="hud" viewBox="0 0 820 640" aria-hidden="true">
+      <g stroke="#ece8e0" stroke-width="3" fill="none" opacity=".75">
+        <path d="M24 70 V24 H70"/><path d="M750 24 H796 V70"/><path d="M796 570 V616 H750"/><path d="M70 616 H24 V570"/>
+      </g>
+    </svg>
+    <span class="verdict" id="attackVerdict">Stop sign</span>
+  </div>
+  <div class="info">
+    <div class="case-txt" data-case="0">
+      <h3>Stickers on a stop sign</h3>
+      <p>A few black and white stickers, placed to look like graffiti. The classifier reads the sign as Speed Limit 45.</p>
+      <div class="stats">
+        <div class="stat"><b>100%</b><span>of lab photos misread</span></div>
+        <div class="stat"><b>84.8%</b><span>of video frames from a moving car</span></div>
+      </div>
+      <p class="cite">Eykholt et al., <i>Robust Physical-World Attacks on Deep Learning Models</i>, CVPR 2018.</p>
+    </div>
+    <div class="case-txt" data-case="1">
+      <h3>A 3D-printed turtle</h3>
+      <p>The texture on the shell is the attack. Google’s InceptionV3 calls it a rifle, consistently, as the turtle turns.</p>
+      <div class="stats">
+        <div class="stat"><b>rifle</b><span>across the viewpoints shown</span></div>
+        <div class="stat"><b>espresso</b><span>what a printed baseball became</span></div>
+      </div>
+      <p class="cite">Athalye, Engstrom, Ilyas and Kwok, <i>Synthesizing Robust Adversarial Examples</i>, ICML 2018.</p>
+    </div>
+    <div class="case-txt" data-case="2">
+      <h3>Printed eyeglass frames</h3>
+      <p>The frame pattern is optimised against a face-recognition network. The wearer can avoid recognition, or be recognised as a chosen other person.</p>
+      <div class="stats">
+        <div class="stat"><b>dodge</b><span>not recognised at all</span></div>
+        <div class="stat"><b>impersonate</b><span>recognised as someone else</span></div>
+      </div>
+      <p class="cite">Sharif, Bhagavatula, Bauer and Reiter, <i>Accessorize to a Crime</i>, ACM CCS 2016.</p>
+    </div>
+    <div class="case-txt" data-case="3">
+      <h3>One pixel</h3>
+      <p>Change a single pixel, chosen by search. On tiny images it is often enough. On large images it works far less often.</p>
+      <div class="stats">
+        <div class="stat"><b>67.97%</b><span>of CIFAR-10 images, 32 × 32</span></div>
+        <div class="stat"><b>16.04%</b><span>of ImageNet images</span></div>
+      </div>
+      <p class="cite">Su, Vargas and Sakurai, <i>One Pixel Attack for Fooling Deep Neural Networks</i>, IEEE Trans. Evolutionary Computation, 2019. Image on the left is an illustration.</p>
+    </div>
+  </div>
+  <div class="tabs"><span data-case="0">Stop sign</span><span data-case="1">Turtle</span><span data-case="2">Glasses</span><span data-case="3">One pixel</span></div>
+  <aside class="notes">
+    <p>إشارة قف: ملصقات أبيض وأسود تشبه الكتابة على الجدران. النتيجة: Speed Limit 45 في 100% من صور المختبر و84.8% من لقطات سيارة متحركة. "تخيّلوا هذا في سيارة ذاتية القيادة."</p>
+    <p>نقرة 1، السلحفاة: مطبوعة ثلاثية الأبعاد، والنقش على ظهرها هو الهجوم. InceptionV3 من Google يراها بندقية وهي تدور. وكرة بيسبول صارت espresso.</p>
+    <p>نقرة 2، النظارات: إطار مطبوع يجعل نظام التعرف على الوجه لا يعرفك، أو يظنك شخصًا آخر تختاره.</p>
+    <p>نقرة 3، بكسل واحد: 67.97% على صور CIFAR-10 الصغيرة (32×32)، لكن 16.04% فقط على صور ImageNet الكبيرة. كن أمينًا بذكر الرقمين.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="slide" id="s-numbers" data-scene="numbers" data-steps="2">
+  <h2>Watch one neuron change its mind</h2>
+  <div class="top">
+    <table>
+      <tr><td>x</td><td class="num">0.60</td><td class="num">0.40</td><td class="num">0.50</td><td class="small muted">the input</td></tr>
+      <tr><td>w</td><td class="num">2</td><td class="num">−3</td><td class="num">1</td><td class="small muted">weights, b = −0.6</td></tr>
+      <tr><td>sign(w)</td><td class="num">+1</td><td class="num">−1</td><td class="num">+1</td><td class="small muted">the direction to push</td></tr>
+      <tr class="adv"><td>x + ε·sign(w)</td><td class="num" id="xa0">0.60</td><td class="num" id="xa1">0.40</td><td class="num" id="xa2">0.50</td><td class="small muted">the attacked input</td></tr>
+    </table>
+    <div class="readout">
+      <div class="math">y<sub class="up">in</sub></div>
+      <div class="yin" id="yinVal">−0.100</div>
+      <span class="verdict" id="numVerdict">Class 0</span>
+    </div>
+  </div>
+  <div class="line"><svg id="numLine" viewBox="0 0 1664 120"></svg></div>
+  <div class="ctrl">
+    <span class="math">ε</span>
+    <input type="range" id="epsRange" min="0" max="0.1" step="0.001" value="0" aria-label="Epsilon">
+    <span class="num" id="epsVal">0.000</span>
+  </div>
+  <div class="delta" data-step="2">change in y<sub>in</sub> = <span class="math">ε</span> × Σ|w<sub>i</sub>| = <span class="num" id="dVal">0.05 × 6 = 0.30</span></div>
+  <aside class="notes">
+    <p>نفس نيورون الشريحة 4. y_in = −0.1، أي الفئة 0.</p>
+    <p>نقرة 1: نحرّك كل مدخل بمقدار ε في اتجاه إشارة وزنه. عند ε صغيرة جدًا (حوالي 0.017) يعبر y_in العتبة وينقلب القرار إلى الفئة 1. نحن لم نغيّر عشوائيًا، بل في الاتجاه الذي يرفع y_in.</p>
+    <p>نقرة 2: التغيير الكلي = ε × مجموع القيم المطلقة للأوزان = 0.05 × 6 = 0.3. يمكنك سحب المؤشر بيدك ليرى الطلاب.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="slide" id="s-dims" data-scene="dims" data-steps="3">
+  <div>
+    <h2>Tiny steps add up when there are many</h2>
+    <div class="f math">Δ = ε · m · n</div>
+    <div class="legend">
+      <span class="math">ε</span><span>how far each input moves</span>
+      <span class="math">m</span><span>average size of a weight</span>
+      <span class="math">n</span><span>number of inputs</span>
+    </div>
+    <div class="quote" data-step="3">“infinitesimal changes to the input that add up to one large change”<span class="cite">Goodfellow et al., 2015. They call it the linear explanation of adversarial examples.</span></div>
+  </div>
+  <div class="right">
+    <canvas class="px" id="dimCanvas" width="224" height="224"></canvas>
+    <div class="count" data-step="1" data-instant><b id="nCount">3</b><span>inputs in one 224 × 224 colour image</span></div>
+    <div class="bars" data-step="2">
+      <div class="b"><span>Our neuron, n = 3</span><div class="track"><i class="fill" id="barSmall"></i><span class="v" id="vSmall">Δ = 0.0002</span></div></div>
+      <div class="b big"><span>One image, n = 150,528</span><div class="track"><i class="fill" id="barBig"></i><span class="v" id="vBig">Δ = 10.5</span></div></div>
+      <p class="small muted">With ε = 0.007 and m = 0.01, chosen for illustration. On slide 7, a change of 0.1 was enough to flip our neuron.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>هذه أهم فكرة في العرض. التغيير في y_in = ε × m × n كما في بحث Goodfellow.</p>
+    <p>نقرة 1: صورة ملونة 224×224 فيها 150,528 رقمًا (224×224×3). كل رقم يتحرك قليلًا جدًا.</p>
+    <p>نقرة 2: نفس ε، لكن مع 3 مدخلات التغيير 0.0002، ومع 150 ألف مدخل يصبح 10.5. لهذا يكفي تغيير لا تراه العين.</p>
+    <p>نقرة 3: الاقتباس من البحث: تغييرات متناهية الصغر تتجمع لتصنع تغييرًا كبيرًا. السبب أن الشبكات تتصرف بشكل شبه خطي.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="slide" id="s-fgsm" data-scene="fgsm" data-steps="3">
+  <div>
+    <h2>FGSM: one step in the worst direction</h2>
+    <div class="formula" id="fgsmF">x<sub class="up">adv</sub> = x + <span class="t" data-t="3">ε</span> · <span class="t" data-t="2"><span class="up">sign</span>(</span><span class="t" data-t="1">∇<sub>x</sub> J(θ, x, y)</span><span class="t" data-t="2">)</span></div>
+    <div class="expl">
+      <div data-step="1"><span class="math">∇<sub>x</sub> J</span><p>Which way each pixel should move to raise the loss fastest</p></div>
+      <div data-step="2"><span class="math"><span class="up">sign</span>( · )</span><p>Keep only the direction: +1 or −1 for every pixel</p></div>
+      <div data-step="3"><span class="math">ε</span><p>How far every pixel is allowed to move</p></div>
+    </div>
+    <p class="tie small muted">Fast Gradient Sign Method, Goodfellow et al., 2015. For one linear neuron, the sign of the gradient is ±sign(w): exactly what we did by hand.</p>
+  </div>
+  <canvas id="fgsmCanvas" width="1520" height="1520" aria-label="Loss landscape with the FGSM step"></canvas>
+  <aside class="notes">
+    <p>الصورة على اليمين: خريطة الخطأ (loss) لمدخلين فقط. كلما ابتعد اللون عن لون الخلفية زاد الخطأ.</p>
+    <p>نقرة 1: التدرج ∇J يشير إلى الاتجاه الذي يرفع الخطأ أسرع.</p>
+    <p>نقرة 2: sign يأخذ الاتجاه فقط لكل بكسل (+1 أو −1). المربع هو كل التغييرات المسموحة بحجم ε، والإشارة تقفز بنا إلى زاويته.</p>
+    <p>نقرة 3: ε هو حجم القفزة. خطوة واحدة فقط، لذلك اسمه Fast. ولنيورون خطي واحد، إشارة التدرج هي ±sign(w)، وهذا ما فعلناه بأيدينا في الشريحة 7.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="slide" id="s-types" data-scene="types" data-steps="4">
+  <h2>Four ways to describe an attack</h2>
+  <table>
+    <tr data-step="1" class="fade">
+      <td class="q">What the attacker knows</td>
+      <td><div class="opt"><svg viewBox="0 0 92 92"><rect x="6" y="14" width="80" height="64" fill="none" stroke="#ece8e0" stroke-width="2.5"/><g stroke="#ece8e0" stroke-width="1.6"><path d="M24 34 L46 46 L68 30 M24 58 L46 46 L68 62 M24 34 L46 30 M24 58 L46 62"/></g><g fill="#ece8e0"><circle cx="24" cy="34" r="4"/><circle cx="24" cy="58" r="4"/><circle cx="46" cy="46" r="4"/><circle cx="68" cy="30" r="4"/><circle cx="68" cy="62" r="4"/></g></svg><div><b>White-box</b><span>the weights and the gradients</span></div></div></td>
+      <td><div class="opt"><svg viewBox="0 0 92 92"><rect x="6" y="14" width="80" height="64" fill="#ece8e0"/><path d="M86 46 H92" stroke="#ece8e0" stroke-width="2.5"/><text x="46" y="54" text-anchor="middle" font-size="22" fill="#141b2d" font-family="Mono">?</text></svg><div><b>Black-box</b><span>only the answers it gives</span></div></div></td>
+    </tr>
+    <tr data-step="2" class="fade">
+      <td class="q">What the attacker wants</td>
+      <td><div class="opt"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="34" fill="none" stroke="#ece8e0" stroke-width="2.5"/><path d="M46 46 L76 22 M46 46 L18 30 M46 46 L30 78 M46 46 L80 60" stroke="#ff4d6d" stroke-width="2.5"/></svg><div><b>Untargeted</b><span>any wrong answer will do</span></div></div></td>
+      <td><div class="opt"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="34" fill="none" stroke="#ece8e0" stroke-width="2.5"/><circle cx="46" cy="46" r="18" fill="none" stroke="#ece8e0" stroke-width="2.5"/><circle cx="46" cy="46" r="5" fill="#ff4d6d"/></svg><div><b>Targeted</b><span>one chosen answer, like Speed Limit 45</span></div></div></td>
+    </tr>
+    <tr data-step="3" class="fade">
+      <td class="q">When it happens</td>
+      <td><div class="opt"><svg viewBox="0 0 92 92"><path d="M6 46 H86" stroke="#28324c" stroke-width="2.5"/><rect x="8" y="38" width="34" height="16" fill="#28324c"/><rect x="50" y="38" width="34" height="16" fill="#ff4d6d"/><text x="25" y="76" font-size="13" text-anchor="middle" fill="#8c95aa" font-family="Sans">train</text><text x="67" y="76" font-size="13" text-anchor="middle" fill="#8c95aa" font-family="Sans">use</text></svg><div><b>Evasion</b><span>at test time, on the input</span></div></div></td>
+      <td><div class="opt"><svg viewBox="0 0 92 92"><path d="M6 46 H86" stroke="#28324c" stroke-width="2.5"/><rect x="8" y="38" width="34" height="16" fill="#ff4d6d"/><rect x="50" y="38" width="34" height="16" fill="#28324c"/><text x="25" y="76" font-size="13" text-anchor="middle" fill="#8c95aa" font-family="Sans">train</text><text x="67" y="76" font-size="13" text-anchor="middle" fill="#8c95aa" font-family="Sans">use</text></svg><div><b>Poisoning</b><span>at training time, on the data</span></div></div></td>
+    </tr>
+    <tr data-step="4" class="fade">
+      <td class="q">Where it lives</td>
+      <td><div class="opt"><svg viewBox="0 0 92 92" id="glyphDigital"></svg><div><b>Digital</b><span>pixels changed inside the computer</span></div></div></td>
+      <td><div class="opt"><svg viewBox="0 0 92 92"><polygon points="32,10 60,10 82,32 82,60 60,82 32,82 10,60 10,32" fill="none" stroke="#ece8e0" stroke-width="2.5"/><rect x="24" y="30" width="20" height="9" fill="#ece8e0"/><rect x="50" y="54" width="20" height="9" fill="#ece8e0"/></svg><div><b>Physical</b><span>stickers, glasses, printed objects</span></div></div></td>
+    </tr>
+  </table>
+  <aside class="notes">
+    <p>كل نقرة تكشف سطرًا.</p>
+    <p>1) ماذا يعرف المهاجم: White-box يعرف الأوزان والتدرج (مثل FGSM)، Black-box يرى الإجابات فقط (مثل هجوم البكسل الواحد الذي يعتمد على البحث).</p>
+    <p>2) ماذا يريد: أي خطأ، أو خطأ محدد (إشارة قف ← حد السرعة 45 كان هجومًا موجّهًا).</p>
+    <p>3) متى: Evasion وقت الاستخدام، Poisoning بتسميم بيانات التدريب نفسها.</p>
+    <p>4) أين: رقمي داخل الحاسوب، أو مادي في العالم الحقيقي.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="slide" id="s-stakes" data-scene="stakes" data-steps="1">
+  <div>
+    <h2>When the model is wrong, someone pays</h2>
+    <ul>
+      <li><b>Self-driving cars</b><span>a sign read wrongly at speed</span></li>
+      <li><b>Face recognition</b><span>a door that opens for the wrong person</span></li>
+      <li><b>Medical imaging</b><span>a scan that changes its diagnosis</span></li>
+      <li><b>Voice assistants</b><span>commands hidden in sound</span></li>
+      <li><b>Language models</b><span>jailbreaks and prompt injection are adversarial inputs too</span></li>
+    </ul>
+  </div>
+  <div>
+    <p class="cm-title">The intrusion detector from Lecture 2, Example 2. 100 connections.</p>
+    <div class="cm">
+      <div></div><div class="h">Predicted attack</div><div class="h">Predicted normal</div>
+      <div class="rh">Actual attack</div>
+      <div class="c" id="cTP"><canvas width="64" height="40"></canvas><em>TP</em><b id="vTP">36</b></div>
+      <div class="c" id="cFN"><canvas width="64" height="40"></canvas><em>FN, missed attacks</em><b id="vFN">4</b></div>
+      <div class="rh">Actual normal</div>
+      <div class="c"><em>FP</em><b>10</b></div>
+      <div class="c"><em>TN</em><b>50</b></div>
+    </div>
+    <div class="metrics">
+      <div>Accuracy<b id="mAcc">86%</b></div>
+      <div>Precision<b id="mPre">78.26%</b></div>
+      <div>Recall<b id="mRec">90%</b></div>
+    </div>
+    <p class="after small muted" data-step="1">Hypothetical evasion attack: 24 of the 40 attacks are disguised and move from TP to FN. Normal traffic looks exactly as before.</p>
+  </div>
+  <aside class="notes">
+    <p>المجالات على اليسار: اذكرها بسرعة، بلا أرقام.</p>
+    <p>اليمين: نظام كشف التسلل من مثال المحاضرة 2 نفسه: الدقة 86%، Recall 90%.</p>
+    <p>نقرة 1 (افتراضية): المهاجم يموّه 24 هجومًا. كل واحد ينتقل من TP إلى FN. Recall ينهار من 90% إلى 30%، والدقة من 86% إلى 62%. والأخطر: الحركة الطبيعية (TN) لم تتغير، فالنظام يبدو سليمًا.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="slide" id="s-defend" data-scene="defend" data-steps="1">
+  <div>
+    <h2>Defenses help. None of them close the door.</h2>
+    <ul>
+      <li><b>Adversarial training</b><span>train on attacked examples, so the model learns them</span></li>
+      <li><b>Input cleaning</b><span>denoise, compress or smooth the input first</span></li>
+      <li><b>Detection</b><span>a second model flags suspicious inputs</span></li>
+      <li><b>Ensembles</b><span>several models are harder to fool together</span></li>
+      <li><b>Certified robustness</b><span>a proof that no change smaller than ε flips the answer</span></li>
+    </ul>
+  </div>
+  <div>
+    <div class="tl fade" data-step="1">
+      <div class="spine"></div>
+      <div class="ev atk"><span class="y">2013</span><i></i><p>Adversarial examples described<small>Szegedy et al.</small></p></div>
+      <div class="ev atk"><span class="y">2015</span><i></i><p>FGSM, and the idea of training on it<small>Goodfellow et al.</small></p></div>
+      <div class="ev"><span class="y">2016</span><i></i><p>Defensive distillation<small>Papernot et al.</small></p></div>
+      <div class="ev atk"><span class="y">2017</span><i></i><p>A stronger attack defeats distillation<small>Carlini and Wagner</small></p></div>
+      <div class="ev"><span class="y">2018</span><i></i><p>Adversarial training with PGD<small>Madry et al.</small></p></div>
+      <div class="ev"><span class="y">2019</span><i></i><p>Certified robustness by randomized smoothing<small>Cohen et al.</small></p></div>
+    </div>
+    <div class="key fade" data-step="1"><span class="atk">attack</span><span>defense</span></div>
+  </div>
+  <aside class="notes">
+    <p>الدفاعات الخمسة: أقواها عمليًا التدريب على الأمثلة العدائية نفسها.</p>
+    <p>نقرة 1: الخط الزمني سباق تسلح: كل دفاع يأتي بعده هجوم أقوى. مثلًا defensive distillation عام 2016 كسره هجوم Carlini و Wagner عام 2017.</p>
+    <p>الخلاصة: لا يوجد دفاع كامل حتى اليوم؛ ما زالت مشكلة بحثية مفتوحة.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="slide" id="s-demo" data-scene="demo">
+  <h2>Your turn: fool the network</h2>
+  <p class="help">Draw a digit. The network reads it. Then press Attack and watch FGSM, step by step, find the noise that changes its mind. Choose a row of bars to pick the wrong answer you want.</p>
+  <div class="panels">
+    <div><div class="pane-l">Your drawing</div><canvas class="pane" id="drawPad" width="392" height="392"></canvas><div class="pred"><span class="verdict empty" id="predClean">Draw a digit to start</span></div></div>
+    <div class="op">+</div>
+    <div><div class="pane-l">Noise, magnified</div><canvas class="pane" id="noisePane" width="28" height="28"></canvas></div>
+    <div class="op">=</div>
+    <div><div class="pane-l">What the network receives</div><canvas class="pane" id="advPane" width="28" height="28"></canvas><div class="pred"><span class="verdict empty" id="predAdv">Waiting for a drawing</span></div></div>
+    <div class="probs" id="probs"></div>
+  </div>
+  <div class="controls">
+    <button id="bClear">Clear</button>
+    <button id="bSample">Sample digit</button>
+    <button id="bAttack" class="attack">Attack</button>
+    <span class="eps"><span class="math">ε</span> = <span class="num" id="epsNow">0.000</span></span>
+  </div>
+  <p class="status" id="demoStatus"></p>
+  <aside class="notes">
+    <p>ادعُ طالبًا يرسم رقمًا بالماوس. الشبكة صغيرة (784-128-10) ودُرّبت على هذا الجهاز، وتعمل كاملة داخل الملف بلا إنترنت.</p>
+    <p>اضغط Attack: الهجوم يكرّر خطوات FGSM صغيرة (0.01) حتى يتغيّر الجواب، ويعرض ε التي احتاجها. انقر على سطر رقم في اليمين لتختار الرقم الذي تريد أن تراه الشبكة (هجوم موجّه).</p>
+    <p>إذا لم يُقرأ رسم الطالب جيدًا، اضغط Sample digit. كن صادقًا: على هذه الصور الصغيرة الضوضاء تُرى قليلًا (ε حوالي 0.1)، أما على الصور الكبيرة فلا تُرى، وهذا بالضبط درس الشريحة 8.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="slide" id="s-take" data-scene="take" data-steps="4">
+  <h2>What to remember</h2>
+  <div class="lines">
+    <p data-step="1">A network sees numbers, not shapes.<span>The panda is a grid of 150,528 values to it.</span></p>
+    <p data-step="2">Small, aimed changes flip the answer.<span>Often with more confidence than before.</span></p>
+    <p data-step="3">The cause is linearity in high dimensions.<span>ε · m · n grows with every input.</span></p>
+    <p data-step="4">Security belongs in the design, not after it.<span>Test models against attacks before they meet the world.</span></p>
+  </div>
+  <aside class="notes">
+    <p>اقرأ كل جملة ببطء، نقرة لكل واحدة. هذه الجمل الأربع هي ما تريد أن يتذكره الطلاب.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 15 -->
+<section class="slide" id="s-ask" data-scene="ask">
+  <svg viewBox="0 0 560 560" aria-hidden="true">
+    <polygon points="164,20 396,20 540,164 540,396 396,540 164,540 20,396 20,164" fill="none" stroke="#28324c" stroke-width="10"/>
+    <rect x="150" y="190" width="120" height="40" fill="#ece8e0" transform="rotate(-6 210 210)"/>
+    <rect x="300" y="330" width="120" height="40" fill="#ece8e0" transform="rotate(4 360 350)"/>
+  </svg>
+  <p class="q">If a few stickers can fool a self-driving car, would you let it drive your family?</p>
+  <p class="sub">Discuss with the person next to you for one minute.</p>
+  <aside class="notes">
+    <p>اترك السؤال معلّقًا. أعطهم دقيقة، ثم اسمع رأيين أو ثلاثة. لا تقدّم إجابة؛ الهدف التفكير.</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="slide" id="s-end" data-scene="end">
+  <div>
+    <h1>Questions?</h1>
+    <p class="thanks muted">Thank you for listening.</p>
+  </div>
+  <div>
+    <h3>References</h3>
+    <ol>
+      <li><span><b>Szegedy et al.</b>, Intriguing Properties of Neural Networks, ICLR 2014 (arXiv 2013).</span></li>
+      <li><span><b>Goodfellow, Shlens and Szegedy</b>, Explaining and Harnessing Adversarial Examples, ICLR 2015.</span></li>
+      <li><span><b>Eykholt et al.</b>, Robust Physical-World Attacks on Deep Learning Models, CVPR 2018.</span></li>
+      <li><span><b>Athalye, Engstrom, Ilyas and Kwok</b>, Synthesizing Robust Adversarial Examples, ICML 2018.</span></li>
+      <li><span><b>Sharif, Bhagavatula, Bauer and Reiter</b>, Accessorize to a Crime, ACM CCS 2016.</span></li>
+      <li><span><b>Su, Vargas and Sakurai</b>, One Pixel Attack for Fooling Deep Neural Networks, IEEE TEVC 2019.</span></li>
+      <li><span><b>W. Al-Qaisi</b>, Artificial Intelligence lecture notes 1 to 4, 2026–2027.</span></li>
+    </ol>
+  </div>
+  <aside class="notes">
+    <p>اشكر الحضور وافتح باب الأسئلة. سؤال متوقع: "هل يمكن حل المشكلة نهائيًا؟" الجواب: لا يوجد حل كامل حتى الآن، والتدريب العدائي هو الأقوى عمليًا لكنه يزيد كلفة التدريب.</p>
+  </aside>
+</section>
+
+<canvas id="wipe" width="240" height="135"></canvas>
+<div id="footer"><span class="deck-name">Adversarial attacks</span><span style="display:flex;align-items:center"><span id="progress"></span><span id="slideNo"></span></span></div>
+</div>
+</div>
+
+<div id="notes" aria-live="polite"></div>
+<div id="hint">Arrows to move, N for notes, F for full screen</div>
+<div id="navbtns"><button id="navPrev" aria-label="Previous slide">‹</button><button id="navNext" aria-label="Next slide">›</button></div>
+
+<script>/*JS*/</script>
+</body>
+</html>

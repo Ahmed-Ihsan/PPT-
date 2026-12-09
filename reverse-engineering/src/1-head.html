@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverse Engineering, Step by Step</title>
+<meta name="description" content="A lecture deck on the reverse engineering workflow: safe lab, triage, unpacking, static analysis in IDA Pro, AI-assisted analysis with ReVa and IDA Pro MCP, dynamic analysis in a debugger, patching, and reporting, with simple Arabic explanations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Kufi+Arabic:wght@400;500;600;700&family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --listing:#E7E8EE;
+  --ink:#1C1830;
+  --plum:#2A1A3B;
+  --plum-deep:#1D1229;
+  --cursor:#FFB23F;
+  --taken:#2C8F59;
+  --fall:#CF4136;
+  --uncond:#4467D0;
+
+  --bg:var(--listing);
+  --fg:var(--ink);
+  --fg-2:#5E5A72;
+  --line:#C4C3D1;
+  --surface:#DADBE4;
+  --field:#F7F7FA;
+  --pane-head:#CFD0DC;
+  --c-kw:#6B2FA0;
+  --c-num:#A24E0C;
+  --c-str:#2A7148;
+  --c-cm:#7D7893;
+  --c-fn:#1E4BB5;
+  --c-addr:#8C88A0;
+  --sel:rgba(255,178,63,.42);
+  --ring:rgba(107,47,160,.35);
+
+  --fs-display:132px;
+  --fs-h2:54px;
+  --fs-h3:28px;
+  --fs-lede:29px;
+  --fs-body:25px;
+  --fs-sm:21px;
+  --fs-xs:17px;
+  --fs-code:18px;
+  --gut:96px;
+  --pad-l:168px;
+  --pad-r:96px;
+
+  --ease-out:cubic-bezier(.2,.75,.2,1);
+  --ease-io:cubic-bezier(.77,0,.18,1);
+
+  --sans:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ar:"Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;
+}
+.dark{
+  --bg:var(--plum);
+  --fg:#EFEAF5;
+  --fg-2:#B3A6C4;
+  --line:rgba(239,234,245,.17);
+  --surface:#37254A;
+  --field:#231633;
+  --pane-head:#3A2850;
+  --c-kw:#CDA6FF;
+  --c-num:#FFB23F;
+  --c-str:#8FD6A8;
+  --c-cm:#8E84A3;
+  --c-fn:#9DB8FF;
+  --c-addr:#8E84A3;
+  --sel:rgba(255,178,63,.32);
+  --ring:rgba(255,178,63,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--plum-deep);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--c-kw);outline-offset:3px}
+.dark :focus-visible{outline-color:var(--cursor)}
+.mono,code,kbd,pre{font-family:var(--mono);font-variant-ligatures:none}
+
+/* ================= stage ================= */
+.viewport{position:fixed;inset:0}
+.stage{
+  position:absolute;left:50%;top:50%;width:1600px;height:900px;
+  transform:translate(-50%,-50%) scale(var(--s,1));background:var(--plum-deep);overflow:hidden;
+}
+.slides{position:absolute;inset:0;transform-origin:0 0;overflow:hidden;transition:transform .8s var(--ease-io),border-radius .8s var(--ease-io),box-shadow .8s}
+.stage.explain .slides{transform:translate(120px,132px) scale(.585);border-radius:12px;box-shadow:0 40px 90px rgba(0,0,0,.5)}
+.slide{
+  position:absolute;inset:0;padding:68px var(--pad-r) 100px var(--pad-l);display:flex;flex-direction:column;
+  background:var(--bg);color:var(--fg);font-size:var(--fs-body);line-height:1.42;visibility:hidden;
+}
+.slide.active{visibility:visible;z-index:2}
+.slide.leaving{visibility:visible;z-index:1}
+.slide > .ex{display:none}
+/* the theme-change wipe is led by a text caret with its selection behind it */
+.caret{position:absolute;top:0;bottom:0;left:0;width:150px;z-index:6;pointer-events:none;opacity:0;will-change:transform}
+.caret.l{background:linear-gradient(90deg,var(--cursor) 0 6px,rgba(255,178,63,.38) 6px,rgba(255,178,63,0) 100%)}
+.caret.r{background:linear-gradient(270deg,var(--cursor) 0 6px,rgba(255,178,63,.38) 6px,rgba(255,178,63,0) 100%)}
+
+/* ================= address gutter: one address per slide, seeks like a listing ================= */
+.gutter{
+  --g1:var(--ink);--g2:#8C88A0;--gl:#C4C3D1;
+  position:absolute;left:0;top:0;bottom:0;width:var(--gut);z-index:8;overflow:hidden;
+  border-right:1px solid var(--gl);transition:border-color .5s;
+}
+.stage.chrome-dark .gutter{--g1:#EFEAF5;--g2:#7E7394;--gl:rgba(239,234,245,.14)}
+.g-track{position:absolute;left:0;right:0;top:0;transition:transform .75s var(--ease-io);will-change:transform}
+.g-track button{
+  display:block;width:100%;height:34px;border:0;background:transparent;cursor:pointer;
+  font-family:var(--mono);font-size:13px;letter-spacing:.02em;color:var(--g2);text-align:center;padding:0;
+  transition:color .4s,background-color .4s;
+}
+.g-track button:hover{color:var(--g1)}
+.g-track button.now{background:var(--cursor);color:var(--ink);font-weight:700}
+.g-track button.step{color:var(--g1)}
+.g-track button.now.step{color:var(--ink)}
+
+/* ================= chrome ================= */
+.chrome{
+  --c1:var(--ink);--c2:#5E5A72;
+  position:absolute;left:var(--gut);right:0;bottom:0;height:72px;padding:0 var(--pad-r) 0 72px;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  font-size:var(--fs-xs);font-weight:560;color:var(--c2);transition:color .5s;
+}
+.stage.chrome-dark .chrome{--c1:#EFEAF5;--c2:#B3A6C4}
+.chrome .left{display:flex;align-items:center;gap:20px}
+.step-bar{display:flex;gap:5px}
+.step-bar span{width:28px;height:6px;background:color-mix(in srgb,var(--c2) 30%,transparent);position:relative;overflow:hidden}
+.step-bar span i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--c1);transition:width .6s var(--ease-out)}
+.step-bar span.now i{background:var(--cursor)}
+.chrome .nav{display:flex;align-items:center;gap:8px}
+.chrome .count{font-variant-numeric:tabular-nums;margin:0 10px 0 6px;min-width:52px;text-align:right}
+.icon-btn{
+  width:40px;height:40px;border:1.5px solid color-mix(in srgb,var(--c2) 55%,transparent);border-radius:8px;
+  background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--c1);transition:border-color .2s;
+}
+.icon-btn:hover{border-color:var(--c1)}
+.icon-btn:disabled{opacity:.3;cursor:default}
+.icon-btn svg{width:16px;height:16px}
+.ex-btn{
+  height:40px;padding:0 14px 0 12px;border-radius:8px;border:1.5px solid color-mix(in srgb,var(--c2) 55%,transparent);
+  background:transparent;color:var(--c1);cursor:pointer;display:flex;align-items:center;gap:10px;
+  font-family:var(--ar);font-weight:500;font-size:16px;transition:background .3s,color .3s,border-color .3s;
+}
+.ex-btn kbd{font-size:12px;font-weight:700;border:1.5px solid currentColor;border-radius:4px;padding:0 5px;opacity:.6}
+.ex-btn:hover{border-color:var(--c1)}
+.stage.explain .ex-btn{background:var(--cursor);color:var(--ink);border-color:var(--cursor)}
+
+/* ================= drawer ================= */
+.drawer{
+  position:absolute;top:0;right:0;bottom:72px;width:536px;z-index:9;
+  padding:56px 48px 24px 40px;color:#E9E2F2;font-family:var(--ar);
+  transform:translateX(105%);transition:transform .8s var(--ease-io);
+  display:flex;flex-direction:column;
+}
+.stage.explain .drawer{transform:none}
+.drawer .tag{font-weight:600;font-size:16px;color:var(--ink);background:var(--cursor);align-self:flex-start;padding:3px 12px;border-radius:3px;margin-bottom:18px}
+.drawer-body{overflow-y:auto;flex:1;padding-left:8px;scrollbar-width:thin;scrollbar-color:#4A3460 transparent}
+.ex h4{font-size:27px;font-weight:600;line-height:1.55;margin:0 0 14px;color:#fff}
+.ex p,.ex li{font-size:19px;line-height:1.95;margin:0 0 10px}
+.ex ul,.ex ol{margin:0 0 14px;padding:0 1.2em 0 0}
+.ex li{margin-bottom:6px}
+.ex li::marker{color:var(--cursor);font-weight:700}
+.ex b{font-weight:600;color:#fff}
+.ex .eg{margin-top:18px;border-right:4px solid var(--cursor);background:rgba(255,178,63,.09);padding:14px 18px;border-radius:4px 0 0 4px;font-size:18px;line-height:1.9}
+.ex .eg strong{display:block;color:var(--cursor);font-weight:600;margin-bottom:4px}
+.ex code{direction:ltr;unicode-bidi:isolate;font-size:.84em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:3px}
+
+/* ================= type ================= */
+h1,h2,h3,p{margin:0}
+.display{font-size:var(--fs-display);font-weight:860;line-height:.92;letter-spacing:-.04em}
+h2{font-size:var(--fs-h2);font-weight:780;line-height:1.04;letter-spacing:-.025em;max-width:38ch}
+h3{font-size:var(--fs-h3);font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.lede{font-size:var(--fs-lede);line-height:1.36;color:var(--fg-2);max-width:46ch;margin-top:18px}
+.sm{font-size:var(--fs-sm);line-height:1.45}
+.xs{font-size:var(--fs-xs);line-height:1.45}
+.muted{color:var(--fg-2)}
+.head{margin-bottom:38px}
+.fill{flex:1;min-height:0}
+b,strong{font-weight:700}
+code{font-size:.86em}
+p code,li code,td code{background:color-mix(in srgb,var(--fg) 8%,transparent);padding:1px 6px;border-radius:4px}
+kbd{display:inline-block;min-width:1.7em;text-align:center;font-size:.8em;font-weight:700;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:1px 6px;background:var(--field);color:var(--fg)}

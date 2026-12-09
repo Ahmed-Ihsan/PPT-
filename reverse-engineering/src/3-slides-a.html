@@ -1,0 +1,561 @@
+<div class="viewport">
+<main class="stage" id="stage">
+<div class="slides" id="slides">
+
+<!-- 1 title -->
+<section class="slide dark s-title" data-part="0" data-hook="title" aria-label="Title">
+  <div class="t-grid">
+    <div class="t-left">
+      <h1 class="display">Reverse engineering, step by step</h1>
+      <p class="sub" data-a="up" data-delay="700">How to take a compiled program apart and learn what it does. Eight steps and one small program, from the first look to the final report.</p>
+      <dl class="t-foot" data-a="fade" data-delay="950">
+        <div><dt>Sample</dt><dd>keygen_me.exe, a 7&nbsp;KB crackme</dd></div>
+        <div><dt>Main tools</dt><dd>IDA Pro, ReVa, IDA Pro MCP, x64dbg</dd></div>
+      </dl>
+    </div>
+    <div class="t-right">
+      <div class="dump" id="titleDump" role="img" aria-label="Disassembly of the serial check function: bytes and the instructions they encode"></div>
+      <p class="dump-cap xs" data-a="fade" data-delay="2700">Bytes on the left, the instructions they encode on the right. The amber line is where the program decides.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>ما هي الهندسة العكسية؟</h4>
+    <p>عندما يكتب المبرمج برنامجاً ثم يحوّله إلى ملف <code>exe</code>، يختفي الكود الأصلي ويبقى فقط <b>بايتات</b> يفهمها المعالج.</p>
+    <p>الهندسة العكسية هي أن نأخذ هذا الملف ونرجع للخلف: نقرأ البايتات ونفهم ماذا يفعل البرنامج، بدون أن نملك الكود الأصلي.</p>
+    <div class="eg"><strong>انظر لليمين</strong>على اليسار بايتات مثل <code>55 8B EC</code>، وبجانبها التعليمة التي تمثلها مثل <code>push ebp</code>. السطر البرتقالي هو المكان الذي يقرر فيه البرنامج: هل الرقم التسلسلي صحيح أم لا.</div>
+  </aside>
+</section>
+
+<!-- 2 compile / decompile -->
+<section class="slide" data-part="0" data-hook="compile" aria-label="What reverse engineering is">
+  <div class="head">
+    <h2>Compiling throws information away. Reverse engineering gets it back.</h2>
+    <p class="lede">A compiler turns readable source into machine code. We work backward from the bytes until a person can read it again.</p>
+  </div>
+  <div class="chain">
+    <figure class="stn" data-a="up">
+      <figcaption>Source code</figcaption>
+<pre class="snip"><span class="kw">int</span> hash = <span class="nu">0</span>;
+<span class="kw">while</span> (*name)
+  hash = hash*<span class="nu">31</span> + *name++;</pre>
+      <p class="xs muted">What the developer wrote. We never get this.</p>
+    </figure>
+    <div class="arr fwd" data-a="fade" data-delay="200"><span>compiler</span><svg viewBox="0 0 90 20" aria-hidden="true"><path d="M2 10h80M74 3l9 7-9 7"/></svg></div>
+    <figure class="stn" data-a="up" data-delay="250">
+      <figcaption>Machine code</figcaption>
+<pre class="snip bytes">33 C0 0F B6 0E 85
+C9 74 0B 6B C0 1F
+03 C1 0F B7 C0 46</pre>
+      <p class="xs muted">What is in the .exe file. This is our starting point.</p>
+    </figure>
+    <div class="arr back" data-a="fade" data-delay="700"><span>disassembler</span><svg viewBox="0 0 90 20" aria-hidden="true"><path d="M2 10h80M74 3l9 7-9 7"/></svg></div>
+    <figure class="stn" data-a="up" data-delay="750">
+      <figcaption>Assembly</figcaption>
+<pre class="snip"><span class="kw">xor</span>   eax, eax
+<span class="kw">movzx</span> ecx, [esi]
+<span class="kw">imul</span>  eax, eax, <span class="nu">1Fh</span></pre>
+      <p class="xs muted">The same bytes, written as instructions.</p>
+    </figure>
+    <div class="arr back" data-a="fade" data-delay="1100"><span>decompiler</span><svg viewBox="0 0 90 20" aria-hidden="true"><path d="M2 10h80M74 3l9 7-9 7"/></svg></div>
+    <figure class="stn" data-a="up" data-delay="1150">
+      <figcaption>Pseudo-C</figcaption>
+<pre class="snip">v2 = <span class="nu">0</span>;
+<span class="kw">while</span> ( *a1 )
+  v2 = <span class="nu">31</span>*v2 + *a1++;</pre>
+      <p class="xs muted">Close to the source, but the names are gone.</p>
+    </figure>
+  </div>
+  <div class="lost" data-a="up" data-delay="1500">
+    <h3>Lost at compile time</h3>
+    <ul>
+      <li>Variable and function names</li>
+      <li>Comments</li>
+      <li>Types and structures</li>
+      <li>The original shape of loops and ifs</li>
+    </ul>
+    <p class="sm muted">Most of the work in reverse engineering is putting these back by hand.</p>
+  </div>
+  <aside class="ex">
+    <h4>من الكود إلى البايتات، ثم بالعكس</h4>
+    <ul>
+      <li><b>المترجم (Compiler)</b> يحوّل الكود المكتوب بلغة C مثلاً إلى بايتات.</li>
+      <li><b>المفكك (Disassembler)</b> يحوّل البايتات إلى لغة التجميع (Assembly).</li>
+      <li><b>محلل الكود (Decompiler)</b> يحاول تحويل لغة التجميع إلى كود يشبه لغة C.</li>
+    </ul>
+    <p>لكن أثناء الترجمة ضاعت أشياء: <b>أسماء المتغيرات، التعليقات، أنواع البيانات</b>. لذلك يظهر المتغير <code>hash</code> باسم <code>v2</code>.</p>
+    <div class="eg"><strong>تشبيه بسيط</strong>مثل أن تخبز كعكة ثم تحاول معرفة الوصفة من طعمها. تستطيع معرفة المكونات، لكن لن تعرف ماذا كتب الطباخ في دفتره.</div>
+  </aside>
+</section>
+
+<!-- 3 map -->
+<section class="slide" data-part="0" data-stagger="110" aria-label="The eight steps">
+  <div class="head">
+    <h2>Eight steps, in order</h2>
+    <p class="lede">Each step answers one question and hands its result to the next. Select a step to jump to it.</p>
+  </div>
+  <div class="map-wrap">
+    <svg class="map-loop" viewBox="0 0 1336 70" preserveAspectRatio="none" aria-hidden="true">
+      <path data-a="draw" data-delay="900" d="M512 66 V22 Q512 8 526 8 H 978 Q992 8 992 22 V66"/>
+    </svg>
+    <p class="loop-note xs" data-a="fade" data-delay="1200">Steps 4 to 6 repeat. What you read in IDA, you confirm in the debugger, then go back and read more.</p>
+    <ol class="map" data-build="up">
+      <li><button data-go="5"><span class="n">1</span><span class="t">Safe lab</span><span class="q">Where can I run it without harm?</span><span class="tl">FLARE-VM, REMnux</span></button></li>
+      <li><button data-go="7"><span class="n">2</span><span class="t">Triage</span><span class="q">What kind of file is this?</span><span class="tl">DIE, FLOSS, capa</span></button></li>
+      <li><button data-go="10"><span class="n">3</span><span class="t">Unpack</span><span class="q">Is the real code hidden?</span><span class="tl">UPX, x64dbg, Scylla</span></button></li>
+      <li><button data-go="12"><span class="n">4</span><span class="t">Static analysis</span><span class="q">What does the code say?</span><span class="tl">IDA Pro, Ghidra</span></button></li>
+      <li><button data-go="17"><span class="n">5</span><span class="t">AI-assisted</span><span class="q">Can an assistant read with me?</span><span class="tl">ReVa, IDA Pro MCP</span></button></li>
+      <li><button data-go="21"><span class="n">6</span><span class="t">Dynamic analysis</span><span class="q">What does it do when it runs?</span><span class="tl">x64dbg, Procmon, Frida</span></button></li>
+      <li><button data-go="24"><span class="n">7</span><span class="t">Patch and prove</span><span class="q">Did I really understand it?</span><span class="tl">IDA patcher, Python</span></button></li>
+      <li><button data-go="27"><span class="n">8</span><span class="t">Report</span><span class="q">What do others need to know?</span><span class="tl">YARA, IOCs</span></button></li>
+    </ol>
+  </div>
+  <aside class="ex">
+    <h4>الخطوات الثماني</h4>
+    <ol>
+      <li><b>مختبر آمن:</b> نشغّل البرنامج داخل جهاز وهمي، لا على جهازنا.</li>
+      <li><b>الفحص الأولي:</b> ما نوع الملف؟ هل هو مضغوط أو مخفي؟</li>
+      <li><b>فك الضغط:</b> نُخرج الكود الحقيقي من داخل الغلاف.</li>
+      <li><b>التحليل الثابت:</b> نقرأ الكود في IDA Pro بدون تشغيله.</li>
+      <li><b>الذكاء الاصطناعي:</b> مساعد يقرأ معنا ويقترح أسماء وشروحات.</li>
+      <li><b>التحليل الديناميكي:</b> نشغّل البرنامج ونراقبه في الـ Debugger.</li>
+      <li><b>التعديل والإثبات:</b> نغيّر بايت واحد أو نكتب Keygen لنثبت أننا فهمنا.</li>
+      <li><b>التقرير:</b> نكتب ما وجدناه لغيرنا.</li>
+    </ol>
+    <div class="eg"><strong>ملاحظة</strong>الخطوات 4 و5 و6 تتكرر: نقرأ في IDA، نتأكد في الـ Debugger، ثم نرجع نقرأ أكثر.</div>
+  </aside>
+</section>
+
+<!-- 4 sample -->
+<section class="slide" data-part="0" aria-label="Our sample">
+  <div class="head">
+    <h2>One small program, all the way through</h2>
+    <p class="lede">keygen_me.exe asks for a name and a serial, then says yes or no. We will find out how it decides.</p>
+  </div>
+  <div class="g2">
+    <div class="win term" data-a="up">
+      <div class="win-bar"><span>Command Prompt</span></div>
+<pre class="win-body" id="sampleRun">C:\lab&gt; keygen_me.exe
+Name: student
+Serial: 1234
+<span class="bad">Wrong serial</span></pre>
+    </div>
+    <div class="goal" data-build="up">
+      <h3>By the end we will have</h3>
+      <ul class="ticks">
+        <li>A serial that works for any name</li>
+        <li>A patched copy that accepts every serial</li>
+        <li>A one-page report with a YARA rule that finds the program</li>
+      </ul>
+      <p class="sm muted">A crackme is a small program written to be cracked, shared on sites such as crackmes.one for practice. The same steps apply to malware, with more care in step 1.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>البرنامج الذي سنحلله</h4>
+    <p>برنامج صغير اسمه <code>keygen_me.exe</code>. يطلب منك اسماً ورقماً تسلسلياً (Serial)، ثم يقول: صحيح أو خطأ.</p>
+    <p>هذا النوع اسمه <b>Crackme</b>: برنامج مصنوع للتدريب على الهندسة العكسية، وتحليله قانوني.</p>
+    <div class="eg"><strong>هدفنا</strong>أن نعرف كيف يحسب البرنامج الرقم الصحيح من الاسم، ثم نعدّل البرنامج ليقبل أي رقم، ونكتب تقريراً.</div>
+  </aside>
+</section>
+
+<!-- 5 step 1 opener -->
+<section class="slide dark opener" data-part="1" aria-label="Step 1: Set up a safe lab">
+  <div class="op">
+    <div class="digit" data-n="1">1</div>
+    <div class="op-body">
+      <h2 class="name">Set up a safe lab</h2>
+      <p class="q" data-a="up" data-delay="250">Where can I run an unknown program without harming anything?</p>
+      <dl class="op-meta" data-a="up" data-delay="400">
+        <div><dt>Tools</dt><dd>VirtualBox or VMware, FLARE-VM, REMnux, INetSim</dd></div>
+        <div><dt>You leave with</dt><dd>An isolated virtual machine and a clean snapshot to return to</dd></div>
+      </dl>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 1: مختبر آمن</h4>
+    <p>لا تشغّل أي برنامج مجهول على جهازك الحقيقي. نستخدم <b>جهازاً وهمياً (Virtual Machine)</b> داخل برنامج مثل VirtualBox.</p>
+    <ul>
+      <li><b>FLARE-VM:</b> ويندوز مجهز بكل أدوات التحليل.</li>
+      <li><b>REMnux:</b> لينكس فيه أدوات تحليل، ويلعب دور "الإنترنت المزيف".</li>
+    </ul>
+    <div class="eg"><strong>Snapshot</strong>صورة محفوظة للجهاز الوهمي وهو نظيف. بعد كل تجربة نرجع لها بضغطة زر.</div>
+  </aside>
+</section>
+
+<!-- 6 lab -->
+<section class="slide" data-part="1" data-hook="lab" aria-label="The lab layout">
+  <div class="head">
+    <h2>Two virtual machines, no real internet</h2>
+  </div>
+  <div class="g75 lab-grid">
+    <svg class="lab" id="labSvg" viewBox="0 0 760 520" role="img" aria-label="Host machine containing two virtual machines on a host-only network. FLARE-VM sends a request, REMnux answers with a fake reply, and the real internet is cut off.">
+      <rect class="host" x="2" y="2" width="600" height="516" rx="14"/>
+      <text class="lbl" x="26" y="38">Your computer (host)</text>
+      <text class="lbl2" x="26" y="62">Hypervisor: VirtualBox or VMware</text>
+      <rect class="vm" x="40" y="96" width="240" height="260" rx="10"/>
+      <text class="vmn" x="60" y="134">FLARE-VM</text>
+      <text class="lbl2" x="60" y="160">Windows 10, analysis tools</text>
+      <text class="lbl2" x="60" y="184">Sample runs here</text>
+      <rect class="snap" x="60" y="290" width="200" height="44" rx="6"/>
+      <text class="snapt" x="160" y="318" text-anchor="middle">Snapshot: clean</text>
+      <rect class="vm" x="330" y="96" width="240" height="260" rx="10"/>
+      <text class="vmn" x="350" y="134">REMnux</text>
+      <text class="lbl2" x="350" y="160">Linux, INetSim</text>
+      <text class="lbl2" x="350" y="184">Answers as the internet</text>
+      <line class="net" x1="160" y1="410" x2="450" y2="410"/>
+      <line class="net" x1="160" y1="356" x2="160" y2="410"/>
+      <line class="net" x1="450" y1="356" x2="450" y2="410"/>
+      <text class="lbl2" x="305" y="446" text-anchor="middle">Host-only network</text>
+      <line class="cut" x1="602" y1="200" x2="700" y2="200"/>
+      <path class="cutx" d="M640 186l18 28M658 186l-18 28"/>
+      <text class="lbl" x="700" y="180" text-anchor="end">Internet</text>
+      <g id="labPkt" opacity="0"><rect x="-38" y="-14" width="76" height="28" rx="5" class="pkt"/><text class="pktt" text-anchor="middle" y="5">DNS?</text></g>
+      <g id="labAns" opacity="0"><rect x="-44" y="-14" width="88" height="28" rx="5" class="ans"/><text class="anst" text-anchor="middle" y="5">fake IP</text></g>
+    </svg>
+    <ul class="rules" data-build="up">
+      <li><b>Snapshot before every run.</b> Revert when you finish.</li>
+      <li><b>Use a host-only network.</b> INetSim on REMnux answers DNS and HTTP, so the sample thinks it is online.</li>
+      <li><b>Turn off sharing.</b> No shared folders, no shared clipboard, no drag and drop.</li>
+      <li><b>Keep samples zipped.</b> Use a password-protected zip. By convention the password is <code>infected</code>.</li>
+    </ul>
+  </div>
+  <aside class="ex">
+    <h4>شكل المختبر</h4>
+    <p>عندنا جهازان وهميان داخل حاسوبك، متصلان بشبكة داخلية فقط (Host-only)، بدون إنترنت حقيقي.</p>
+    <ul>
+      <li>البرنامج المشبوه يعمل في <b>FLARE-VM</b>.</li>
+      <li>إذا حاول الاتصال بالإنترنت، يجيبه <b>REMnux</b> بردود مزيفة عن طريق INetSim.</li>
+    </ul>
+    <div class="eg"><strong>لماذا الإنترنت المزيف؟</strong>بعض البرامج الخبيثة لا تعمل إذا لم تجد إنترنت. بالرد المزيف نجعلها "تظن" أنها متصلة، فنرى ماذا تطلب، بدون أن تصل لأي خادم حقيقي.</div>
+  </aside>
+</section>
+
+<!-- 7 step 2 opener -->
+<section class="slide dark opener" data-part="2" aria-label="Step 2: Triage the file">
+  <div class="op">
+    <div class="digit" data-n="2">2</div>
+    <div class="op-body">
+      <h2 class="name">Triage the file</h2>
+      <p class="q" data-a="up" data-delay="250">What kind of file is this, and is it hiding something?</p>
+      <dl class="op-meta" data-a="up" data-delay="400">
+        <div><dt>Tools</dt><dd>file, sha256sum, Detect It Easy, PE-bear, FLOSS, capa</dd></div>
+        <div><dt>You leave with</dt><dd>File type, hashes, compiler, packer and the first strings</dd></div>
+      </dl>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 2: الفحص الأولي</h4>
+    <p>قبل أن نفتح البرنامج في IDA، ننظر إليه من الخارج، مثل الطبيب الذي يقيس الحرارة قبل أي فحص كبير.</p>
+    <ul>
+      <li>ما نوع الملف؟ 32 أو 64 بت؟ ويندوز أو لينكس؟</li>
+      <li>ما هي بصمته (Hash)؟</li>
+      <li>بأي مترجم صُنع؟ هل هو مضغوط (Packed)؟</li>
+      <li>ما هي النصوص الموجودة داخله؟</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 8 identify -->
+<section class="slide" data-part="2" data-hook="entropy" aria-label="Identify the file">
+  <div class="head">
+    <h2>The file tells you it is packed</h2>
+  </div>
+  <div class="g2 tight">
+    <div class="win term" data-a="up">
+      <div class="win-bar"><span>REMnux terminal</span></div>
+<pre class="win-body sm-code"><span class="pr">$</span> file keygen_me.exe
+keygen_me.exe: PE32 executable (console) Intel 80386,
+for MS Windows, <span class="hl">UPX compressed</span>
+<span class="pr">$</span> sha256sum keygen_me.exe
+9b1e4c0d5a…6f77a2f3  keygen_me.exe
+<span class="pr">$</span> diec keygen_me.exe
+PE32
+    Packer: <span class="hl">UPX(3.96)[NRV,brute]</span>
+    Compiler: Microsoft Visual C/C++(19.29)
+    Linker: Microsoft Linker(14.29)</pre>
+    </div>
+    <div class="ent">
+      <h3>Entropy by section</h3>
+      <p class="xs muted">0 means every byte is the same. 8 means the bytes look completely random.</p>
+      <div class="ent-chart" id="entChart" role="img" aria-label="Section entropy: UPX0 0.00, UPX1 7.86, .rsrc 3.92. The threshold for packed data is 7."></div>
+      <p class="sm" data-a="up" data-delay="1300">UPX0 is empty on disk but 36&nbsp;KB in memory. UPX1 is full of random-looking bytes. The program will unpack itself into UPX0 when it runs.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>كيف عرفنا أنه مضغوط؟</h4>
+    <ul>
+      <li>الأمر <code>file</code> وأداة <b>Detect It Easy</b> قالا صراحة: <b>UPX</b>.</li>
+      <li><b>الإنتروبي (Entropy)</b> يقيس "عشوائية" البايتات من 0 إلى 8. الكود العادي حوالي 6، أما المضغوط أو المشفر فأعلى من 7.</li>
+    </ul>
+    <p>القسم UPX0 فارغ في الملف لكنه كبير في الذاكرة: هذا مكان فارغ سيُملأ بالكود الحقيقي عند التشغيل.</p>
+    <div class="eg"><strong>Hash</strong>بصمة <code>SHA-256</code> هي "رقم هوية" الملف. نستخدمها للبحث عنه ولذكره في التقرير.</div>
+  </aside>
+</section>
+
+<!-- 9 strings -->
+<section class="slide" data-part="2" aria-label="Strings and imports">
+  <div class="head">
+    <h2>The strings we saw on screen are missing</h2>
+  </div>
+  <div class="g2 tight">
+    <div class="win term" data-a="up">
+      <div class="win-bar"><span>floss keygen_me.exe</span></div>
+<pre class="win-body sm-code"><span class="cm">!This program cannot be run in DOS mode.</span>
+UPX0
+UPX1
+<span class="hl">UPX!</span>
+KERNEL32.DLL
+<span class="hl">LoadLibraryA</span>
+<span class="hl">GetProcAddress</span>
+<span class="hl">VirtualProtect</span>
+ExitProcess
+<span class="cm">f$Ju9^kZ</span>
+<span class="cm">q@Lr'1xh</span></pre>
+    </div>
+    <div class="reads" data-build="up">
+      <p>No <code>Name:</code>, no <code>Wrong serial</code>. They are compressed inside UPX1.</p>
+      <p>Only four imports. <code>LoadLibraryA</code>, <code>GetProcAddress</code> and <code>VirtualProtect</code> together mean a loader: the program builds its real import table at run time.</p>
+      <table class="look">
+        <caption class="xs muted">What to look for in strings</caption>
+        <tr><th>URLs and IP addresses</th><td>Who it talks to</td></tr>
+        <tr><th>File paths, registry keys</th><td>Where it hides or starts itself</td></tr>
+        <tr><th>Error and prompt text</th><td>Where to start reading the code</td></tr>
+        <tr><th>Base64, crypto constants</th><td>What it protects</td></tr>
+      </table>
+      <p class="xs muted">Search the hash on VirusTotal before uploading. Uploaded files can be downloaded by other researchers, so never upload a confidential sample.</p>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>النصوص والدوال المستوردة</h4>
+    <p>أداة <b>FLOSS</b> تستخرج كل النصوص من الملف. لكننا لم نجد "Wrong serial" ولا "Name"، لأنها مضغوطة.</p>
+    <p>وجدنا فقط 4 دوال مستوردة من ويندوز. الثلاث <code>LoadLibraryA</code> و<code>GetProcAddress</code> و<code>VirtualProtect</code> معاً علامة على أن البرنامج <b>يفك نفسه</b> ثم يحمّل باقي الدوال بنفسه.</p>
+    <div class="eg"><strong>تنبيه عن VirusTotal</strong>ابحث عن الـ Hash أولاً. لا ترفع ملفاً سرياً، لأن الملفات المرفوعة يمكن لباحثين آخرين تحميلها.</div>
+  </aside>
+</section>
+
+<!-- 10 step 3 opener -->
+<section class="slide dark opener" data-part="3" aria-label="Step 3: Unpack">
+  <div class="op">
+    <div class="digit" data-n="3">3</div>
+    <div class="op-body">
+      <h2 class="name">Unpack</h2>
+      <p class="q" data-a="up" data-delay="250">The real code is compressed. How do we get it out?</p>
+      <dl class="op-meta" data-a="up" data-delay="400">
+        <div><dt>Tools</dt><dd>UPX, x64dbg with Scylla, de4dot for .NET files</dd></div>
+        <div><dt>You leave with</dt><dd>unpacked.exe, with readable code, strings and imports</dd></div>
+      </dl>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 3: فك الضغط</h4>
+    <p><b>الـ Packer</b> برنامج يضغط أو يشفّر الملف الأصلي ويضع أمامه "مُشغِّلاً" صغيراً (Stub). عند التشغيل، الـ Stub يفك الكود في الذاكرة ثم يقفز إليه.</p>
+    <p>لا نستطيع قراءة الكود وهو مضغوط، لذلك يجب أن نُخرجه أولاً.</p>
+    <div class="eg"><strong>تشبيه</strong>مثل ملف ZIP يفتح نفسه بنفسه. نحن نريد ما في داخله.</div>
+  </aside>
+</section>
+
+<!-- 11 unpack -->
+<section class="slide" data-part="3" data-hook="unpack" aria-label="How unpacking works">
+  <div class="head">
+    <h2>The stub unpacks the code, then jumps to it</h2>
+  </div>
+  <div class="unpack">
+    <div class="up-row">
+      <span class="up-lbl sm">On disk</span>
+      <div class="mem" id="upDisk">
+        <span class="seg hdr">PE header</span>
+        <span class="seg u0">UPX0, empty</span>
+        <span class="seg u1">UPX1, compressed code + stub</span>
+      </div>
+    </div>
+    <div class="up-row">
+      <span class="up-lbl sm">In memory</span>
+      <div class="mem" id="upMem">
+        <span class="seg hdr">PE header</span>
+        <span class="seg u0"><i class="fillbar"></i><b>Original code</b><em class="oep">OEP 00401230</em></span>
+        <span class="seg u1">UPX1 <span class="stub">stub</span></span>
+      </div>
+    </div>
+    <svg class="tailjump" id="upJump" viewBox="0 0 1162 60" aria-hidden="true"><path d="M1000 4 V30 Q1000 50 980 50 H342 Q322 50 322 30 V8"/><path class="hd" d="M314 18 322 6 330 18"/></svg>
+    <p class="up-cap xs muted" id="upCap">1. The stub decompresses UPX1 into UPX0.&nbsp; 2. It rebuilds the import table.&nbsp; 3. A tail jump goes to the original entry point (OEP).</p>
+  </div>
+  <div class="g2 paths">
+    <div data-a="up" data-delay="200">
+      <h3>The easy path</h3>
+<pre class="cmd"><span class="pr">$</span> upx -d keygen_me.exe -o unpacked.exe
+        File size         Ratio      Format      Name
+   --------------------   ------   -----------   -----------
+     17408 &lt;-      7168   41.18%    win32/pe     unpacked.exe</pre>
+      <p class="xs muted">Works when the packer is plain UPX. Malware often edits the UPX headers so this fails.</p>
+    </div>
+    <div data-a="up" data-delay="350">
+      <h3>The manual path</h3>
+      <ol class="steps sm">
+        <li>In x64dbg, run until the tail jump at the end of the stub.</li>
+        <li>Step once. You are now at the OEP.</li>
+        <li>Dump the process with Scylla and fix the import table.</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>كيف يعمل فك الضغط؟</h4>
+    <ol>
+      <li>الـ Stub يفك الكود المضغوط من UPX1 ويضعه في UPX0.</li>
+      <li>يبني جدول الدوال المستوردة (Imports).</li>
+      <li>يقفز إلى <b>نقطة البداية الأصلية OEP</b>، أي أول تعليمة من البرنامج الحقيقي.</li>
+    </ol>
+    <p><b>الطريق السهل:</b> الأمر <code>upx -d</code> يفك الملف مباشرة.</p>
+    <p><b>الطريق اليدوي:</b> نشغّل البرنامج في x64dbg حتى يصل للـ OEP، ثم نأخذ نسخة من الذاكرة (Dump) بأداة Scylla.</p>
+  </aside>
+</section>
+
+<!-- 12 step 4 opener -->
+<section class="slide dark opener" data-part="4" aria-label="Step 4: Static analysis">
+  <div class="op">
+    <div class="digit" data-n="4">4</div>
+    <div class="op-body">
+      <h2 class="name">Static analysis</h2>
+      <p class="q" data-a="up" data-delay="250">What does the code say, read without running it?</p>
+      <dl class="op-meta" data-a="up" data-delay="400">
+        <div><dt>Tools</dt><dd>IDA Pro with the Hex-Rays decompiler, Ghidra, Binary Ninja</dd></div>
+        <div><dt>You leave with</dt><dd>The check function found, renamed and understood</dd></div>
+      </dl>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 4: التحليل الثابت</h4>
+    <p>"ثابت" يعني أننا <b>لا نشغّل</b> البرنامج. فقط نقرأ الكود.</p>
+    <p>الأداة الأشهر هي <b>IDA Pro</b>: تفكك البرنامج، ترسم مخطط كل دالة، ومعها <b>Hex-Rays</b> الذي يحوّل لغة التجميع إلى كود يشبه C.</p>
+    <div class="eg"><strong>بدائل مجانية</strong><b>Ghidra</b> من وكالة NSA مجاني ومفتوح المصدر وفيه Decompiler. و<b>IDA Free</b> نسخة مجانية محدودة.</div>
+  </aside>
+</section>
+
+<!-- 13 IDA tour -->
+<section class="slide" data-part="4" aria-label="A tour of IDA Pro">
+  <div class="head">
+    <h2>IDA Pro in one screen</h2>
+  </div>
+  <div class="ida-wrap">
+    <div class="win ida" data-a="up">
+      <div class="win-bar"><span>IDA &ndash; unpacked.exe</span></div>
+      <div class="ida-grid">
+        <div class="pane fnlist">
+          <div class="pane-h">Functions</div>
+          <ul class="mono">
+            <li>start</li><li>_main</li><li class="sel">sub_401A20</li><li>sub_401B10</li><li>_puts</li><li>_fgets</li><li>_strtoul</li><li>__security_init_cookie</li><li>__scrt_common_main</li>
+          </ul>
+        </div>
+        <div class="pane listing">
+          <div class="pane-h">IDA View-A</div>
+          <div class="lst mono" id="idaList"></div>
+        </div>
+        <div class="pane out">
+          <div class="pane-h">Output</div>
+<pre class="mono">Using FLIRT signature: SEH for vc7-14
+Propagating type information...
+The initial autoanalysis has been finished.</pre>
+        </div>
+      </div>
+    </div>
+    <dl class="keys" data-build="left" data-stagger="55">
+      <div><dt><kbd>Space</kbd></dt><dd>Switch graph and text view</dd></div>
+      <div><dt><kbd>F5</kbd></dt><dd>Decompile to pseudocode</dd></div>
+      <div><dt><kbd>X</kbd></dt><dd>Show cross-references</dd></div>
+      <div><dt><kbd>N</kbd></dt><dd>Rename</dd></div>
+      <div><dt><kbd>Y</kbd></dt><dd>Set a type</dd></div>
+      <div><dt><kbd>:</kbd></dt><dd>Add a comment</dd></div>
+      <div><dt><kbd>G</kbd></dt><dd>Jump to an address</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Go back</dd></div>
+      <div><dt><kbd>Shift</kbd> <kbd>F12</kbd></dt><dd>Open the strings window</dd></div>
+    </dl>
+  </div>
+  <aside class="ex">
+    <h4>جولة في IDA Pro</h4>
+    <ul>
+      <li><b>Functions:</b> قائمة بكل الدوال. الأسماء مثل <code>sub_401A20</code> يعني "دالة لا نعرف اسمها، عنوانها 401A20".</li>
+      <li><b>IDA View:</b> الكود بلغة التجميع.</li>
+      <li><b>Output:</b> رسائل IDA. FLIRT تعرّفت على دوال المكتبات تلقائياً مثل <code>_puts</code>.</li>
+    </ul>
+    <p>تعلّم الاختصارات على اليمين، خصوصاً <code>X</code> و<code>N</code> و<code>F5</code>. ستستخدمها مئات المرات.</p>
+  </aside>
+</section>
+
+<!-- 14 follow the string -->
+<section class="slide" data-part="4" data-hook="cfg" aria-label="Follow the string to the check">
+  <div class="head">
+    <h2>Follow the error message to the decision</h2>
+  </div>
+  <div class="g37">
+    <ol class="chainsteps" data-build="up" data-stagger="160">
+      <li><b><kbd>Shift</kbd> <kbd>F12</kbd> opens Strings.</b> We find <code>"Wrong serial"</code> at <code>.rdata:00403110</code>.</li>
+      <li><b><kbd>X</kbd> on the string.</b> One cross-reference: <code>sub_401A20+31</code>.</li>
+      <li><b><kbd>Enter</kbd> opens the graph.</b> Seven blocks, one loop, one decision.</li>
+      <li class="legend"><span><i class="g"></i>jump taken</span><span><i class="r"></i>not taken</span><span><i class="b"></i>always</span></li>
+    </ol>
+    <svg class="cfg" id="cfgSvg" viewBox="0 0 900 640" role="img" aria-label="Control flow graph of sub_401A20: a loop that hashes the name, then a compare that branches to Access granted or Wrong serial."></svg>
+  </div>
+  <aside class="ex">
+    <h4>نتبع النص حتى نصل للقرار</h4>
+    <ol>
+      <li>نفتح نافذة النصوص ونجد "Wrong serial".</li>
+      <li>نضغط <code>X</code> لنعرف <b>من يستخدم</b> هذا النص. وجدنا دالة واحدة.</li>
+      <li>ندخل الدالة فيظهر <b>المخطط (Graph)</b>: كل مربع مجموعة تعليمات، والأسهم هي القفزات.</li>
+    </ol>
+    <p>السهم <b>الأخضر</b> = الشرط تحقق وقفز. <b>الأحمر</b> = لم يقفز. <b>الأزرق</b> = قفزة دائمة.</p>
+    <div class="eg"><strong>المربع البرتقالي</strong>هنا القرار: <code>cmp</code> يقارن الرقم المحسوب برقمك، و<code>jnz</code> يقفز إلى "Wrong serial" إذا لم يتساويا.</div>
+  </aside>
+</section>
+
+<!-- 15 decompile -->
+<section class="slide" data-part="4" data-hook="decomp" aria-label="Assembly and pseudocode side by side">
+  <div class="head">
+    <h2>F5 turns 25 instructions into 7 lines</h2>
+    <p class="lede">Point at a pseudocode line to see the instructions behind it.</p>
+  </div>
+  <div class="decomp" id="decomp">
+    <div class="win" data-a="up">
+      <div class="win-bar"><span>IDA View-A</span></div>
+      <div class="lst mono" id="decAsm"></div>
+    </div>
+    <div class="win" data-a="up" data-delay="200">
+      <div class="win-bar"><span>Pseudocode-A</span></div>
+      <div class="pc mono" id="decPc"></div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>من لغة التجميع إلى كود يشبه C</h4>
+    <p>ضغطنا <code>F5</code> فحوّل Hex-Rays التعليمات إلى كود مقروء. مرّر الفأرة على أي سطر في اليمين لترى التعليمات التي جاء منها.</p>
+    <ul>
+      <li>البرنامج يمر على حروف الاسم واحداً واحداً.</li>
+      <li>لكل حرف: <code>v2 = v2 × 31 + الحرف</code>، ويبقى الناتج 16 بت فقط.</li>
+      <li>في النهاية: <code>v2 XOR 0xBEEF</code> ويقارنه بالرقم الذي أدخلته.</li>
+    </ul>
+    <div class="eg"><strong>لاحظ الأسماء</strong><code>a1</code> و<code>a2</code> و<code>v2</code> أسماء اخترعها الـ Decompiler. الخطوة التالية هي إعطاؤها أسماء مفهومة.</div>
+  </aside>
+</section>
+
+<!-- 16 compare -->
+<section class="slide" data-part="4" aria-label="IDA Pro, Ghidra and Binary Ninja">
+  <div class="head">
+    <h2>IDA Pro is the standard, not the only choice</h2>
+  </div>
+  <table class="cmp" data-a="up">
+    <thead><tr><th scope="col"></th><th scope="col">IDA Pro</th><th scope="col">Ghidra</th><th scope="col">Binary Ninja</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Made by</th><td>Hex-Rays</td><td>NSA, open source since 2019</td><td>Vector 35</td></tr>
+      <tr><th scope="row">Price</th><td>Commercial. IDA Free has a cloud decompiler for x86 and x64</td><td>Free</td><td>Commercial, cheaper. Free edition available</td></tr>
+      <tr><th scope="row">Decompiler</th><td>Hex-Rays, the most mature</td><td>Built in, many architectures</td><td>Built in, on layered intermediate languages</td></tr>
+      <tr><th scope="row">Scripting</th><td>IDAPython, IDC</td><td>Java, Python</td><td>Python, C++, Rust</td></tr>
+      <tr><th scope="row">Known for</th><td>FLIRT library signatures, the largest plugin ecosystem</td><td>Shared team projects, no licence cost</td><td>A clean API that makes automation easy</td></tr>
+    </tbody>
+  </table>
+  <p class="sm muted foot-note" data-a="fade" data-delay="500">Other file types need other tools. For .NET use dnSpyEx or ILSpy, for Android apps use jadx. They recover code close to the original C#, Java or Kotlin.</p>
+  <aside class="ex">
+    <h4>مقارنة الأدوات</h4>
+    <ul>
+      <li><b>IDA Pro:</b> الأقوى والأشهر في الشركات، لكنه غالي. توجد نسخة مجانية IDA Free.</li>
+      <li><b>Ghidra:</b> مجاني بالكامل ومفتوح المصدر. ممتاز للطلاب.</li>
+      <li><b>Binary Ninja:</b> أرخص من IDA، وواجهته البرمجية سهلة للأتمتة.</li>
+    </ul>
+    <div class="eg"><strong>نصيحة</strong>ابدأ بـ Ghidra أو IDA Free. المفاهيم نفسها في كل الأدوات: الدوال، المخطط، المراجع (Xrefs)، إعادة التسمية.</div>
+  </aside>
+</section>

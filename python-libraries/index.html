@@ -1,0 +1,1956 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Libraries for Real-World Work</title>
+<meta name="description" content="A 37-slide course deck covering web, data, machine learning and everyday Python libraries.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   1. CSS TOKENS
+   ========================================================= */
+:root {
+  /* brand */
+  --indigo-950: #1E1B4B;
+  --indigo-900: #312E81;
+  --coral: #F97316;
+  --violet: #A78BFA;
+
+  /* dark theme (default) */
+  --bg-a: #1E1B4B;
+  --bg-b: #312E81;
+  --letterbox: #16143D;
+  --ink: #F5F3FF;
+  --ink-2: #DDD9FA;
+  --muted: #B3AEDF;
+  --accent: #F97316;          /* fills, large text */
+  --accent-ink: #FB923C;      /* small accent text, AA on indigo */
+  --accent-2: #A78BFA;
+  --accent-2-ink: #C4B5FD;
+  --glass: rgba(255,255,255,.055);
+  --glass-strong: rgba(255,255,255,.1);
+  --line: rgba(255,255,255,.14);
+  --line-strong: rgba(255,255,255,.26);
+  --shadow: 0 24px 60px -28px rgba(6,4,28,.75);
+  --glow-1: rgba(249,115,22,.18);
+  --glow-2: rgba(167,139,250,.22);
+  --ui-bg: rgba(30,27,75,.82);
+  --focus: #FDBA74;
+
+  /* code panel (dark in both themes) */
+  --code-bg: #17153F;
+  --code-bar: #221F55;
+  --code-ink: #ECEAFD;
+  --code-gutter: #77739F;
+  --code-key: rgba(249,115,22,.16);
+  --t-kw: #C4B5FD;
+  --t-str: #FDBA74;
+  --t-num: #F9A8D4;
+  --t-com: #908CC0;
+  --t-dec: #FB923C;
+  --t-fn: #FFFFFF;
+  --t-call: #A5E8E0;
+  --t-bi: #A5B4FC;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --ease: cubic-bezier(.22,.7,.2,1);
+  --dur: 360ms;
+}
+
+:root[data-theme="light"] {
+  --bg-a: #F7F5FF;
+  --bg-b: #E9E5FC;
+  --letterbox: #D9D4F4;
+  --ink: #1E1B4B;
+  --ink-2: #312E81;
+  --muted: #555190;
+  --accent: #EA580C;
+  --accent-ink: #C2410C;
+  --accent-2: #8B5CF6;
+  --accent-2-ink: #6D28D9;
+  --glass: rgba(255,255,255,.62);
+  --glass-strong: rgba(255,255,255,.85);
+  --line: rgba(49,46,129,.14);
+  --line-strong: rgba(49,46,129,.28);
+  --shadow: 0 22px 48px -26px rgba(49,46,129,.42);
+  --glow-1: rgba(249,115,22,.13);
+  --glow-2: rgba(167,139,250,.28);
+  --ui-bg: rgba(247,245,255,.9);
+  --focus: #C2410C;
+}
+
+/* =========================================================
+   2. BASE + LAYOUT (viewport, stage, 12-column grid)
+   ========================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--letterbox);
+  color: var(--ink);
+  font-family: var(--font);
+  font-feature-settings: "cv11", "ss01";
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--dur) var(--ease);
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+code, pre, .mono { font-family: var(--mono); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+#progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 30;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transform-origin: 0 50%; transform: scaleX(0);
+  transition: transform 420ms var(--ease);
+}
+
+#viewport { position: fixed; top: 0; left: 0; right: 0; bottom: 60px; }
+#stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1280px; height: 720px;
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
+  border-radius: 14px; overflow: hidden;
+  box-shadow: 0 30px 90px -30px rgba(0,0,0,.55);
+}
+:fullscreen #stage { border-radius: 0; }
+
+/* the slide itself carries its background so print works */
+.slide {
+  position: absolute; inset: 0;
+  width: 1280px; height: 720px;
+  padding: 64px 80px 84px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  align-content: center;
+  background: linear-gradient(140deg, var(--bg-a) 0%, var(--bg-b) 100%);
+  color: var(--ink);
+  overflow: hidden;
+  isolation: isolate;
+  opacity: 0; visibility: hidden;
+  transform: translateX(36px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+.slide.past { transform: translateX(-36px); }
+.slide.active { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.slide::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(520px 380px at var(--g1x, 88%) var(--g1y, 6%), var(--glow-1), transparent 70%),
+    radial-gradient(620px 440px at var(--g2x, 4%) var(--g2y, 100%), var(--glow-2), transparent 70%);
+}
+
+/* grid spans */
+.s-3 { grid-column: span 3; } .s-4 { grid-column: span 4; } .s-5 { grid-column: span 5; }
+.s-6 { grid-column: span 6; } .s-7 { grid-column: span 7; } .s-8 { grid-column: span 8; }
+.s-9 { grid-column: span 9; } .s-12 { grid-column: 1 / -1; }
+.self-c { align-self: center; } .self-e { align-self: end; }
+
+/* footer on content slides */
+.slide-foot {
+  position: absolute; left: 80px; right: 80px; bottom: 28px;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  font-size: 14px; color: var(--muted); letter-spacing: .01em;
+}
+.slide-foot span:nth-child(2) { color: var(--accent-2-ink); }
+.slide-foot span:last-child { justify-self: end; font-family: var(--mono); font-size: 13px; }
+
+/* =========================================================
+   3. TYPE SCALE + SHARED COMPONENTS
+   ========================================================= */
+h1, h2, h3, p { margin: 0; }
+.title { font-size: 56px; font-weight: 700; letter-spacing: -.028em; line-height: 1.05; }
+.lede { font-size: 26px; line-height: 1.42; color: var(--ink-2); max-width: 34ch; }
+.lede-sm { font-size: 22px; line-height: 1.45; color: var(--muted); }
+.head { margin-bottom: 40px; display: grid; gap: 14px; }
+.head .lede-sm { max-width: 60ch; }
+code.inl {
+  font-size: .86em; padding: .08em .32em; border-radius: 6px;
+  background: var(--glass-strong); border: 1px solid var(--line); color: var(--ink);
+}
+
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+.ico { width: 24px; height: 24px; flex: none; }
+
+/* =========================================================
+   4. SLIDE TYPES
+   ========================================================= */
+
+/* ---- 4a. title ---- */
+.t-title { --g1x: 78%; --g1y: 30%; --g2x: 0%; --g2y: 90%; }
+.t-title h1 { font-size: 72px; font-weight: 800; letter-spacing: -.04em; line-height: 1.0; }
+.t-title .sub { margin-top: 28px; font-size: 26px; line-height: 1.4; color: var(--ink-2); max-width: 30ch; }
+.t-meta { margin-top: 56px; display: flex; gap: 40px; font-size: 18px; color: var(--muted); }
+.t-meta dt { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.t-meta dd { margin: 0; font-size: 20px; color: var(--ink); font-weight: 500; }
+.imports {
+  align-self: center; margin: 0; padding: 0; list-style: none;
+  font-family: var(--mono); font-size: 19px; line-height: 1.9;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+          mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+.imports li { white-space: nowrap; color: var(--ink-2); }
+.imports .k { color: var(--accent-2-ink); }
+.imports li:nth-child(odd) { opacity: .62; }
+.imports li.now { opacity: 1; color: var(--ink); }
+.imports li.now .k { color: var(--accent-ink); }
+/* the one orchestrated entrance: the title slide builds once */
+.t-title.active .rise { animation: rise 700ms var(--ease) both; }
+.t-title.active .rise:nth-child(2) { animation-delay: 90ms; }
+.t-title.active .rise:nth-child(3) { animation-delay: 180ms; }
+.t-title.active .imports li { animation: drift 900ms var(--ease) both; animation-delay: calc(var(--i) * 45ms + 200ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes drift { from { opacity: 0; transform: translateX(24px); } }
+
+/* ---- 4b. agenda ---- */
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.agenda button {
+  width: 100%; display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 20px;
+  padding: 16px 22px; text-align: left; cursor: pointer;
+  background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
+  transition: background-color 200ms, border-color 200ms;
+}
+.agenda button:hover { background: var(--glass-strong); border-color: var(--line-strong); }
+.agenda .n { font-family: var(--mono); font-size: 22px; color: var(--accent-ink); }
+.agenda .t { font-size: 25px; font-weight: 600; }
+.agenda .libs { display: block; margin-top: 3px; font-family: var(--mono); font-size: 15px; color: var(--muted); font-weight: 400; }
+.agenda .go { font-size: 15px; color: var(--muted); }
+
+/* ---- 4c. hero number ---- */
+.hero-n { font-size: 196px; font-weight: 800; letter-spacing: -.06em; line-height: .86; color: var(--accent); }
+.hero-n small { font-size: 84px; letter-spacing: -.03em; }
+.hero-cap { margin-top: 20px; font-size: 28px; font-weight: 600; }
+.hero-side { display: grid; gap: 26px; }
+.hero-side p { font-size: 26px; line-height: 1.42; color: var(--ink-2); }
+.hero-side .lede-sm b { color: var(--ink); font-weight: 600; }
+
+/* ---- 4d. section divider ---- */
+.divider { --g1x: 100%; --g1y: 100%; --g2x: 0%; --g2y: 0%; align-content: center; }
+.div-title { font-size: 112px; font-weight: 800; letter-spacing: -.05em; line-height: .95; }
+.divider .lede { margin-top: 26px; max-width: 32ch; }
+.term {
+  margin-top: 44px; display: inline-flex; gap: 14px; align-items: center;
+  padding: 16px 22px; font-family: var(--mono); font-size: 21px; color: var(--code-ink);
+  background: var(--code-bg); border: 1px solid rgba(255,255,255,.12); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow); justify-self: start;
+}
+.term .p { color: var(--t-dec); }
+.parts {
+  position: absolute; left: 80px; right: 80px; bottom: 48px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+  list-style: none; margin: 0; padding: 0;
+}
+.parts li { font-size: 14px; color: var(--muted); padding-top: 12px; border-top: 3px solid var(--line); }
+.parts li.done { border-top-color: var(--accent-2); }
+.parts li.on { border-top-color: var(--accent); color: var(--ink); font-weight: 600; }
+
+/* ---- 4e. icon cards ---- */
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.card { padding: 28px 26px 30px; display: grid; gap: 14px; align-content: start; }
+.card .badge {
+  width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+  background: linear-gradient(150deg, rgba(249,115,22,.22), rgba(167,139,250,.22));
+  border: 1px solid var(--line); color: var(--accent-ink);
+}
+.card .badge .ico { width: 28px; height: 28px; }
+.card h3 { font-size: 27px; font-weight: 700; letter-spacing: -.015em; margin-top: 6px; }
+.card p { font-size: 20px; line-height: 1.42; color: var(--ink-2); }
+.card .tag { font-family: var(--mono); font-size: 14px; color: var(--muted); }
+
+/* ---- 4f. library slide: info + code ---- */
+.lib { align-content: center; }
+.lib-info { display: grid; gap: 22px; align-content: center; padding-right: 8px; }
+.lib-info h2 { font-size: 64px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.lib-info h2 .pip { display: block; margin-top: 12px; font-family: var(--mono); font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.lib-info .lede { font-size: 24px; line-height: 1.4; max-width: none; }
+.facts { margin: 0; display: grid; gap: 16px; }
+.facts > div { display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; }
+.facts .ico { width: 22px; height: 22px; margin-top: 3px; color: var(--accent-2-ink); }
+.facts .warn .ico { color: var(--accent-ink); }
+.facts dt { font-size: 15px; font-weight: 600; color: var(--accent-2-ink); margin-bottom: 3px; }
+.facts .warn dt { color: var(--accent-ink); }
+.facts dd { margin: 0; grid-column: 2; font-size: 21px; line-height: 1.42; color: var(--ink-2); }
+.facts dd code { font-size: .84em; color: var(--ink); }
+.lib > figure { margin: 0; align-self: center; }
+.lib.flip .lib-info { order: 2; padding-right: 0; padding-left: 8px; }
+.lib.flip > figure { order: 1; }
+
+/* mini wrong/right diff */
+.diff {
+  margin: 10px 0 0; padding: 10px 0; border-radius: var(--radius-sm);
+  background: var(--code-bg); border: 1px solid rgba(255,255,255,.1);
+  font-family: var(--mono); font-size: 15px; line-height: 1.7; color: var(--code-ink); overflow-x: auto;
+}
+.facts .diff code { font-size: inherit; color: var(--code-ink); }
+.diff span { display: block; padding: 0 14px 0 12px; white-space: pre; border-left: 3px solid transparent; }
+.diff .del { border-left-color: #FB7185; background: rgba(251,113,133,.1); }
+.diff .add { border-left-color: #5EEAD4; background: rgba(94,234,212,.08); }
+.diff .del::before { content: "\2212  "; color: #FDA4AF; }
+.diff .add::before { content: "+  "; color: #99F6E4; }
+
+/* ---- 4g. code panel (built by JS) ---- */
+.code {
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--code-bg); border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 30px 70px -30px rgba(5,3,25,.8), 0 0 0 1px rgba(0,0,0,.15);
+  color: var(--code-ink);
+}
+.code-bar {
+  display: flex; align-items: center; gap: 14px; padding: 11px 14px 11px 18px;
+  background: var(--code-bar); border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.dots { display: flex; gap: 7px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: #FB7185; }
+.dots i:nth-child(2) { background: #FBBF24; }
+.dots i:nth-child(3) { background: #34D399; }
+.code-file { flex: 1; font-family: var(--mono); font-size: 14px; color: #BDB9E6; }
+.copy {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 5px 11px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #E3E0FB;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+}
+.copy:hover { background: rgba(255,255,255,.12); }
+.copy .ico { width: 15px; height: 15px; }
+.copy.done { color: #99F6E4; border-color: rgba(94,234,212,.4); }
+.code pre { margin: 0; padding: 16px 0 18px; overflow: auto; font-size: 16px; line-height: 1.6; tab-size: 4; }
+.code code { display: block; min-width: max-content; }
+.ln { display: grid; grid-template-columns: 52px 1fr; padding-right: 22px; border-left: 3px solid transparent; }
+.ln .no { padding-right: 18px; text-align: right; color: var(--code-gutter); user-select: none; -webkit-user-select: none; }
+.ln .lc { white-space: pre; }
+.ln.key { background: var(--code-key); border-left-color: var(--coral); }
+.ln.key .no { color: #FDBA74; }
+.t-kw { color: var(--t-kw); }
+.t-str { color: var(--t-str); }
+.t-num { color: var(--t-num); }
+.t-com { color: var(--t-com); font-style: italic; }
+.t-dec { color: var(--t-dec); }
+.t-fn { color: var(--t-fn); font-weight: 700; }
+.t-call { color: var(--t-call); }
+.t-bi { color: var(--t-bi); }
+
+/* ---- 4h. comparison tables ---- */
+.cmp { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 20px; overflow: hidden; }
+.cmp th, .cmp td { padding: 14px 22px; text-align: left; vertical-align: top; line-height: 1.35; }
+.cmp thead th { font-size: 24px; font-weight: 700; letter-spacing: -.01em; padding-top: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line-strong); }
+.cmp thead th:first-child { font-size: 15px; font-weight: 500; color: var(--muted); vertical-align: bottom; }
+.cmp thead .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; background: var(--accent-2); vertical-align: middle; }
+.cmp thead th:nth-child(3) .dot { background: var(--accent); }
+.cmp thead th:nth-child(4) .dot { background: var(--ink-2); }
+.cmp tbody th { font-weight: 500; font-size: 17px; color: var(--muted); width: 18%; }
+.cmp tbody tr + tr > * { border-top: 1px solid var(--line); }
+.cmp td { color: var(--ink-2); }
+.cmp tr.pick > * { background: rgba(249,115,22,.08); }
+.cmp tr.pick td { color: var(--ink); font-weight: 600; }
+
+/* ---- 4i. ML spectrum ---- */
+.spectrum { position: relative; height: 360px; margin-top: 10px; }
+.spectrum .track {
+  position: absolute; left: 0; right: 0; top: 140px; height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+}
+.spectrum .mk { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; width: 220px; text-align: center; }
+.spectrum .mk b { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+.spectrum .mk span { font-size: 17px; color: var(--muted); margin-top: 4px; }
+.spectrum .mk i { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-a); border: 4px solid var(--ink); margin-top: 18px; }
+.spectrum .mk.down { top: 134px; }
+.spectrum .mk.down i { margin: 0 0 18px; order: -1; }
+.spectrum .mk.top { top: auto; bottom: 208px; }
+.spectrum .ends { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 40px; }
+.spectrum .ends p { font-size: 19px; line-height: 1.4; color: var(--ink-2); max-width: 30ch; }
+.spectrum .ends p:last-child { text-align: right; }
+.spectrum .ends b { display: block; color: var(--ink); font-size: 21px; }
+
+/* ---- 4j. quote ---- */
+.quote { --g1x: 50%; --g1y: 0%; --g2x: 50%; --g2y: 110%; }
+.quote blockquote { margin: 0; }
+.quote blockquote p { font-size: 84px; font-weight: 700; letter-spacing: -.04em; line-height: 1.04; max-width: 15ch; }
+.quote .mark { font-size: 180px; line-height: .6; color: var(--accent); font-weight: 800; height: 70px; display: block; }
+.quote figcaption { margin-top: 36px; font-size: 22px; color: var(--muted); }
+.quote figcaption cite { font-style: normal; color: var(--ink); font-weight: 600; }
+.quote .aside { align-self: end; font-size: 23px; line-height: 1.45; color: var(--ink-2); padding-left: 24px; border-left: 3px solid var(--accent-2); }
+
+/* ---- 4k. pipeline svg ---- */
+.pipe { width: 100%; height: auto; overflow: visible; }
+.pipe .node { fill: var(--glass-strong); stroke: var(--line-strong); stroke-width: 1; }
+.pipe .node.hot { stroke: var(--accent); stroke-width: 2; }
+.pipe .stage { fill: var(--ink); font: 700 21px var(--font); }
+.pipe .lib { fill: var(--accent-2-ink); font: 500 13px var(--mono); }
+.pipe .out { fill: var(--accent-ink); font: 500 13px var(--mono); }
+.pipe .sep { stroke: var(--line); }
+.pipe .flow { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+.pipe .arrowhead { fill: var(--accent); }
+.pipe .tick { stroke: var(--line-strong); stroke-dasharray: 4 5; }
+.pipe .bar { fill: rgba(167,139,250,.12); stroke: var(--accent-2); stroke-dasharray: 6 6; }
+.pipe .bar-t { fill: var(--ink); font: 600 19px var(--font); }
+.pipe .bar-t tspan.m { fill: var(--accent-2-ink); font: 500 16px var(--mono); }
+.pipe .step { fill: var(--muted); font: 500 13px var(--mono); }
+
+/* ---- 4l. timeline ---- */
+.tl { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; list-style: none; margin: 18px 0 0; padding: 0; }
+.tl::before { content: ""; position: absolute; left: 10px; right: 10px; top: 52px; height: 2px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.tl li { position: relative; display: grid; gap: 10px; align-content: start; }
+.tl .when { font-family: var(--mono); font-size: 15px; color: var(--accent-ink); height: 30px; }
+.tl .pt { width: 22px; height: 22px; border-radius: 50%; background: var(--bg-a); border: 4px solid var(--accent-2); margin-bottom: 14px; position: relative; z-index: 1; }
+.tl li:nth-child(n+4) .pt { border-color: var(--accent); }
+.tl h3 { font-size: 23px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.tl p { font-size: 18px; line-height: 1.42; color: var(--ink-2); }
+.tl .tools { font-family: var(--mono); font-size: 14px; color: var(--muted); }
+
+/* ---- 4m. quiz ---- */
+.quiz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.q { padding: 26px 26px 24px; display: grid; gap: 16px; align-content: start; min-height: 360px; grid-template-rows: auto 1fr auto auto; }
+.q .qn { font-family: var(--mono); font-size: 15px; color: var(--accent-ink); }
+.q h3 { font-size: 22px; font-weight: 600; line-height: 1.4; }
+.q h3 code { font-size: .8em; }
+.reveal {
+  justify-self: start; cursor: pointer; padding: 10px 18px; border-radius: 10px; font-size: 17px; font-weight: 600;
+  background: var(--accent); color: #1E1B4B; border: 0;
+}
+:root[data-theme="light"] .reveal { background: var(--accent-ink); color: #fff; }
+.reveal[aria-expanded="true"] { background: transparent; color: var(--muted); border: 1px solid var(--line-strong); }
+.answer { font-size: 19px; line-height: 1.45; color: var(--ink); padding: 14px 16px; border-radius: 12px; background: var(--glass-strong); border-left: 3px solid var(--accent-2); }
+.answer[hidden] { display: none; }
+.answer:not([hidden]) { animation: rise 320ms var(--ease) both; }
+
+/* ---- 4n. cheat sheet ---- */
+.cheat { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.cheat table { width: 100%; border-collapse: collapse; font-size: 19px; }
+.cheat th, .cheat td { padding: 12px 18px; text-align: left; line-height: 1.3; }
+.cheat thead th { font-size: 14px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+.cheat tbody tr + tr > * { border-top: 1px solid var(--line); }
+.cheat td:first-child { color: var(--ink-2); }
+.cheat td:last-child { font-family: var(--mono); font-size: 16px; color: var(--accent-ink); white-space: nowrap; }
+
+/* ---- 4o. closing ---- */
+.close { --g1x: 20%; --g1y: 20%; --g2x: 100%; --g2y: 100%; }
+.close h2 { font-size: 104px; font-weight: 800; letter-spacing: -.055em; line-height: .92; }
+.close .lede { margin-top: 26px; }
+.next { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: n; }
+.next li { counter-increment: n; display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 18px 22px; font-size: 21px; line-height: 1.4; color: var(--ink-2); }
+.next li::before { content: counter(n); font-family: var(--mono); color: var(--accent-ink); font-size: 18px; padding-top: 2px; }
+.next li b { color: var(--ink); font-weight: 600; display: block; }
+.contact { margin-top: 40px; font-size: 18px; color: var(--muted); }
+.contact b { color: var(--ink); font-weight: 600; }
+
+/* speaker notes live in the slide, shown in the panel */
+.notes { display: none; }
+
+/* =========================================================
+   5. UI CHROME (controls, notes panel, overview)
+   ========================================================= */
+.ui {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 4px; padding: 4px;
+  background: var(--ui-bg); border: 1px solid var(--line); border-radius: 14px;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow);
+}
+.ui button {
+  width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer;
+  background: transparent; border: 0; border-radius: 10px; color: var(--ink-2);
+}
+.ui button:hover { background: var(--glass-strong); color: var(--ink); }
+.ui button[aria-pressed="true"] { color: var(--accent-ink); background: var(--glass-strong); }
+.ui button:disabled { opacity: .35; cursor: default; background: transparent; }
+.ui .ico { width: 20px; height: 20px; }
+#counter { min-width: 84px; text-align: center; font-family: var(--mono); font-size: 14px; color: var(--ink); }
+.ui .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+:fullscreen .ui { opacity: 0; pointer-events: none; transition: opacity 200ms; }
+:fullscreen body.show-ui .ui { opacity: 1; pointer-events: auto; }
+
+#notes-panel {
+  position: fixed; z-index: 25; left: 50%; bottom: 66px; transform: translateX(-50%);
+  width: min(880px, calc(100vw - 32px)); max-height: 34vh; overflow: auto;
+  padding: 18px 22px; border-radius: var(--radius);
+  background: var(--ui-bg); border: 1px solid var(--line-strong); box-shadow: var(--shadow);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  font-size: 17px; line-height: 1.55; color: var(--ink);
+}
+#notes-panel[hidden] { display: none; }
+#notes-panel h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+
+#overview {
+  position: fixed; inset: 0; z-index: 40; overflow: auto;
+  padding: 28px clamp(16px, 3vw, 40px) 40px;
+  background: color-mix(in srgb, var(--letterbox) 94%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+#overview[hidden] { display: none; }
+#overview .ov-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 16px; }
+#overview .ov-head h2 { font-size: 20px; font-weight: 700; }
+#overview .ov-head p { font-size: 14px; color: var(--muted); }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; list-style: none; margin: 0; padding: 0; }
+.thumb {
+  position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; cursor: pointer;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--bg-a);
+}
+.thumb.current { outline: 3px solid var(--accent); outline-offset: 2px; }
+.thumb .slide { opacity: 1 !important; visibility: visible !important; transition: none !important; transform: scale(var(--ts, .2)) !important; transform-origin: 0 0; pointer-events: none; }
+.thumb .slide * { animation: none !important; }
+.thumb .num {
+  position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 2px 8px; border-radius: 6px;
+  font-family: var(--mono); font-size: 12px; background: rgba(15,13,46,.8); color: #F5F3FF;
+}
+
+/* =========================================================
+   6. SMALL SCREENS + REDUCED MOTION
+   ========================================================= */
+@media (max-width: 640px) {
+  .ui { gap: 0; padding: 3px; max-width: calc(100vw - 32px); }
+  .ui button { width: 34px; height: 34px; }
+  #counter { min-width: 66px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 1ms; }
+  .slide, .slide.past { transform: none; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; }
+}
+
+/* =========================================================
+   7. PRINT: one slide per landscape page
+   ========================================================= */
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { width: 1280px; height: auto; overflow: visible; background: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #progress, .ui, #notes-panel, #overview { display: none !important; }
+  #viewport { position: static; }
+  #stage { position: static; transform: none !important; width: 1280px; height: auto; border-radius: 0; box-shadow: none; overflow: visible; }
+  .slide {
+    position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important;
+    break-after: page; page-break-after: always; break-inside: avoid;
+  }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .slide * { animation: none !important; }
+  .glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .answer[hidden] { display: block; }
+  .reveal, .copy { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     ICON SPRITE (inline SVG, referenced with <use>)
+     ========================================================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.6 9.6A1.6 1.6 0 0 0 5.8 21h12.4a1.6 1.6 0 0 0 1.4-2.4L14 9V3M7.2 15h9.6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 17.2h.01"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  </defs>
+</svg>
+
+<div id="progress" role="presentation"></div>
+
+<main id="viewport" aria-label="Presentation">
+<div id="stage">
+
+<!-- =========================================================
+     SLIDES
+     ========================================================= -->
+
+<!-- 1. Title -->
+<section class="slide t-title" data-bare>
+  <div class="s-7 self-c">
+    <h1 class="rise">Python Libraries for Real&#8209;World Work</h1>
+    <p class="sub rise">From a web request to a trained model, one library at a time.</p>
+    <dl class="t-meta rise">
+      <div><dt>Instructor</dt><dd>[Instructor name]</dd></div>
+      <div><dt>Audience</dt><dd>2nd-year computer science</dd></div>
+      <div><dt>Date</dt><dd>24 November 2026</dd></div>
+    </dl>
+  </div>
+  <ul class="imports s-5" aria-hidden="true">
+    <li style="--i:0"><span class="k">import</span> requests</li>
+    <li style="--i:1"><span class="k">from</span> bs4 <span class="k">import</span> BeautifulSoup</li>
+    <li style="--i:2"><span class="k">from</span> pydantic <span class="k">import</span> BaseModel</li>
+    <li style="--i:3"><span class="k">from</span> sqlalchemy <span class="k">import</span> select</li>
+    <li style="--i:4"><span class="k">import</span> numpy <span class="k">as</span> np</li>
+    <li style="--i:5" class="now"><span class="k">import</span> pandas <span class="k">as</span> pd</li>
+    <li style="--i:6"><span class="k">import</span> polars <span class="k">as</span> pl</li>
+    <li style="--i:7"><span class="k">import</span> seaborn <span class="k">as</span> sns</li>
+    <li style="--i:8"><span class="k">from</span> sklearn <span class="k">import</span> pipeline</li>
+    <li style="--i:9"><span class="k">import</span> xgboost <span class="k">as</span> xgb</li>
+    <li style="--i:10"><span class="k">import</span> torch</li>
+    <li style="--i:11"><span class="k">from</span> fastapi <span class="k">import</span> FastAPI</li>
+    <li style="--i:12"><span class="k">import</span> streamlit <span class="k">as</span> st</li>
+  </ul>
+  <aside class="notes">Welcome. Today is a tour of the libraries you will actually meet in internships and jobs. For each one we cover what it is, when to reach for it, a tiny working example, and the mistake people make most.</aside>
+</section>
+
+<!-- 2. Agenda -->
+<section class="slide" data-section="Overview">
+  <div class="s-4 self-c head" style="margin:0">
+    <h2 class="title">Agenda</h2>
+    <p class="lede-sm">Every library gets the same four answers: what it is, when to use it, a working example, and one mistake to avoid.</p>
+  </div>
+  <ol class="agenda s-8 self-c">
+    <li><button type="button" data-goto="s-web"><span class="n">01</span><span class="t">Web apps<span class="libs">flask, fastapi, django, streamlit</span></span><span class="go">Slide 4</span></button></li>
+    <li><button type="button" data-goto="s-data"><span class="n">02</span><span class="t">Data analysis<span class="libs">numpy, pandas, polars, matplotlib, seaborn, plotly</span></span><span class="go">Slide 11</span></button></li>
+    <li><button type="button" data-goto="s-ml"><span class="n">03</span><span class="t">Machine learning<span class="libs">scikit-learn, xgboost, torch, keras</span></span><span class="go">Slide 19</span></button></li>
+    <li><button type="button" data-goto="s-ess"><span class="n">04</span><span class="t">Everyday essentials<span class="libs">requests, bs4, sqlalchemy, pydantic, pytest</span></span><span class="go">Slide 25</span></button></li>
+    <li><button type="button" data-goto="s-all"><span class="n">05</span><span class="t">One project, all together<span class="libs">pipeline, build plan, quiz, cheat sheet</span></span><span class="go">Slide 32</span></button></li>
+  </ol>
+  <aside class="notes">Five parts. The agenda rows are clickable if you want to jump during Q&amp;A. Part five ties everything into one project, so keep that in mind as we go.</aside>
+</section>
+
+<!-- 3. Hero number -->
+<section class="slide" data-section="Overview" style="--g1x:20%;--g1y:30%">
+  <div class="s-7 self-c">
+    <p class="hero-n">600k<small>+</small></p>
+    <p class="hero-cap">projects on the Python Package Index</p>
+  </div>
+  <div class="s-5 self-c hero-side">
+    <p>You will never learn them all, and you don't need to.</p>
+    <p class="lede-sm">A small set covers most real jobs. This course is <b>23 of them</b>: the ones that show up in job ads, tutorials and production code again and again.</p>
+    <div class="term" style="margin-top:4px"><span class="p">$</span> python -m venv .venv</div>
+  </div>
+  <aside class="notes">PyPI has more than six hundred thousand projects. The point: the skill is knowing which small set to reach for. Always install into a virtual environment, one per project.</aside>
+</section>
+
+<!-- 4. Divider: Web -->
+<section class="slide divider" id="s-web" data-section="Web apps" data-part="1" data-bare>
+  <div class="s-9">
+    <h2 class="div-title">Web apps</h2>
+    <p class="lede">Four ways to put Python behind a URL, from a ten-line API to a full product.</p>
+    <div class="term"><span class="p">$</span> pip install flask fastapi django streamlit</div>
+  </div>
+  <aside class="notes">Part one. All four answer HTTP requests, but they make very different trade-offs.</aside>
+</section>
+
+<!-- 5. Web cards -->
+<section class="slide" data-section="Web apps">
+  <div class="s-12 head">
+    <h2 class="title">Four frameworks, four jobs</h2>
+    <p class="lede-sm">Pick by what you're shipping, not by which one is popular this month.</p>
+  </div>
+  <div class="s-12 cards">
+    <article class="card glass">
+      <div class="badge"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg></div>
+      <h3>Flask</h3>
+      <p>A small core you extend piece by piece.</p>
+      <span class="tag">small sites, prototypes</span>
+    </article>
+    <article class="card glass">
+      <div class="badge"><svg class="ico" aria-hidden="true"><use href="#i-bolt"/></svg></div>
+      <h3>FastAPI</h3>
+      <p>Typed, async JSON APIs with docs for free.</p>
+      <span class="tag">APIs, ML serving</span>
+    </article>
+    <article class="card glass">
+      <div class="badge"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg></div>
+      <h3>Django</h3>
+      <p>Database, auth and admin already in the box.</p>
+      <span class="tag">products with users</span>
+    </article>
+    <article class="card glass">
+      <div class="badge"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg></div>
+      <h3>Streamlit</h3>
+      <p>A data app from a plain Python script.</p>
+      <span class="tag">dashboards, demos</span>
+    </article>
+  </div>
+  <aside class="notes">One sentence each. Flask and Django are the classic pair; FastAPI is the modern API choice; Streamlit isn't really a web framework, it's a way for data people to skip front-end work.</aside>
+</section>
+
+<!-- 6. Flask -->
+<section class="slide lib" data-section="Web apps">
+  <div class="lib-info s-5">
+    <h2>Flask<span class="pip">pip install flask</span></h2>
+    <p class="lede">A small web framework: routing, requests and templates. You choose everything else.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You want a small site, internal tool or API, and to learn how HTTP really works.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Shipping with <code>debug=True</code>. The debugger lets visitors run Python on your server. Serve with gunicorn.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="app.py" data-hl="5">
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+@app.get("/hello")
+def hello():
+    name = request.args.get("name", "world")
+    return jsonify(message=f"Hello, {name}!")
+
+if __name__ == "__main__":
+    app.run(debug=True)   # local development only
+</script>
+    <figcaption class="sr-only">Flask app with one GET route that returns JSON.</figcaption>
+  </figure>
+  <aside class="notes">The decorator on line five is the whole idea: a URL maps to a function. Run it, open /hello?name=Sara. Stress the debug warning; it's a real remote-code-execution hole.</aside>
+</section>
+
+<!-- 7. FastAPI -->
+<section class="slide lib flip" data-section="Web apps">
+  <div class="lib-info s-5">
+    <h2>FastAPI<span class="pip">pip install "fastapi[standard]"</span></h2>
+    <p class="lede">An async API framework that turns type hints into validation and live docs at <code class="inl">/docs</code>.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You're building JSON APIs, microservices, or serving an ML model.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Blocking calls like <code>time.sleep()</code> or <code>requests.get()</code> inside <code>async def</code>. They stall every request; use <code>def</code> or httpx.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="main.py" data-hl="11">
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class Item(BaseModel):
+    name: str
+    price: float
+
+@app.post("/items")
+async def create_item(item: Item) -> Item:
+    return item
+
+# run:  fastapi dev main.py
+</script>
+    <figcaption class="sr-only">FastAPI endpoint that validates a JSON body with a Pydantic model.</figcaption>
+  </figure>
+  <aside class="notes">Line eleven: the type hint Item means FastAPI parses, validates and documents the body. Send a price of "abc" and you get a clear 422 error without writing any checks.</aside>
+</section>
+
+<!-- 8. Django -->
+<section class="slide lib" data-section="Web apps">
+  <div class="lib-info s-5">
+    <h2>Django<span class="pip">pip install django</span></h2>
+    <p class="lede">The full kit: ORM, migrations, auth, admin panel and templates in one framework.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>Your app has users, data models and needs an admin back office.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>N+1 queries: reading <code>o.customer</code> in a loop runs one query per row.
+        <pre class="diff"><code><span class="del">Order.objects.all()</span><span class="add">Order.objects.select_related("customer")</span></code></pre></dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="shop/models.py + views.py" data-hl="13">
+# shop/models.py
+from django.db import models
+
+class Product(models.Model):
+    name = models.CharField(max_length=100)
+    price = models.DecimalField(max_digits=8,
+                                decimal_places=2)
+
+# shop/views.py
+from django.http import JsonResponse
+
+def product_list(request):
+    rows = Product.objects.values("name", "price")
+    return JsonResponse(list(rows), safe=False)
+</script>
+    <figcaption class="sr-only">Django model and a view that returns products as JSON.</figcaption>
+  </figure>
+  <aside class="notes">Set-up is startproject, startapp, then makemigrations and migrate. Line thirteen is the ORM: no SQL written. Show the admin site if time allows; it's Django's killer feature.</aside>
+</section>
+
+<!-- 9. Streamlit -->
+<section class="slide lib flip" data-section="Web apps">
+  <div class="lib-info s-5">
+    <h2>Streamlit<span class="pip">pip install streamlit</span></h2>
+    <p class="lede">Turns a Python script into a web app with widgets, charts and tables. No HTML or JavaScript.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You need a dashboard, a model demo, or a quick internal data tool.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Forgetting the script reruns top to bottom on every click. Cache slow loads with <code>@st.cache_data</code>.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="dashboard.py" data-hl="4">
+import pandas as pd
+import streamlit as st
+
+@st.cache_data
+def load(path):
+    return pd.read_csv(path)
+
+st.title("Sales explorer")
+df = load("sales.csv")
+numeric = df.select_dtypes("number").columns
+metric = st.selectbox("Metric", numeric)
+st.line_chart(df[metric])
+st.dataframe(df.head(20))
+
+# run:  streamlit run dashboard.py
+</script>
+    <figcaption class="sr-only">Streamlit dashboard with cached CSV loading, a dropdown and a line chart.</figcaption>
+  </figure>
+  <aside class="notes">Every widget interaction reruns the whole file. Without the cache decorator on line four, a big CSV is reloaded on every dropdown change.</aside>
+</section>
+
+<!-- 10. Web comparison -->
+<section class="slide" data-section="Web apps">
+  <div class="s-12 head" style="margin-bottom:28px">
+    <h2 class="title">Flask vs FastAPI vs Django</h2>
+  </div>
+  <div class="s-12 glass" style="padding:4px 8px">
+    <table class="cmp">
+      <caption class="sr-only">Comparison of Flask, FastAPI and Django</caption>
+      <thead><tr><th scope="col">Question</th><th scope="col"><span class="dot"></span>Flask</th><th scope="col"><span class="dot"></span>FastAPI</th><th scope="col"><span class="dot"></span>Django</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Shape</th><td>Micro-framework</td><td>API framework</td><td>Full-stack framework</td></tr>
+        <tr><th scope="row">Validation</th><td>Bring your own</td><td>From type hints, built in</td><td>Forms and model fields</td></tr>
+        <tr><th scope="row">Async</th><td>Supported, sync first</td><td>Native (ASGI)</td><td>Async views, ORM mostly sync</td></tr>
+        <tr><th scope="row">Database, admin</th><td>Add extensions</td><td>Add SQLAlchemy</td><td>ORM, migrations, admin included</td></tr>
+        <tr><th scope="row">API docs</th><td>Add-on</td><td>Automatic at /docs</td><td>Via Django REST Framework</td></tr>
+        <tr class="pick"><th scope="row">Pick it for</th><td>Small sites, learning</td><td>JSON APIs, ML serving</td><td>Products with users</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes">The bottom row is the takeaway. A common pairing in industry: Django for the main product, FastAPI for the model-serving service next to it.</aside>
+</section>
+
+<!-- 11. Divider: Data -->
+<section class="slide divider" id="s-data" data-section="Data analysis" data-part="2" data-bare>
+  <div class="s-9">
+    <h2 class="div-title">Data analysis</h2>
+    <p class="lede">Arrays, tables and charts: the daily work of turning raw files into answers.</p>
+    <div class="term"><span class="p">$</span> pip install numpy pandas polars matplotlib seaborn plotly</div>
+  </div>
+  <aside class="notes">Part two. NumPy underneath, pandas or Polars for tables, then three ways to draw.</aside>
+</section>
+
+<!-- 12. NumPy -->
+<section class="slide lib" data-section="Data analysis">
+  <div class="lib-info s-5">
+    <h2>NumPy<span class="pip">pip install numpy</span></h2>
+    <p class="lede">Fast n-dimensional arrays and the maths on them. pandas, scikit-learn and PyTorch all build on it.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You do numeric work: statistics, linear algebra, image pixels, simulations.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Python <code>for</code> loops over array elements. Vectorised operations are often 10 to 100 times faster.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="revenue.py" data-hl="6">
+import numpy as np
+
+prices = np.array([12.5, 9.0, 15.25, 7.75])
+qty = np.array([3, 10, 2, 8])
+
+revenue = prices * qty         # element-wise, no loop
+print(revenue.sum())           # 220.0
+print(revenue[revenue > 50])   # [90. 62.]
+
+grid = np.zeros((3, 4))
+grid += np.arange(4)           # broadcasting
+print(grid.shape)              # (3, 4)
+</script>
+    <figcaption class="sr-only">NumPy element-wise multiplication, boolean masking and broadcasting.</figcaption>
+  </figure>
+  <aside class="notes">Three ideas: vectorised maths on line six, boolean masks on line eight, broadcasting on line eleven. If students get these, pandas makes sense.</aside>
+</section>
+
+<!-- 13. pandas -->
+<section class="slide lib flip" data-section="Data analysis">
+  <div class="lib-info s-5">
+    <h2>pandas<span class="pip">pip install pandas</span></h2>
+    <p class="lede">Labelled tables (DataFrames) for loading, cleaning, joining and summarising data.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>Your CSV, Excel or SQL data fits in memory, and in most notebooks.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Chained assignment. It writes to a temporary copy, so nothing changes.
+        <pre class="diff"><code><span class="del">df[df.total > 100]["tier"] = "big"</span><span class="add">df.loc[df.total > 100, "tier"] = "big"</span></code></pre></dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="orders.py" data-hl="11">
+import pandas as pd
+
+df = pd.read_csv("orders.csv", parse_dates=["date"])
+df["total"] = df["price"] * df["qty"]
+
+monthly = (
+    df.groupby(df["date"].dt.to_period("M"))["total"]
+      .sum()
+      .reset_index()
+)
+df.loc[df["total"] > 100, "tier"] = "big"
+print(monthly.head())
+</script>
+    <figcaption class="sr-only">pandas: read a CSV, add a column, group by month, and assign with loc.</figcaption>
+  </figure>
+  <aside class="notes">Since pandas 3.0, copy-on-write is the default, so chained assignment never updates the original. Line eleven is the habit to build: always .loc with row filter and column together.</aside>
+</section>
+
+<!-- 14. Polars -->
+<section class="slide lib" data-section="Data analysis">
+  <div class="lib-info s-5">
+    <h2>Polars<span class="pip">pip install polars</span></h2>
+    <p class="lede">A DataFrame library written in Rust, with a lazy query engine that uses every CPU core.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>Files are large or pandas is slow, especially group-bys and joins.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Row-wise Python functions with <code>map_elements()</code>. They run one row at a time; write <code>pl.col()</code> expressions.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="regions.py" data-hl="4">
+import polars as pl
+
+result = (
+    pl.scan_csv("orders.csv")          # lazy: nothing read yet
+      .filter(pl.col("qty") > 0)
+      .with_columns(total=pl.col("price") * pl.col("qty"))
+      .group_by("region")
+      .agg(pl.col("total").sum())
+      .sort("total", descending=True)
+      .collect()                       # optimise, then run
+)
+print(result)
+</script>
+    <figcaption class="sr-only">Polars lazy query: scan, filter, compute, group and collect.</figcaption>
+  </figure>
+  <aside class="notes">scan_csv builds a query plan instead of loading the file. collect() optimises the whole plan, pushing the filter down, and runs it in parallel.</aside>
+</section>
+
+<!-- 15. pandas vs Polars -->
+<section class="slide" data-section="Data analysis">
+  <div class="s-12 head" style="margin-bottom:28px">
+    <h2 class="title">pandas vs Polars</h2>
+  </div>
+  <div class="s-12 glass" style="padding:4px 8px">
+    <table class="cmp">
+      <caption class="sr-only">Comparison of pandas and Polars</caption>
+      <thead><tr><th scope="col">Question</th><th scope="col"><span class="dot"></span>pandas</th><th scope="col"><span class="dot"></span>Polars</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Engine</th><td>NumPy or Arrow, mostly one core</td><td>Rust on Arrow memory, all cores</td></tr>
+        <tr><th scope="row">Execution</th><td>Eager: each line runs now</td><td>Lazy or eager; lazy plans get optimised</td></tr>
+        <tr><th scope="row">Style</th><td>Row index, method chains</td><td>Expressions, no index</td></tr>
+        <tr><th scope="row">Large files</th><td>Must fit in memory</td><td>Streams with <code class="inl">scan_*</code></td></tr>
+        <tr><th scope="row">Ecosystem</th><td>Accepted everywhere</td><td>Growing; <code class="inl">.to_pandas()</code> bridges the gap</td></tr>
+        <tr class="pick"><th scope="row">Choose when</th><td>Team code, notebooks, compatibility</td><td>Big data, speed-critical pipelines</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes">Not a war: learn pandas first because every library accepts it, then reach for Polars when a job gets slow. Converting between them is one method call.</aside>
+</section>
+
+<!-- 16. Matplotlib -->
+<section class="slide lib flip" data-section="Data analysis">
+  <div class="lib-info s-5">
+    <h2>Matplotlib<span class="pip">pip install matplotlib</span></h2>
+    <p class="lede">The foundation of Python plotting: full control over every line, label and pixel.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You need static figures for reports and papers, or a custom chart type.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Mixing <code>plt.*</code> calls with <code>ax.*</code> calls. Pick the object API, <code>fig, ax</code>, and stay with it.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="sales_chart.py" data-hl="6">
+import matplotlib.pyplot as plt
+
+months = ["Jan", "Feb", "Mar", "Apr"]
+sales = [120, 135, 160, 150]
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(months, sales, marker="o")
+ax.set_title("Monthly sales")
+ax.set_ylabel("Units")
+fig.tight_layout()
+fig.savefig("sales.png", dpi=150)
+</script>
+    <figcaption class="sr-only">Matplotlib line chart using the figure and axes API, saved as PNG.</figcaption>
+  </figure>
+  <aside class="notes">Line six gives you explicit figure and axes objects. Everything after talks to ax. This scales to subplots; the plt-only style falls apart there.</aside>
+</section>
+
+<!-- 17. Seaborn -->
+<section class="slide lib" data-section="Data analysis">
+  <div class="lib-info s-5">
+    <h2>Seaborn<span class="pip">pip install seaborn</span></h2>
+    <p class="lede">Statistical charts on top of Matplotlib, with good defaults, driven straight from a DataFrame.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You're exploring distributions and relationships: box, violin, heatmap, pair plots.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Passing wide tables. Seaborn expects long (tidy) data; reshape with <code>df.melt()</code> first.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="tips.py" data-hl="7">
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+tips = sns.load_dataset("tips")
+sns.set_theme(style="whitegrid")
+
+ax = sns.scatterplot(data=tips, x="total_bill", y="tip",
+                     hue="time", size="size")
+ax.set_title("Tips vs bill")
+plt.show()
+</script>
+    <figcaption class="sr-only">Seaborn scatter plot coloured by time and sized by party size.</figcaption>
+  </figure>
+  <aside class="notes">Column names in, chart out. Seaborn returns a Matplotlib axes, so all the Matplotlib customisation still works.</aside>
+</section>
+
+<!-- 18. Plotly -->
+<section class="slide lib flip" data-section="Data analysis">
+  <div class="lib-info s-5">
+    <h2>Plotly<span class="pip">pip install plotly</span></h2>
+    <p class="lede">Interactive, zoomable charts that run in the browser and export to a single HTML file.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>People will hover and explore: dashboards, demos, shared reports.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Hundreds of thousands of points as SVG. Pass <code>render_mode="webgl"</code> or aggregate first.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="gapminder.py" data-hl="5">
+import plotly.express as px
+
+df = px.data.gapminder().query("year == 2007")
+
+fig = px.scatter(
+    df, x="gdpPercap", y="lifeExp",
+    size="pop", color="continent",
+    hover_name="country", log_x=True,
+)
+fig.write_html("gapminder.html")
+fig.show()
+</script>
+    <figcaption class="sr-only">Plotly Express bubble chart of GDP versus life expectancy, exported to HTML.</figcaption>
+  </figure>
+  <aside class="notes">Plotly Express has the same mental model as Seaborn, columns to visual channels, but the result is interactive. The HTML file opens anywhere without Python.</aside>
+</section>
+
+<!-- 19. Divider: ML -->
+<section class="slide divider" id="s-ml" data-section="Machine learning" data-part="3" data-bare>
+  <div class="s-9">
+    <h2 class="div-title">Machine learning</h2>
+    <p class="lede">From a five-line classifier to a neural network you train yourself.</p>
+    <div class="term"><span class="p">$</span> pip install scikit-learn xgboost torch keras</div>
+  </div>
+  <aside class="notes">Part three. Four libraries, two families: classical ML and deep learning.</aside>
+</section>
+
+<!-- 20. ML spectrum -->
+<section class="slide" data-section="Machine learning">
+  <div class="s-12 head" style="margin-bottom:24px">
+    <h2 class="title">Choose by the shape of your data</h2>
+    <p class="lede-sm">Start on the left. Move right only when the data, or the results, push you there.</p>
+  </div>
+  <figure class="s-12 spectrum" aria-label="Spectrum from classical machine learning to deep learning" style="margin-inline:0">
+    <div class="track"></div>
+    <div class="mk top" style="left:10%"><b>scikit-learn</b><span>baselines, pipelines</span><i></i></div>
+    <div class="mk down" style="left:34%"><i></i><b>XGBoost</b><span>accuracy on tables</span></div>
+    <div class="mk top" style="left:66%"><b>Keras</b><span>standard networks, fast</span><i></i></div>
+    <div class="mk down" style="left:90%"><i></i><b>PyTorch</b><span>custom models, research</span></div>
+    <figcaption class="ends">
+      <p><b>Tabular data</b>Rows and columns, thousands to millions of rows. Trains on a laptop CPU in seconds.</p>
+      <p><b>Unstructured data</b>Images, text, audio. Needs lots of data and usually a GPU.</p>
+    </figcaption>
+  </figure>
+  <aside class="notes">Most business data is tabular, and gradient-boosted trees still beat neural networks there in many cases. Deep learning wins on images, text and audio.</aside>
+</section>
+
+<!-- 21. scikit-learn -->
+<section class="slide lib" data-section="Machine learning">
+  <div class="lib-info s-5">
+    <h2>scikit&#8209;learn<span class="pip">pip install scikit-learn</span></h2>
+    <p class="lede">Classical machine learning behind one API: <code class="inl">fit</code>, <code class="inl">predict</code>, <code class="inl">score</code>.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You classify, regress or cluster tabular data, or need preprocessing and cross-validation.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Data leakage: scaling or encoding before the split. Put preprocessing inside a <code>Pipeline</code>.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="iris.py" data-hl="11">
+from sklearn.datasets import load_iris
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+X, y = load_iris(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+
+model = make_pipeline(StandardScaler(), LogisticRegression())
+model.fit(X_train, y_train)
+print(f"accuracy: {model.score(X_test, y_test):.2f}")
+</script>
+    <figcaption class="sr-only">scikit-learn pipeline with a scaler and logistic regression on the iris dataset.</figcaption>
+  </figure>
+  <aside class="notes">Line eleven: the scaler lives inside the pipeline, so it only ever learns from training data. Every scikit-learn model swaps in at that same spot.</aside>
+</section>
+
+<!-- 22. XGBoost -->
+<section class="slide lib flip" data-section="Machine learning">
+  <div class="lib-info s-5">
+    <h2>XGBoost<span class="pip">pip install xgboost</span></h2>
+    <p class="lede">Gradient-boosted decision trees, a frequent winner on tabular data.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>A linear model or random forest isn't accurate enough on your table.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Early-stopping on the test set. Its score stops being honest; hold out a separate validation split.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="housing.py" data-hl="12">
+import xgboost as xgb
+from sklearn.datasets import fetch_california_housing
+from sklearn.model_selection import train_test_split
+
+X, y = fetch_california_housing(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y)
+X_tr, X_val, y_tr, y_val = train_test_split(X_tr, y_tr)
+
+model = xgb.XGBRegressor(n_estimators=500, learning_rate=0.05,
+                         max_depth=6, early_stopping_rounds=50)
+model.fit(X_tr, y_tr,
+          eval_set=[(X_val, y_val)], verbose=False)
+print(model.best_iteration, model.score(X_te, y_te))
+</script>
+    <figcaption class="sr-only">XGBoost regressor with early stopping on a validation split and a final test score.</figcaption>
+  </figure>
+  <aside class="notes">Three splits: train, validation for early stopping on line twelve, and a test set touched exactly once on the last line. XGBoost follows the scikit-learn API, so it drops into pipelines.</aside>
+</section>
+
+<!-- 23. PyTorch -->
+<section class="slide lib" data-section="Machine learning">
+  <div class="lib-info s-5">
+    <h2>PyTorch<span class="pip">pip install torch</span></h2>
+    <p class="lede">Tensors with automatic gradients, plus the building blocks for neural networks.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You work on deep learning: vision, language, custom architectures, research code.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Forgetting gradients add up between steps by default.
+        <pre class="diff"><code><span class="del">loss.backward(); opt.step()</span><span class="add">opt.zero_grad(); loss.backward(); opt.step()</span></code></pre></dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="train.py" data-hl="14">
+import torch
+from torch import nn
+
+model = nn.Sequential(
+    nn.Linear(4, 16), nn.ReLU(), nn.Linear(16, 3),
+)
+loss_fn = nn.CrossEntropyLoss()
+opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+
+X = torch.randn(64, 4)
+y = torch.randint(0, 3, (64,))
+
+for epoch in range(100):
+    opt.zero_grad()
+    loss = loss_fn(model(X), y)
+    loss.backward()
+    opt.step()
+print(loss.item())
+</script>
+    <figcaption class="sr-only">PyTorch training loop for a small two-layer network on random data.</figcaption>
+  </figure>
+  <aside class="notes">You write the training loop yourself: zero, forward, loss, backward, step. That's more code than Keras, and that control is exactly why researchers like it. At inference also use model.eval() and torch.no_grad().</aside>
+</section>
+
+<!-- 24. Keras -->
+<section class="slide lib flip" data-section="Machine learning">
+  <div class="lib-info s-5">
+    <h2>Keras<span class="pip">pip install keras tensorflow</span></h2>
+    <p class="lede">A high-level neural network API. Keras 3 runs on TensorFlow, JAX or PyTorch.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You want a standard network trained quickly, with very little code.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>A loss that doesn't match your labels. Integer labels need <code>sparse_categorical_crossentropy</code>.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="mnist.py" data-hl="15">
+import keras
+from keras import layers
+
+data = keras.datasets.mnist.load_data()
+(x_train, y_train), (x_test, y_test) = data
+x_train, x_test = x_train / 255.0, x_test / 255.0
+
+model = keras.Sequential([
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),
+    layers.Dense(128, activation="relu"),
+    layers.Dense(10, activation="softmax"),
+])
+model.compile(optimizer="adam",
+              loss="sparse_categorical_crossentropy",
+              metrics=["accuracy"])
+model.fit(x_train, y_train, epochs=3, validation_split=0.1)
+model.evaluate(x_test, y_test)
+</script>
+    <figcaption class="sr-only">Keras sequential model trained on MNIST digits.</figcaption>
+  </figure>
+  <aside class="notes">Compare with the PyTorch slide: fit() hides the loop. MNIST labels are integers 0 to 9, so line fifteen must be the sparse loss; the non-sparse version expects one-hot vectors.</aside>
+</section>
+
+<!-- 25. Divider: Essentials -->
+<section class="slide divider" id="s-ess" data-section="Everyday essentials" data-part="4" data-bare>
+  <div class="s-9">
+    <h2 class="div-title">Everyday essentials</h2>
+    <p class="lede">The quiet libraries in almost every project: fetch, parse, store, validate, test.</p>
+    <div class="term"><span class="p">$</span> pip install requests beautifulsoup4 sqlalchemy pydantic pytest</div>
+  </div>
+  <aside class="notes">Part four. None of these are glamorous, and all of them show up in real codebases constantly.</aside>
+</section>
+
+<!-- 26. requests -->
+<section class="slide lib" data-section="Everyday essentials">
+  <div class="lib-info s-5">
+    <h2>requests<span class="pip">pip install requests</span></h2>
+    <p class="lede">The standard way to make HTTP calls from Python, in readable lines.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You call REST APIs, download files, or post to webhooks.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>No timeout. A slow server can hang your script forever.
+        <pre class="diff"><code><span class="del">requests.get(url)</span><span class="add">requests.get(url, timeout=10)</span></code></pre></dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="stars.py" data-hl="6">
+import requests
+
+resp = requests.get(
+    "https://api.github.com/repos/python/cpython",
+    headers={"Accept": "application/vnd.github+json"},
+    timeout=10,
+)
+resp.raise_for_status()      # turn 4xx/5xx into an exception
+repo = resp.json()
+print(repo["stargazers_count"])
+</script>
+    <figcaption class="sr-only">requests GET call to the GitHub API with a timeout and status check.</figcaption>
+  </figure>
+  <aside class="notes">Two habits on one slide: always set a timeout, line six, and always call raise_for_status so a 404 doesn't silently become bad data.</aside>
+</section>
+
+<!-- 27. BeautifulSoup -->
+<section class="slide lib flip" data-section="Everyday essentials">
+  <div class="lib-info s-5">
+    <h2>BeautifulSoup<span class="pip">pip install beautifulsoup4</span></h2>
+    <p class="lede">Parses messy HTML into a tree you can search with CSS selectors.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>You need data from static pages that have no API.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Scraping JavaScript-rendered pages: it only sees the raw HTML. And check robots.txt and rate-limit.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="quotes.py" data-hl="8">
+import requests
+from bs4 import BeautifulSoup
+
+url = "https://quotes.toscrape.com"
+html = requests.get(url, timeout=10).text
+soup = BeautifulSoup(html, "html.parser")
+
+for q in soup.select("div.quote"):
+    text = q.select_one("span.text").get_text(strip=True)
+    author = q.select_one("small.author").get_text()
+    print(f"{author}: {text}")
+</script>
+    <figcaption class="sr-only">BeautifulSoup scraping quotes and authors with CSS selectors.</figcaption>
+  </figure>
+  <aside class="notes">quotes.toscrape.com exists for practice, so it's safe to demo. If the data isn't in View Source, BeautifulSoup can't see it; you'd need the site's API or a browser tool like Playwright.</aside>
+</section>
+
+<!-- 28. SQLAlchemy -->
+<section class="slide lib" data-section="Everyday essentials">
+  <div class="lib-info s-4">
+    <h2>SQLAlchemy<span class="pip">pip install sqlalchemy</span></h2>
+    <p class="lede">SQL toolkit and ORM: Python classes become tables, queries stay SQL-shaped.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>Your app talks to SQLite, PostgreSQL or MySQL.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Building SQL with f-strings. That's SQL injection; <code>select()</code> binds values safely.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-8">
+<script type="text/x-python" data-file="db.py" data-hl="19">
+from sqlalchemy import String, create_engine, select
+from sqlalchemy.orm import (DeclarativeBase, Mapped,
+                            Session, mapped_column)
+
+class Base(DeclarativeBase):
+    pass
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50))
+
+engine = create_engine("sqlite:///app.db")
+Base.metadata.create_all(engine)
+
+with Session(engine) as session:
+    session.add(User(name="Ada"))
+    session.commit()
+    stmt = select(User).where(User.name == "Ada")
+    users = session.scalars(stmt).all()
+</script>
+    <figcaption class="sr-only">SQLAlchemy 2.0 typed model, table creation, insert and select.</figcaption>
+  </figure>
+  <aside class="notes">This is the 2.0 style with Mapped type hints. Line nineteen looks like Python but compiles to a parameterised SQL query, which is why it's injection-safe. Switching to PostgreSQL is a one-line change to the engine URL.</aside>
+</section>
+
+<!-- 29. Pydantic -->
+<section class="slide lib flip" data-section="Everyday essentials">
+  <div class="lib-info s-5">
+    <h2>Pydantic<span class="pip">pip install pydantic</span></h2>
+    <p class="lede">Data validation from type hints: parse, convert and reject bad input at the edge.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>Data comes from outside: API bodies, config files, scraped rows, LLM output.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>v1 habits in v2. <code>.dict()</code> and <code>.parse_obj()</code> are deprecated; use <code>model_dump()</code> and <code>model_validate()</code>.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="signup.py" data-hl="10">
+from datetime import date
+from pydantic import BaseModel, Field, ValidationError
+
+class Signup(BaseModel):
+    name: str = Field(min_length=1)
+    age: int = Field(ge=13)
+    joined: date
+
+raw = {"name": "Ada", "age": "36", "joined": "2026-11-24"}
+user = Signup.model_validate(raw)
+print(user.age + 1)          # 37, converted from "36"
+
+try:
+    Signup(name="", age=9, joined="soon")
+except ValidationError as err:
+    print(err.error_count())   # 3
+</script>
+    <figcaption class="sr-only">Pydantic model that converts valid input and reports three errors for bad input.</figcaption>
+  </figure>
+  <aside class="notes">Two behaviours: sensible conversion, the string "36" becomes an int, and loud failure with every problem listed at once. FastAPI uses exactly this under the hood.</aside>
+</section>
+
+<!-- 30. pytest -->
+<section class="slide lib" data-section="Everyday essentials">
+  <div class="lib-info s-5">
+    <h2>pytest<span class="pip">pip install pytest</span></h2>
+    <p class="lede">Python's most-used test runner: plain functions and plain <code class="inl">assert</code>.</p>
+    <dl class="facts">
+      <div><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><dt>Use it when</dt><dd>Always. Run it on every commit, locally and in CI.</dd></div>
+      <div class="warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><dt>Avoid</dt><dd>Comparing floats with <code>==</code>. <code>0.1 + 0.2 != 0.3</code>; use <code>pytest.approx()</code>.</dd></div>
+    </dl>
+  </div>
+  <figure class="s-7">
+<script type="text/x-python" data-file="test_pricing.py" data-hl="15">
+import pytest
+from pricing import apply_discount
+
+def test_ten_percent_off():
+    assert apply_discount(100, 0.10) == 90
+
+@pytest.mark.parametrize("rate", [-0.1, 1.5])
+def test_invalid_rate_raises(rate):
+    with pytest.raises(ValueError):
+        apply_discount(100, rate)
+
+def test_float_total():
+    total = apply_discount(19.99, 0.15)
+    # 16.9915, not exactly 16.99
+    assert total == pytest.approx(16.99, abs=0.01)
+
+# run:  pytest -q
+</script>
+    <figcaption class="sr-only">pytest tests with parametrize, raises and approx.</figcaption>
+  </figure>
+  <aside class="notes">Three tools beyond assert: parametrize runs one test with many inputs, raises checks errors, approx handles floats. Have students write the apply_discount function to make these pass.</aside>
+</section>
+
+<!-- 31. Quote -->
+<section class="slide quote" data-section="Everyday essentials">
+  <figure class="s-8" style="margin:0;align-self:center">
+    <span class="mark" aria-hidden="true">&ldquo;</span>
+    <blockquote><p>Errors should never pass silently.</p></blockquote>
+    <figcaption>Tim Peters, <cite>The Zen of Python</cite> (PEP 20)</figcaption>
+  </figure>
+  <p class="s-4 aside">Pydantic, <code class="inl">raise_for_status()</code> and pytest exist to make that line true in your project.</p>
+  <aside class="notes">Type import this in any Python shell to see the full Zen. The essentials in part four are mostly about failing loudly and early.</aside>
+</section>
+
+<!-- 32. Divider: Together -->
+<section class="slide divider" id="s-all" data-section="All together" data-part="5" data-bare>
+  <div class="s-9">
+    <h2 class="div-title">One project, all together</h2>
+    <p class="lede">A used-car price predictor, built from the libraries you've just seen.</p>
+    <div class="term"><span class="p">$</span> pip install -r requirements.txt</div>
+  </div>
+  <aside class="notes">Part five. One realistic project that touches nearly every library from today.</aside>
+</section>
+
+<!-- 33. Pipeline diagram -->
+<section class="slide" data-section="All together" style="--g1x:50%;--g1y:0%">
+  <div class="s-12 head" style="margin-bottom:26px">
+    <h2 class="title">The pipeline</h2>
+    <p class="lede-sm">Each box hands the next one a concrete thing. The orange text is what it hands over.</p>
+  </div>
+  <figure class="s-12" style="margin:0">
+    <svg class="pipe" viewBox="0 0 1120 380" role="img" aria-labelledby="pipe-t pipe-d">
+      <title id="pipe-t">Used-car price predictor pipeline</title>
+      <desc id="pipe-d">Collect with requests and BeautifulSoup produces HTML. Validate with Pydantic produces typed rows. Store with SQLAlchemy produces a SQLite table. Analyse with pandas or Polars and NumPy produces a clean DataFrame. Model with scikit-learn and XGBoost produces model.pkl. Serve with FastAPI produces a POST /predict endpoint. Show with Streamlit and Plotly produces a dashboard. pytest checks every stage.</desc>
+      <defs>
+        <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0 0 10 5 0 10z"/></marker>
+      </defs>
+      <!-- flow arrows between nodes -->
+      <g>
+        <path class="flow" d="M138 105H160" marker-end="url(#arrowhead)"/>
+        <path class="flow" d="M302 105H324" marker-end="url(#arrowhead)"/>
+        <path class="flow" d="M466 105H488" marker-end="url(#arrowhead)"/>
+        <path class="flow" d="M630 105H652" marker-end="url(#arrowhead)"/>
+        <path class="flow" d="M794 105H816" marker-end="url(#arrowhead)"/>
+        <path class="flow" d="M958 105H980" marker-end="url(#arrowhead)"/>
+      </g>
+      <!-- nodes: x = k*164 -->
+      <g>
+        <rect class="node" x="0" y="20" width="138" height="170" rx="16"/>
+        <text class="step" x="18" y="48">1</text>
+        <text class="stage" x="18" y="80">Collect</text>
+        <text class="lib" x="18" y="108">requests</text>
+        <text class="lib" x="18" y="128">BeautifulSoup</text>
+        <line class="sep" x1="18" x2="120" y1="148" y2="148"/>
+        <text class="out" x="18" y="172">raw HTML</text>
+      </g>
+      <g>
+        <rect class="node" x="164" y="20" width="138" height="170" rx="16"/>
+        <text class="step" x="182" y="48">2</text>
+        <text class="stage" x="182" y="80">Validate</text>
+        <text class="lib" x="182" y="108">Pydantic</text>
+        <line class="sep" x1="182" x2="284" y1="148" y2="148"/>
+        <text class="out" x="182" y="172">typed rows</text>
+      </g>
+      <g>
+        <rect class="node" x="328" y="20" width="138" height="170" rx="16"/>
+        <text class="step" x="346" y="48">3</text>
+        <text class="stage" x="346" y="80">Store</text>
+        <text class="lib" x="346" y="108">SQLAlchemy</text>
+        <line class="sep" x1="346" x2="448" y1="148" y2="148"/>
+        <text class="out" x="346" y="172">cars table</text>
+      </g>
+      <g>
+        <rect class="node" x="492" y="20" width="138" height="170" rx="16"/>
+        <text class="step" x="510" y="48">4</text>
+        <text class="stage" x="510" y="80">Analyse</text>
+        <text class="lib" x="510" y="108">pandas, Polars</text>
+        <text class="lib" x="510" y="128">NumPy</text>
+        <line class="sep" x1="510" x2="612" y1="148" y2="148"/>
+        <text class="out" x="510" y="172">features</text>
+      </g>
+      <g>
+        <rect class="node hot" x="656" y="20" width="138" height="170" rx="16"/>
+        <text class="step" x="674" y="48">5</text>
+        <text class="stage" x="674" y="80">Model</text>
+        <text class="lib" x="674" y="108">scikit-learn</text>
+        <text class="lib" x="674" y="128">XGBoost</text>
+        <line class="sep" x1="674" x2="776" y1="148" y2="148"/>
+        <text class="out" x="674" y="172">model.pkl</text>
+      </g>
+      <g>
+        <rect class="node" x="820" y="20" width="138" height="170" rx="16"/>
+        <text class="step" x="838" y="48">6</text>
+        <text class="stage" x="838" y="80">Serve</text>
+        <text class="lib" x="838" y="108">FastAPI</text>
+        <line class="sep" x1="838" x2="940" y1="148" y2="148"/>
+        <text class="out" x="838" y="172">POST /predict</text>
+      </g>
+      <g>
+        <rect class="node" x="984" y="20" width="136" height="170" rx="16"/>
+        <text class="step" x="1002" y="48">7</text>
+        <text class="stage" x="1002" y="80">Show</text>
+        <text class="lib" x="1002" y="108">Streamlit</text>
+        <text class="lib" x="1002" y="128">Plotly</text>
+        <line class="sep" x1="1002" x2="1102" y1="148" y2="148"/>
+        <text class="out" x="1002" y="172">dashboard</text>
+      </g>
+      <!-- pytest spans every stage -->
+      <g>
+        <path class="tick" d="M69 190V270M233 190V270M397 190V270M561 190V270M725 190V270M889 190V270M1052 190V270"/>
+        <rect class="bar" x="0" y="270" width="1120" height="76" rx="16"/>
+        <text class="bar-t" x="30" y="316"><tspan class="m">pytest</tspan><tspan dx="16">checks every stage: parsers, schemas, queries, features, model quality, endpoints</tspan></text>
+      </g>
+    </svg>
+  </figure>
+  <aside class="notes">Walk left to right and name the hand-off each time. The model box is highlighted because it's the part people obsess over, yet it's one of seven stages. pytest underneath is not optional.</aside>
+</section>
+
+<!-- 34. Timeline -->
+<section class="slide" data-section="All together">
+  <div class="s-12 head" style="margin-bottom:22px">
+    <h2 class="title">Build it in one weekend</h2>
+    <p class="lede-sm">Work in this order. Each step produces something you can check before moving on.</p>
+  </div>
+  <ol class="s-12 tl">
+    <li><span class="when">Sat 09:00</span><span class="pt"></span><h3>Scrape listings</h3><p>Fifty pages of make, year, mileage, price.</p><span class="tools">requests, bs4</span></li>
+    <li><span class="when">Sat 11:30</span><span class="pt"></span><h3>Validate and store</h3><p>Reject broken rows; save the rest.</p><span class="tools">pydantic, sqlalchemy</span></li>
+    <li><span class="when">Sat 14:00</span><span class="pt"></span><h3>Explore and clean</h3><p>Outliers, missing values, price by age.</p><span class="tools">pandas, seaborn</span></li>
+    <li><span class="when">Sun 09:00</span><span class="pt"></span><h3>Train and compare</h3><p>Linear baseline first, then boosted trees.</p><span class="tools">sklearn, xgboost</span></li>
+    <li><span class="when">Sun 13:00</span><span class="pt"></span><h3>Serve predictions</h3><p>One endpoint, validated input, JSON out.</p><span class="tools">fastapi</span></li>
+    <li><span class="when">Sun 16:00</span><span class="pt"></span><h3>Test and demo</h3><p>Green tests, then a slider-driven demo.</p><span class="tools">pytest, streamlit</span></li>
+  </ol>
+  <aside class="notes">Saturday is data, Sunday is model and product. Point out step four: always train a dumb baseline first, so you know whether XGBoost actually helped.</aside>
+</section>
+
+<!-- 35. Quiz -->
+<section class="slide" data-section="All together">
+  <div class="s-12 head" style="margin-bottom:26px">
+    <h2 class="title">Quick check</h2>
+    <p class="lede-sm">Answer out loud first, then reveal.</p>
+  </div>
+  <div class="s-12 quiz">
+    <article class="q glass">
+      <span class="qn">Question 1</span>
+      <h3>You need a JSON API with automatic request validation and interactive docs. Which framework?</h3>
+      <button class="reveal" type="button" aria-expanded="false" aria-controls="a1">Show answer</button>
+      <p class="answer" id="a1" hidden><b>FastAPI.</b> Type hints and Pydantic give validation, and docs appear at /docs.</p>
+    </article>
+    <article class="q glass">
+      <span class="qn">Question 2</span>
+      <h3><code class="inl">df[df.a &gt; 1]["b"] = 0</code> changes nothing. What should you write instead?</h3>
+      <button class="reveal" type="button" aria-expanded="false" aria-controls="a2">Show answer</button>
+      <p class="answer" id="a2" hidden><b><code class="inl">df.loc[df.a &gt; 1, "b"] = 0</code></b>. Chained assignment writes to a copy.</p>
+    </article>
+    <article class="q glass">
+      <span class="qn">Question 3</span>
+      <h3>Your model scored 99% in testing but fails in production. You scaled all the data before splitting. What went wrong?</h3>
+      <button class="reveal" type="button" aria-expanded="false" aria-controls="a3">Show answer</button>
+      <p class="answer" id="a3" hidden><b>Data leakage.</b> Fit preprocessing on training data only, inside a scikit-learn Pipeline.</p>
+    </article>
+  </div>
+  <aside class="notes">Give ten seconds per question. Question three is the one that bites people in real jobs; spend a minute on why the test score lied.</aside>
+</section>
+
+<!-- 36. Cheat sheet -->
+<section class="slide" data-section="All together">
+  <div class="s-12 head" style="margin-bottom:22px">
+    <h2 class="title">Cheat sheet</h2>
+  </div>
+  <div class="s-12 cheat">
+    <div class="glass" style="padding:6px 6px 10px">
+      <table>
+        <caption class="sr-only">Tasks and libraries, part one</caption>
+        <thead><tr><th scope="col">I need to</th><th scope="col">Reach for</th></tr></thead>
+        <tbody>
+          <tr><td>Ship a small site or API fast</td><td>flask</td></tr>
+          <tr><td>Serve JSON with validation and docs</td><td>fastapi</td></tr>
+          <tr><td>Build an app with users and admin</td><td>django</td></tr>
+          <tr><td>Share an interactive data app</td><td>streamlit</td></tr>
+          <tr><td>Do fast maths on arrays</td><td>numpy</td></tr>
+          <tr><td>Clean and reshape tables</td><td>pandas, polars</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="glass" style="padding:6px 6px 10px">
+      <table>
+        <caption class="sr-only">Tasks and libraries, part two</caption>
+        <thead><tr><th scope="col">I need to</th><th scope="col">Reach for</th></tr></thead>
+        <tbody>
+          <tr><td>Make a report chart</td><td>matplotlib, seaborn</td></tr>
+          <tr><td>Make an interactive chart</td><td>plotly</td></tr>
+          <tr><td>Train a model on a table</td><td>sklearn, xgboost</td></tr>
+          <tr><td>Train a neural network</td><td>torch, keras</td></tr>
+          <tr><td>Call an API or scrape a page</td><td>requests, bs4</td></tr>
+          <tr><td>Store, validate and test</td><td>sqlalchemy, pydantic, pytest</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">This is the slide to screenshot. Twelve everyday needs, each mapped to the library to start with.</aside>
+</section>
+
+<!-- 37. Closing -->
+<section class="slide close" data-section="All together">
+  <div class="s-6 self-c">
+    <h2>Questions?</h2>
+    <p class="lede">Thank you. The best way to learn these is to build one small thing with each.</p>
+    <p class="contact"><b>[Instructor name]</b><br>[email or office hours]</p>
+  </div>
+  <div class="s-6 self-c">
+    <ol class="next">
+      <li class="glass"><span><b>Pick a dataset you care about</b>Sports, prices, weather, your own spending.</span></li>
+      <li class="glass"><span><b>Build the seven-stage pipeline</b>Small and ugly is fine. Finished beats perfect.</span></li>
+      <li class="glass"><span><b>Write one test per stage</b>Then refactor without fear.</span></li>
+    </ol>
+  </div>
+  <aside class="notes">Open the floor. If nobody asks, ask them which library they'll try first this week and why.</aside>
+</section>
+
+</div>
+</main>
+
+<!-- speaker notes panel (N) -->
+<section id="notes-panel" aria-live="polite" aria-label="Speaker notes" hidden>
+  <h2 id="notes-title">Notes</h2>
+  <p id="notes-body"></p>
+</section>
+
+<!-- overview grid (O) -->
+<section id="overview" aria-label="Slide overview" hidden>
+  <div class="ov-head">
+    <h2>All slides</h2>
+    <p>Choose a slide, or press O or Esc to close.</p>
+  </div>
+  <ol class="thumbs" id="thumbs"></ol>
+</section>
+
+<!-- controls -->
+<nav class="ui" aria-label="Presentation controls">
+  <button type="button" id="prev" aria-label="Previous slide"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+  <span id="counter" aria-live="polite">01 / 37</span>
+  <button type="button" id="next" aria-label="Next slide"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" id="btn-overview" aria-label="Slide overview (O)" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
+  <button type="button" id="btn-notes" aria-label="Speaker notes (N)" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-notes"/></svg></button>
+  <button type="button" id="btn-theme" aria-label="Switch to light theme (T)"><svg class="ico" aria-hidden="true"><use href="#i-theme"/></svg></button>
+  <button type="button" id="btn-fs" aria-label="Fullscreen (F)" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></button>
+</nav>
+
+<script>
+/* =========================================================
+   CODE HIGHLIGHTING (tiny Python tokenizer)
+   ========================================================= */
+(function () {
+  const KW = new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case".split(" "));
+  const BI = new Set("print len range list dict set tuple int float str bool self super open isinstance enumerate zip sum min max type".split(" "));
+  const TOKEN = /(#.*)|((?:[rRbBuUfF]{1,2})?(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(@[A-Za-z_][\w.]*)|(\b\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?\b)|([A-Za-z_]\w*)/g;
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  function highlight(src) {
+    let out = "", last = 0, prev = "";
+    src.replace(TOKEN, (m, com, str, deco, num, word, offset) => {
+      out += esc(src.slice(last, offset));
+      last = offset + m.length;
+      let cls = "";
+      if (com) cls = "t-com";
+      else if (str) cls = "t-str";
+      else if (deco) cls = "t-dec";
+      else if (num) cls = "t-num";
+      else if (KW.has(word)) cls = "t-kw";
+      else if (prev === "def" || prev === "class") cls = "t-fn";
+      else if (BI.has(word)) cls = "t-bi";
+      else if (src[offset + m.length] === "(") cls = "t-call";
+      out += cls ? `<span class="${cls}">${esc(m)}</span>` : esc(m);
+      prev = word || "";
+      return m;
+    });
+    return out + esc(src.slice(last));
+  }
+
+  function dedent(text) {
+    const lines = text.replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
+    const pad = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+    return lines.map(l => l.slice(pad)).join("\n");
+  }
+
+  document.querySelectorAll('script[type="text/x-python"]').forEach(node => {
+    const raw = dedent(node.textContent);
+    const keys = (node.dataset.hl || "").split(",").map(Number);
+    const file = node.dataset.file || "example.py";
+    const lines = highlight(raw).split("\n");
+    const body = lines.map((l, i) =>
+      `<span class="ln${keys.includes(i + 1) ? " key" : ""}"><span class="no" aria-hidden="true">${i + 1}</span><span class="lc">${l || " "}</span></span>`
+    ).join("");
+
+    const panel = document.createElement("div");
+    panel.className = "code";
+    panel.innerHTML =
+      `<div class="code-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>` +
+      `<span class="code-file">${esc(file)}</span>` +
+      `<button type="button" class="copy" aria-label="Copy ${esc(file)} to clipboard"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>` +
+      `<pre tabindex="0" aria-label="Code listing ${esc(file)}"><code>${body}</code></pre>`;
+    panel.querySelector(".copy").dataset.code = raw;
+    node.replaceWith(panel);
+  });
+
+  /* copy to clipboard */
+  document.addEventListener("click", e => {
+    const btn = e.target.closest(".copy");
+    if (!btn) return;
+    const text = btn.dataset.code;
+    const done = () => {
+      btn.classList.add("done");
+      btn.querySelector("span").textContent = "Copied";
+      setTimeout(() => { btn.classList.remove("done"); btn.querySelector("span").textContent = "Copy"; }, 1600);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+    } else fallback(text, done);
+  });
+  function fallback(text, done) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch (_) {}
+    ta.remove();
+  }
+})();
+
+/* =========================================================
+   NAVIGATION, SCALING, OVERVIEW, NOTES, THEME
+   ========================================================= */
+(function () {
+  const root = document.documentElement;
+  const stage = document.getElementById("stage");
+  const viewport = document.getElementById("viewport");
+  const slides = Array.from(stage.querySelectorAll(":scope > .slide"));
+  const total = slides.length;
+  const pad = n => String(n).padStart(2, "0");
+  const $ = id => document.getElementById(id);
+  const counter = $("counter"), progress = $("progress");
+  const notesPanel = $("notes-panel"), notesBody = $("notes-body"), notesTitle = $("notes-title");
+  const overview = $("overview"), thumbs = $("thumbs");
+  const PARTS = ["Web apps", "Data analysis", "Machine learning", "Everyday essentials", "All together"];
+  let current = 0;
+
+  /* --- slide decoration: footers, part markers, aria --- */
+  slides.forEach((s, i) => {
+    s.setAttribute("aria-roledescription", "slide");
+    s.setAttribute("aria-label", `${i + 1} of ${total}`);
+    if (!s.hasAttribute("data-bare")) {
+      const f = document.createElement("footer");
+      f.className = "slide-foot";
+      f.innerHTML = `<span>Python Libraries for Real-World Work</span><span>${s.dataset.section || ""}</span><span>${pad(i + 1)} / ${pad(total)}</span>`;
+      s.appendChild(f);
+    }
+    if (s.dataset.part) {
+      const p = Number(s.dataset.part);
+      const ol = document.createElement("ol");
+      ol.className = "parts";
+      ol.setAttribute("aria-label", `Part ${p} of ${PARTS.length}`);
+      ol.innerHTML = PARTS.map((name, k) =>
+        `<li class="${k + 1 === p ? "on" : k + 1 < p ? "done" : ""}"${k + 1 === p ? ' aria-current="step"' : ""}>${name}</li>`).join("");
+      s.appendChild(ol);
+    }
+  });
+
+  /* --- scale the 1280x720 stage to fit, with letterboxing --- */
+  function fit() {
+    const fs = !!document.fullscreenElement;
+    const gutter = innerWidth < 640 ? 16 : 28;
+    const uiH = fs ? 0 : 60;
+    viewport.style.bottom = uiH + "px";
+    const s = Math.min((innerWidth - gutter * 2) / 1280, (innerHeight - uiH - gutter * 2) / 720);
+    stage.style.setProperty("--scale", Math.max(s, 0.1));
+  }
+  addEventListener("resize", fit);
+  document.addEventListener("fullscreenchange", () => {
+    fit();
+    $("btn-fs").setAttribute("aria-pressed", String(!!document.fullscreenElement));
+  });
+
+  /* --- go to a slide --- */
+  function go(i) {
+    i = Math.max(0, Math.min(total - 1, i));
+    slides.forEach((s, k) => {
+      const on = k === i;
+      s.classList.toggle("active", on);
+      s.classList.toggle("past", k < i);
+      s.toggleAttribute("inert", !on);
+      s.setAttribute("aria-hidden", String(!on));
+    });
+    current = i;
+    counter.textContent = `${pad(i + 1)} / ${pad(total)}`;
+    progress.style.transform = `scaleX(${(i + 1) / total})`;
+    if (location.hash !== "#" + (i + 1)) history.replaceState(null, "", "#" + (i + 1));
+    $("prev").disabled = i === 0;
+    $("next").disabled = i === total - 1;
+    const h = slides[i].querySelector("h1, h2");
+    document.title = (h ? h.textContent.trim() + " | " : "") + "Python Libraries for Real-World Work";
+    updateNotes();
+  }
+  const next = () => go(current + 1);
+  const prev = () => go(current - 1);
+  const fromHash = () => {
+    const n = parseInt(location.hash.slice(1), 10);
+    return Number.isFinite(n) ? n - 1 : 0;
+  };
+  addEventListener("hashchange", () => { const n = fromHash(); if (n !== current) go(n); });
+
+  /* --- speaker notes --- */
+  function updateNotes() {
+    const n = slides[current].querySelector(".notes");
+    notesTitle.textContent = `Notes for slide ${current + 1}`;
+    notesBody.textContent = n ? n.textContent.trim() : "No notes for this slide.";
+  }
+  function toggleNotes(force) {
+    const show = force ?? notesPanel.hidden;
+    notesPanel.hidden = !show;
+    $("btn-notes").setAttribute("aria-pressed", String(show));
+  }
+
+  /* --- overview grid --- */
+  let built = false;
+  function buildOverview() {
+    slides.forEach((s, i) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "thumb";
+      const h = s.querySelector("h1, h2");
+      b.setAttribute("aria-label", `Go to slide ${i + 1}${h ? ": " + h.textContent.trim() : ""}`);
+      const clone = s.cloneNode(true);
+      clone.classList.remove("active", "past");
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      clone.querySelectorAll(".notes").forEach(el => el.remove());
+      clone.removeAttribute("aria-label");
+      clone.removeAttribute("aria-roledescription");
+      clone.setAttribute("aria-hidden", "true");
+      clone.setAttribute("inert", "");
+      b.appendChild(clone);
+      const num = document.createElement("span");
+      num.className = "num"; num.textContent = pad(i + 1); num.setAttribute("aria-hidden", "true");
+      b.appendChild(num);
+      b.addEventListener("click", () => { go(i); toggleOverview(false); });
+      li.appendChild(b); thumbs.appendChild(li);
+    });
+    built = true;
+  }
+  function sizeThumbs() {
+    const t = thumbs.querySelector(".thumb");
+    if (t) thumbs.style.setProperty("--ts", t.clientWidth / 1280);
+  }
+  function toggleOverview(force) {
+    const show = force ?? overview.hidden;
+    if (show && !built) buildOverview();
+    overview.hidden = !show;
+    $("btn-overview").setAttribute("aria-pressed", String(show));
+    if (show) {
+      sizeThumbs();
+      const items = thumbs.querySelectorAll(".thumb");
+      items.forEach((t, k) => { t.classList.toggle("current", k === current); t.toggleAttribute("aria-current", k === current); });
+      items[current].focus();
+      items[current].scrollIntoView({ block: "center" });
+    } else {
+      $("btn-overview").focus({ preventScroll: true });
+    }
+  }
+  addEventListener("resize", () => { if (!overview.hidden) sizeThumbs(); });
+
+  /* --- theme --- */
+  function setTheme(t) {
+    root.dataset.theme = t;
+    $("btn-theme").setAttribute("aria-label", t === "light" ? "Switch to dark theme (T)" : "Switch to light theme (T)");
+    try { localStorage.setItem("pylib-deck-theme", t); } catch (_) {}
+  }
+  let saved = null;
+  try { saved = localStorage.getItem("pylib-deck-theme"); } catch (_) {}
+  setTheme(saved === "light" ? "light" : "dark");
+
+  /* --- fullscreen --- */
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) root.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  }
+
+  /* --- keyboard --- */
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    const onButton = tag === "BUTTON";
+    const k = e.key;
+
+    if (k === "Escape") {
+      if (!overview.hidden) { toggleOverview(false); return; }
+      if (!notesPanel.hidden) { toggleNotes(false); return; }
+      return; // the browser exits fullscreen itself
+    }
+    if (k === "o" || k === "O") { e.preventDefault(); toggleOverview(); return; }
+    if (!overview.hidden) return; // let Tab/Enter work inside the grid
+
+    switch (k) {
+      case "ArrowRight": case "ArrowDown": case "PageDown":
+        e.preventDefault(); next(); break;
+      case "ArrowLeft": case "ArrowUp": case "PageUp":
+        e.preventDefault(); prev(); break;
+      case " ":
+        if (onButton) return;
+        e.preventDefault(); e.shiftKey ? prev() : next(); break;
+      case "Home": e.preventDefault(); go(0); break;
+      case "End": e.preventDefault(); go(total - 1); break;
+      case "f": case "F": e.preventDefault(); toggleFullscreen(); break;
+      case "n": case "N": e.preventDefault(); toggleNotes(); break;
+      case "t": case "T": e.preventDefault(); setTheme(root.dataset.theme === "light" ? "dark" : "light"); break;
+    }
+  });
+
+  /* --- click left / right edges --- */
+  viewport.addEventListener("click", e => {
+    if (e.target.closest("button, a, pre, table, .diff, input, summary")) return;
+    if (String(getSelection()).length) return;
+    const x = e.clientX / innerWidth;
+    if (x < 0.2) prev();
+    else if (x > 0.8) next();
+  });
+
+  /* --- swipe on touch screens --- */
+  let tx = 0, ty = 0, tracking = false;
+  viewport.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || e.target.closest("pre, .diff")) { tracking = false; return; }
+    tracking = true; tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, { passive: true });
+  viewport.addEventListener("touchend", e => {
+    if (!tracking) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) dx < 0 ? next() : prev();
+  }, { passive: true });
+
+  /* --- show controls briefly when the mouse moves in fullscreen --- */
+  let uiTimer;
+  document.addEventListener("mousemove", () => {
+    if (!document.fullscreenElement) return;
+    document.body.classList.add("show-ui");
+    clearTimeout(uiTimer);
+    uiTimer = setTimeout(() => document.body.classList.remove("show-ui"), 1800);
+  });
+
+  /* --- buttons --- */
+  $("prev").addEventListener("click", prev);
+  $("next").addEventListener("click", next);
+  $("btn-overview").addEventListener("click", () => toggleOverview());
+  $("btn-notes").addEventListener("click", () => toggleNotes());
+  $("btn-theme").addEventListener("click", () => setTheme(root.dataset.theme === "light" ? "dark" : "light"));
+  $("btn-fs").addEventListener("click", toggleFullscreen);
+
+  /* agenda rows jump to their section */
+  document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
+    const target = document.getElementById(b.dataset.goto);
+    if (target) go(slides.indexOf(target));
+  }));
+
+  /* quiz reveal */
+  document.querySelectorAll(".reveal").forEach(b => b.addEventListener("click", () => {
+    const a = document.getElementById(b.getAttribute("aria-controls"));
+    const open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", String(open));
+    b.textContent = open ? "Hide answer" : "Show answer";
+    a.hidden = !open;
+  }));
+
+  /* print: show every slide (handled in CSS) and keep state */
+  addEventListener("beforeprint", () => slides.forEach(s => s.removeAttribute("aria-hidden")));
+  addEventListener("afterprint", () => go(current));
+
+  fit();
+  go(fromHash());
+})();
+</script>
+</body>
+</html>

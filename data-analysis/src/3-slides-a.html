@@ -1,0 +1,323 @@
+</head>
+<body>
+<div class="viewport">
+<main class="stage" id="stage">
+<div class="slides" id="slides">
+
+<!-- 1 title -->
+<section class="slide dark s-title" data-part="0" data-hook="title" aria-label="Title">
+  <div class="grid">
+    <div class="left">
+      <h1>Data analysis, step by step</h1>
+      <p class="sub" data-a="up" data-delay="900">Nine stages that turn a messy spreadsheet into an answer you can defend. We follow one small dataset the whole way.</p>
+      <div class="foot" data-a="fade" data-delay="1100">
+        <span><b>Running example</b>Baghdad apartment listings</span>
+        <span><b>Tools</b>Python, pandas, scikit-learn</span>
+      </div>
+    </div>
+    <div class="right" data-a="fade" data-delay="300">
+      <table class="tbl" id="titleTbl" aria-label="Raw apartment listings"></table>
+      <div class="legend"><span><i></i>Something is wrong in this cell</span></div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>عن ماذا يتكلم هذا العرض؟</h4>
+    <p>تحليل البيانات ليس خطوة واحدة، بل <b>سلسلة خطوات</b> مرتبة. كل خطوة تجهّز البيانات للخطوة التي بعدها.</p>
+    <p>سنأخذ جدولاً صغيراً لشقق في بغداد (المنطقة، المساحة، عدد الغرف، سنة البناء، السعر)، ونتابعه من أول خطوة إلى آخر خطوة.</p>
+    <div class="eg"><strong>انظر للجدول على اليمين</strong>الخلايا المعلَّمة فيها مشاكل: قيمة مفقودة، رقم مستحيل، صف مكرر، أو كتابة غير موحدة. هذه البيانات "الخام" هي ما نستلمه عادة في الواقع.</div>
+  </aside>
+</section>
+
+<!-- 2 map -->
+<section class="slide" data-part="0" data-stagger="160" aria-label="The nine stages">
+  <div class="head">
+    <h2>Nine stages, in order</h2>
+    <p class="lede">Each stage hands cleaner, better-shaped data to the next. Select a stage to jump to it.</p>
+  </div>
+  <div class="map" data-build="up">
+    <button data-go="3"><span class="i">1</span><span class="t">Define the question</span><span class="d">What decision does this support?</span></button>
+    <button data-go="4"><span class="i">2</span><span class="t">Collect and profile</span><span class="d">Get the data, then measure it</span></button>
+    <button data-go="6" class="heavy"><span class="i">3</span><span class="t">Clean</span><span class="d">Fix what is wrong in the rows</span></button>
+    <button data-go="10" class="heavy"><span class="i">4</span><span class="t">Preprocess</span><span class="d">Make it readable by a model</span></button>
+    <button data-go="14"><span class="i">5</span><span class="t">Explore (EDA)</span><span class="d">Look before you model</span></button>
+    <button data-go="18"><span class="i">6</span><span class="t">Engineer features</span><span class="d">Create better inputs</span></button>
+    <button data-go="20"><span class="i">7</span><span class="t">Select features</span><span class="d">Keep the inputs that help</span></button>
+    <button data-go="21"><span class="i">8</span><span class="t">Model and evaluate</span><span class="d">Train, then test honestly</span></button>
+    <button data-go="24"><span class="i">9</span><span class="t">Communicate</span><span class="d">Explain, deploy, monitor</span></button>
+  </div>
+  <div class="map-note" data-a="fade" data-delay="900">
+    <span class="sw"></span>
+    <p class="sm">Cleaning and preparing data is where most of the hours go. In Anaconda's 2020 survey, practitioners said loading and cleaning data took about 45% of their time.</p>
+  </div>
+  <aside class="ex">
+    <h4>الخطوات التسع</h4>
+    <ol>
+      <li><b>حدد السؤال:</b> ماذا نريد أن نعرف بالضبط؟</li>
+      <li><b>اجمع البيانات وافحصها:</b> من أين نأتي بها، وما شكلها؟</li>
+      <li><b>التنظيف:</b> إصلاح الأخطاء في الصفوف.</li>
+      <li><b>المعالجة المسبقة:</b> تحويل البيانات لشكل يفهمه النموذج (أرقام، مقاييس متقاربة).</li>
+      <li><b>التحليل الاستكشافي EDA:</b> رسم البيانات وفهمها.</li>
+      <li><b>هندسة الميزات:</b> صنع أعمدة جديدة مفيدة.</li>
+      <li><b>اختيار الميزات:</b> نحتفظ بالأعمدة المفيدة فقط.</li>
+      <li><b>بناء النموذج وتقييمه.</b></li>
+      <li><b>عرض النتائج</b> ونشر النموذج ومراقبته.</li>
+    </ol>
+    <div class="eg"><strong>معلومة</strong>الخطوتان 3 و 4 (المعلَّمتان بالأصفر) تأخذان أغلب وقت المحلل، تقريباً نصف الوقت.</div>
+  </aside>
+</section>
+
+<!-- 3 stage 1 -->
+<section class="slide dark" data-part="1" aria-label="Stage 1: Define the question">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="1">1</div><div class="of">Stage 1 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Define the question</div><p class="q">What decision will this analysis support?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Turn a vague wish into something you can measure</h3>
+      <div class="qa" data-build="up">
+        <div class="row h"><span></span><span>Vague</span><span>Answerable</span></div>
+        <div class="row"><span>Question</span><span class="no">Tell me about house prices</span><span>Predict the asking price of an apartment in Baghdad from its listing</span></div>
+        <div class="row"><span>Target</span><span class="no">Prices in general</span><span>The <b>price</b> column, in millions of IQD</span></div>
+        <div class="row"><span>Unit of data</span><span class="no">The market</span><span>One row per listing</span></div>
+        <div class="row"><span>Success</span><span class="no">A good model</span><span>Typical error under 25 M IQD on listings the model has never seen</span></div>
+      </div>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 1: حدد السؤال</h4>
+    <p>قبل أن نلمس البيانات، يجب أن نعرف <b>ماذا نريد بالضبط</b>. السؤال الغامض يعطي تحليلاً بلا فائدة.</p>
+    <ul>
+      <li><b>السؤال:</b> نريد توقع سعر الشقة من معلوماتها.</li>
+      <li><b>الهدف (Target):</b> العمود الذي نريد توقعه، هنا هو السعر.</li>
+      <li><b>وحدة البيانات:</b> كل صف = إعلان شقة واحدة.</li>
+      <li><b>مقياس النجاح:</b> رقم واضح، مثلاً: الخطأ أقل من 25 مليون دينار.</li>
+    </ul>
+    <div class="eg"><strong>تشبيه</strong>مثل الطبيب: لا يطلب كل الفحوصات عشوائياً، بل يحدد أولاً ماذا يبحث عنه.</div>
+  </aside>
+</section>
+
+<!-- 4 stage 2 -->
+<section class="slide dark" data-part="2" aria-label="Stage 2: Collect and profile">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="2">2</div><div class="of">Stage 2 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Collect and profile</div><p class="q">Where does the data come from, and what does each column mean?</p></div>
+    </div>
+    <div class="body">
+      <div class="src" data-build="up">
+        <div><b>Files</b><p>CSV, Excel, JSON exports</p><code>pd.read_csv()</code></div>
+        <div><b>Databases</b><p>Company tables queried with SQL</p><code>pd.read_sql()</code></div>
+        <div><b>APIs</b><p>Services that return JSON</p><code>requests.get()</code></div>
+        <div><b>Web pages</b><p>Listings sites, if their terms allow it</p><code>BeautifulSoup</code></div>
+      </div>
+      <h3 data-a="fade" data-delay="500" style="margin-bottom:12px">Write a data dictionary first</h3>
+      <table class="dict" data-a="up" data-delay="600">
+        <tr><td>id</td><td>integer</td><td>Listing number, should be unique</td></tr>
+        <tr><td>district</td><td>category</td><td>Karrada, Mansour, Zayouna, Jadriya, Adhamiya</td></tr>
+        <tr><td>area_m2</td><td>number</td><td>Floor area in square metres</td></tr>
+        <tr><td>rooms</td><td>integer</td><td>Bedrooms, at least 1</td></tr>
+        <tr><td>built</td><td>year</td><td>Year of construction</td></tr>
+        <tr><td>price</td><td>number</td><td>Asking price in millions of IQD. This is the target.</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 2: جمع البيانات</h4>
+    <p>البيانات تأتي من مصادر مختلفة: <b>ملفات</b> (CSV, Excel)، <b>قواعد بيانات</b> (SQL)، <b>واجهات API</b>، أو <b>مواقع الإنترنت</b>.</p>
+    <p><b>قاموس البيانات</b> هو جدول صغير يشرح كل عمود: اسمه، نوعه، ومعناه، وما هي القيم المقبولة فيه.</p>
+    <div class="eg"><strong>لماذا القاموس مهم؟</strong>لأنه يخبرنا ما هو "الطبيعي". مثلاً: عدد الغرف يجب أن يكون 1 أو أكثر، إذن أي صف فيه 0 غرف هو خطأ.</div>
+  </aside>
+</section>
+
+<!-- 5 profile -->
+<section class="slide" data-part="2" aria-label="Profiling the data">
+  <div class="head">
+    <h2>Profile before you touch anything</h2>
+  </div>
+  <div class="grid profile fill">
+    <div class="stack">
+      <pre class="code" data-a="up"><span class="k">import</span> pandas <span class="k">as</span> pd
+df = pd.<span class="f">read_csv</span>(<span class="s">"listings.csv"</span>)
+
+df.<span class="f">shape</span>            <span class="c"># rows, columns</span>
+df.<span class="f">info</span>()           <span class="c"># types, non-null counts</span>
+df.<span class="f">describe</span>()       <span class="c"># min, mean, max</span>
+df.<span class="f">isna</span>().<span class="f">sum</span>()     <span class="c"># missing per column</span>
+df.<span class="f">duplicated</span>().<span class="f">sum</span>()</pre>
+      <pre class="out" data-a="up" data-delay="200">&lt;class 'DataFrame'&gt;  10 rows, 6 columns
+ #  Column    Non-Null  Dtype
+ 0  id        10        int64
+ 1  district  10        object
+ 2  area_m2   10        <span class="bad">object</span>   &lt;- should be a number
+ 3  rooms     10        int64
+ 4  built      <span class="bad">9</span>        float64
+ 5  price      <span class="bad">9</span>        float64</pre>
+    </div>
+    <div>
+      <h3 data-a="fade" data-delay="300" style="margin-bottom:10px">What the profile tells us</h3>
+      <ul class="finds" data-build="up">
+        <li><span><b>area_m2</b> is stored as text, so something like <span class="mono">"130 m2"</span> is hiding in it.</span></li>
+        <li><span><b>built</b> and <b>price</b> each have one missing value. A missing price is a missing target.</span></li>
+        <li><span><b>rooms</b> has a minimum of 0, which the dictionary says is impossible.</span></li>
+        <li><span>Once converted to numbers, <b>area_m2</b> has a maximum of 9999, a typical placeholder for "unknown".</span></li>
+        <li><span>One row is an exact duplicate, and <b>district</b> has 7 spellings for 5 places.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>افحص البيانات أولاً</h4>
+    <p>قبل التنظيف، نستخدم أوامر بسيطة في pandas لنعرف حالة البيانات:</p>
+    <ul>
+      <li><code>shape</code>: كم صف وكم عمود.</li>
+      <li><code>info()</code>: نوع كل عمود، وكم قيمة غير فارغة فيه.</li>
+      <li><code>describe()</code>: أصغر قيمة، أكبر قيمة، والمعدل.</li>
+      <li><code>isna().sum()</code>: عدد القيم المفقودة في كل عمود.</li>
+    </ul>
+    <div class="eg"><strong>لاحظ</strong>عمود المساحة نوعه <code>object</code> أي نص! السبب أن أحد الصفوف مكتوب فيه "130 m2" بدل الرقم 130. هذه أول مشكلة اكتشفناها بدون أن نفتح الملف بعيننا.</div>
+  </aside>
+</section>
+
+<!-- 6 stage 3 -->
+<section class="slide dark" data-part="3" aria-label="Stage 3: Clean">
+  <div class="opener">
+    <div class="num">
+      <div><div class="digit" data-n="3">3</div><div class="of">Stage 3 of 9</div></div>
+      <div data-a="up" data-delay="150"><div class="name">Clean</div><p class="q">Which rows and values are wrong, and what is the right fix for each?</p></div>
+    </div>
+    <div class="body">
+      <h3 data-a="fade" data-delay="250">Six problems you will meet in almost every dataset</h3>
+      <ul class="ticks" data-build="up">
+        <li><span class="k">dup</span><span><b>Duplicate rows</b>The same listing entered twice counts twice in every average.</span></li>
+        <li><span class="k">type</span><span><b>Wrong types</b>Numbers stored as text, like <span class="mono">"130 m2"</span>, dates stored as strings.</span></li>
+        <li><span class="k">text</span><span><b>Inconsistent labels</b><span class="mono">"mansour"</span>, <span class="mono">"MANSOUR"</span> and <span class="mono">" Mansour"</span> become three groups.</span></li>
+        <li><span class="k">fake</span><span><b>Placeholders</b>9999, 0 or -1 meaning "unknown". They look valid and are not.</span></li>
+        <li><span class="k">NaN</span><span><b>Missing values</b>Most models refuse to train on them.</span></li>
+        <li><span class="k">far</span><span><b>Outliers</b>Extreme values. Some are errors, some are the most interesting rows.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>الخطوة 3: التنظيف</h4>
+    <p>التنظيف يعني إصلاح الأخطاء الموجودة داخل البيانات. أشهر 6 مشاكل:</p>
+    <ol>
+      <li><b>صفوف مكررة:</b> نفس الشقة مكتوبة مرتين.</li>
+      <li><b>نوع خاطئ:</b> رقم مكتوب كنص.</li>
+      <li><b>كتابة غير موحدة:</b> "mansour" و "MANSOUR" يعتبرها الحاسوب شيئين مختلفين.</li>
+      <li><b>قيم وهمية:</b> مثل 9999 أو 0 بمعنى "لا نعرف".</li>
+      <li><b>قيم مفقودة (NaN):</b> خلايا فارغة.</li>
+      <li><b>قيم شاذة (Outliers):</b> أرقام بعيدة جداً عن الباقي.</li>
+    </ol>
+    <div class="eg"><strong>قاعدة ذهبية</strong>"Garbage in, garbage out": إذا أدخلت بيانات سيئة للنموذج، ستخرج نتائج سيئة مهما كان النموذج قوياً.</div>
+  </aside>
+</section>
+
+<!-- 7 clean demo -->
+<section class="slide" data-part="3" data-hook="clean" aria-label="Cleaning the table, step by step">
+  <div class="head" style="margin-bottom:28px">
+    <h2>Clean the table one fix at a time</h2>
+  </div>
+  <div class="grid cleaner fill">
+    <div data-a="fade">
+      <table class="tbl" id="cleanTbl" aria-live="polite" aria-label="Apartment listings being cleaned"></table>
+    </div>
+    <div data-a="up" data-delay="150">
+      <div class="steps-wrap"><span class="step-mark" id="stepMark" aria-hidden="true"></span><ol class="steps-list" id="cleanSteps">
+        <li><span><b>Drop duplicates</b>Row 101 appears twice</span></li>
+        <li><span><b>Fix types</b>Strip units, convert to numbers</span></li>
+        <li><span><b>Standardise labels</b>Trim spaces, one capitalisation</span></li>
+        <li><span><b>Mark placeholders as missing</b>9999 m² and 0 rooms</span></li>
+        <li><span><b>Handle missing values</b>Fill inputs, drop rows with no target</span></li>
+        <li><span><b>Flag outliers</b>Check them, do not delete them blindly</span></li>
+      </ol></div>
+      <div class="controls">
+        <button class="btn solid" id="cleanNext">Next fix</button>
+        <button class="btn" id="cleanReset">Start over</button>
+      </div>
+      <pre class="code fix-code" id="cleanCode"><span class="c"># press Next fix</span></pre>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>تنظيف الجدول خطوة بخطوة</h4>
+    <p>اضغط زر <b>Next fix</b> لترى كل إصلاح. الخلايا التي تتغير تظهر بالأصفر.</p>
+    <ol>
+      <li>نحذف الصف المكرر (101).</li>
+      <li>نحول "130 m2" إلى الرقم 130.</li>
+      <li>نوحد أسماء المناطق: "mansour" و "MANSOUR" تصبح "Mansour".</li>
+      <li>9999 و 0 غرف ليست بيانات حقيقية، نحولها إلى "مفقود" NaN.</li>
+      <li>نملأ الخلايا المفقودة بالوسيط (median). أما الصف الذي ليس فيه سعر، فنحذفه لأن السعر هو ما نريد تعلمه.</li>
+      <li>السعر 2950 كبير جداً، نعلّمه ونتحقق منه، ولا نحذفه مباشرة.</li>
+    </ol>
+    <div class="eg"><strong>مهم</strong>الترتيب مهم: لو ملأنا القيم المفقودة قبل أن نحول 9999 إلى مفقود، سيدخل الرقم 9999 في حساب الوسيط ويفسد النتيجة.</div>
+  </aside>
+</section>
+
+<!-- 8 missing -->
+<section class="slide" data-part="3" aria-label="Missing values">
+  <div class="head" style="margin-bottom:32px">
+    <h2>Missing values: first ask why they are missing</h2>
+  </div>
+  <div class="mech" data-build="up">
+    <div><b>MCAR</b><span class="full">Missing completely at random</span><p>A form crashed for a random 2% of users. Dropping or filling barely biases anything.</p></div>
+    <div><b>MAR</b><span class="full">Missing at random, given other columns</span><p>Older buildings more often lack a <span class="mono">built</span> year. Fill using the related columns.</p></div>
+    <div><b>MNAR</b><span class="full">Missing not at random</span><p>Sellers of expensive flats hide the price. The missingness itself carries information.</p></div>
+  </div>
+  <table class="opts" data-a="up" data-delay="400">
+    <thead><tr><th>Strategy</th><th>pandas / scikit-learn</th><th>Use it when</th></tr></thead>
+    <tbody>
+      <tr><td>Drop rows</td><td><code>df.dropna(subset=["price"])</code></td><td>The target is missing, or very few rows are affected</td></tr>
+      <tr><td>Median or mode</td><td><code>df["built"].fillna(df["built"].median())</code></td><td>Numbers with outliers (median), or categories (mode)</td></tr>
+      <tr><td>Group median</td><td><code>df.groupby("district")["area_m2"].transform("median")</code></td><td>The value depends on a group, like area by district</td></tr>
+      <tr><td>Model-based</td><td><code>KNNImputer()</code>, <code>IterativeImputer()</code></td><td>Several related columns can predict the gap</td></tr>
+      <tr><td>Add a flag</td><td><code>df["built_missing"] = df["built"].isna()</code></td><td>Missingness might itself predict the target (MNAR)</td></tr>
+    </tbody>
+  </table>
+  <aside class="ex">
+    <h4>القيم المفقودة</h4>
+    <p>أولاً نسأل: <b>لماذا</b> القيمة مفقودة؟ هناك 3 أنواع:</p>
+    <ul>
+      <li><b>MCAR:</b> مفقودة بالصدفة تماماً. لا مشكلة كبيرة.</li>
+      <li><b>MAR:</b> فقدانها مرتبط بعمود آخر نعرفه (مثل: البيوت القديمة غالباً بدون سنة بناء).</li>
+      <li><b>MNAR:</b> فقدانها مرتبط بالقيمة نفسها (مثل: أصحاب الشقق الغالية يخفون السعر).</li>
+    </ul>
+    <p>ثم نختار الحل: حذف الصف، الملء بالوسيط أو المنوال، الملء حسب المجموعة، أو استخدام نموذج للتخمين.</p>
+    <div class="eg"><strong>لماذا الوسيط وليس المعدل؟</strong>لو عندنا أسعار: 100، 120، 130، 5000. المعدل = 1337 (غير منطقي)، أما الوسيط = 125 (قريب من الواقع). الوسيط لا يتأثر بالقيم الشاذة.</div>
+  </aside>
+</section>
+
+<!-- 9 outliers -->
+<section class="slide" data-part="3" aria-label="Outliers">
+  <div class="head">
+    <h2>Outliers: an error, or the most interesting row?</h2>
+  </div>
+  <div class="grid box-wrap fill">
+    <div data-a="fade">
+      <svg class="chart" id="boxSvg" viewBox="0 0 860 360" role="img" aria-label="Box plot of apartment prices with the IQR fences marked; one listing at 2950 lies far beyond the upper fence"></svg>
+    </div>
+    <div>
+      <div class="rule" data-a="up" data-delay="200">
+        <b class="sm">The IQR rule</b>
+        <span class="f">Q1 − 1.5 × IQR</span>
+        <span class="f">Q3 + 1.5 × IQR</span>
+        <span class="xs muted">IQR = Q3 − Q1. Points beyond the fences are flagged. For roughly normal data a z-score above 3 works too.</span>
+      </div>
+      <ul class="decide" data-build="up">
+        <li><b>Impossible value</b>A 9999 m² flat, a negative age. Treat as missing.</li>
+        <li><b>Real but rare</b>A penthouse in Jadriya. Keep it, or cap it (winsorise) if it dominates the model.</li>
+        <li><b>Different population</b>A whole building sold as one listing. Remove it and say so in your report.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="ex">
+    <h4>القيم الشاذة (Outliers)</h4>
+    <p>القيمة الشاذة هي رقم بعيد جداً عن باقي الأرقام. نكتشفها بقاعدة <b>IQR</b>:</p>
+    <ul>
+      <li><b>Q1</b> = الربع الأول (25% من البيانات أقل منه).</li>
+      <li><b>Q3</b> = الربع الثالث (75% من البيانات أقل منه).</li>
+      <li><b>IQR = Q3 − Q1</b>، أي عرض "الصندوق" في الرسم.</li>
+      <li>أي قيمة أبعد من 1.5 × IQR عن الصندوق نعتبرها شاذة.</li>
+    </ul>
+    <p>بعدها نقرر: هل هي <b>خطأ</b> (نحذفها أو نجعلها مفقودة) أم <b>حقيقية</b> (نحتفظ بها)؟</p>
+    <div class="eg"><strong>مثال</strong>سعر 2950 مليون قد يكون بنتهاوس حقيقي في الجادرية. حذفه بدون تفكير يعني أن النموذج لن يتعلم أبداً عن الشقق الفاخرة.</div>
+  </aside>
+</section>

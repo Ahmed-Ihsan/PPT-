@@ -1,0 +1,1219 @@
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const docMQ = matchMedia('(max-width: 820px)');
+  const rmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const isDoc = () => docMQ.matches;
+  const calm = () => rmMQ.matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const EASE = 'cubic-bezier(.2,.75,.2,1)';
+  const SEC = ['Overview', 'Lecture 2: Physical layer', 'Lecture 3: Data link layer', 'Lecture 3: Multiple access', 'Recap'];
+  const SEC_C = ['#9AA1AE', '#E2701F', '#2B8F4E', '#4A7FE8', '#C98A5B'];
+  const STOP = Symbol('stop');
+  let cur = -1;
+  let explain = false;
+
+  const svgEl = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const txt = (parent, x, y, s, cls, extra = {}) => { const t = svgEl('text', { x, y, class: cls, ...extra }, parent); t.textContent = s; return t; };
+  const secOf = s => Number(s.dataset.sec || 0);
+  const D = ms => calm() ? 1 : ms;
+
+  /* cancellable async runner for looping demos */
+  function Runner() {
+    let g = 0;
+    const anims = new Set(), timers = new Set();
+    return {
+      start() { return ++g; },
+      stop() { g++; anims.forEach(a => a.cancel()); anims.clear(); timers.forEach(clearTimeout); timers.clear(); },
+      live(my) { return my === g; },
+      sleep(ms, my) {
+        return new Promise((res, rej) => {
+          const id = setTimeout(() => { timers.delete(id); my === g ? res() : rej(STOP); }, ms);
+          timers.add(id);
+        });
+      },
+      later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); },
+      anim(el, kf, opt, my) {
+        const a = el.animate(kf, opt);
+        anims.add(a);
+        return a.finished.then(() => { anims.delete(a); if (my !== undefined && my !== g) throw STOP; }, () => { throw STOP; });
+      },
+      track(a) { anims.add(a); a.finished.then(() => anims.delete(a), () => {}); return a; },
+    };
+  }
+  const swallow = e => { if (e !== STOP) console.error(e); };
+
+  /* ================= fit ================= */
+  /* the slide always fits whatever the panel leaves free, so nothing is hidden behind it */
+  const fit = () => {
+    const dw = explain && !isDoc() ? $('drawer').offsetWidth : 0;
+    const aw = innerWidth - dw;
+    stage.style.setProperty('--s', Math.min(aw / 1600, innerHeight / 900));
+    stage.style.setProperty('--cx', aw / 2 + 'px');
+  };
+
+  /* ================= the bus: a station per slide ================= */
+  const wire = $('wire'), taps = $('taps'), pulse = $('pulse');
+  const N = slides.length;
+  const pos = i => (i / (N - 1)) * 100;
+  const segs = [];
+  for (let i = 0; i < N - 1; i++) {
+    const s = document.createElement('i');
+    s.className = 'bseg';
+    s.style.left = pos(i) + '%';
+    s.style.width = (100 / (N - 1)) + '%';
+    s.style.setProperty('--c', SEC_C[secOf(slides[i + 1])]);
+    wire.appendChild(s);
+    segs.push(s);
+  }
+  const tapBtns = slides.map((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tap';
+    b.style.left = pos(i) + '%';
+    b.style.setProperty('--c', SEC_C[secOf(s)]);
+    b.setAttribute('aria-label', `Slide ${i + 1}: ${s.getAttribute('aria-label')}`);
+    const l = document.createElement('span');
+    l.textContent = s.dataset.short;
+    l.setAttribute('aria-hidden', 'true');
+    b.appendChild(l);
+    b.addEventListener('click', () => go(i));
+    taps.appendChild(b);
+    return b;
+  });
+  pulse.innerHTML = '<i></i>';
+  function ripple(b) {
+    const r = document.createElement('i');
+    r.className = 'ripple';
+    b.appendChild(r);
+    r.animate([{ transform: 'scale(.7)', opacity: .9 }, { transform: 'scale(2.8)', opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => r.remove();
+  }
+  function updateBus(n, prev) {
+    const fwd = prev < n;
+    const span = Math.max(1, Math.abs(n - prev));
+    const PD = 640 + span * 60;
+    segs.forEach((s, i) => {
+      const on = i < n;
+      const k = fwd ? i - prev : (prev - 1 - i);
+      s.style.transitionDelay = (prev >= 0 && !calm()) ? Math.max(0, k) * (PD / span) * .9 + 'ms' : '0ms';
+      s.style.transitionDuration = (prev >= 0 && !calm()) ? (PD / span) + 'ms' : '0ms';
+      s.classList.toggle('on', on);
+    });
+    tapBtns.forEach((b, i) => {
+      b.classList.toggle('now', i === n);
+      b.classList.toggle('past', i < n);
+      b.toggleAttribute('aria-current', i === n);
+    });
+    if (prev >= 0 && prev !== n && !calm()) {
+      const W = wire.offsetWidth;
+      pulse.style.setProperty('--c', SEC_C[secOf(slides[n])]);
+      pulse.firstChild.style.transform = fwd ? 'none' : 'scaleX(-1)';
+      pulse.animate([
+        { transform: `translateX(${W * pos(prev) / 100}px)`, opacity: 0 },
+        { opacity: 1, offset: .12 },
+        { opacity: 1, offset: .9 },
+        { transform: `translateX(${W * pos(n) / 100}px)`, opacity: 0 },
+      ], { duration: PD, easing: 'cubic-bezier(.6,0,.25,1)' }).onfinish = () => ripple(tapBtns[n]);
+    }
+  }
+
+  /* ================= builds ================= */
+  const EXPO = 'cubic-bezier(.16,1,.3,1)';
+  const KF = {
+    up: [{ opacity: 0, transform: 'translateY(20px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+    left: [{ opacity: 0, transform: 'translateX(-26px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+    fade: [{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }],
+    settle: [{ opacity: 0, transform: 'translateY(14px) scale(.975)' }, { opacity: 1, transform: 'none' }],
+  };
+  /* split headings into words so they can rise out of a mask one by one */
+  document.querySelectorAll('.head h2, .t-h .ln').forEach(h => {
+    const words = h.textContent.trim().split(/\s+/);
+    h.textContent = '';
+    words.forEach((wd, i) => {
+      const o = document.createElement('span'), inner = document.createElement('span');
+      o.className = 'w'; inner.textContent = wd; o.appendChild(inner); h.appendChild(o);
+      if (i < words.length - 1) h.appendChild(document.createTextNode(' '));
+    });
+  });
+  function build(slide, base) {
+    slide.querySelectorAll('.w > span').forEach((w, i) => w.animate([{ transform: 'translateY(112%)' }, { transform: 'none' }], { duration: 940, delay: base + i * 36, easing: 'cubic-bezier(.2,.85,.25,1)', fill: 'backwards' }));
+    slide.querySelectorAll('.lede').forEach(l => l.animate(KF.up, { duration: 820, delay: base + 240, easing: EXPO, fill: 'backwards' }));
+    slide.querySelectorAll('.head').forEach(h => {
+      h.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { pseudoElement: '::after', duration: 1100, delay: base + 120, easing: EXPO, fill: 'backwards' });
+      h.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { pseudoElement: '::before', duration: 900, delay: base + 60, easing: EXPO, fill: 'backwards' });
+    });
+    slide.querySelectorAll('.recap > div').forEach((d, i) => d.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { pseudoElement: '::before', duration: 1000, delay: base + 260 + i * 140, easing: EXPO, fill: 'backwards' }));
+    const els = [...slide.querySelectorAll('[data-a], [data-build] > *')].filter(el => !el.closest('.ex'));
+    els.forEach(el => {
+      const own = el.dataset.a;
+      const type = own || el.parentElement.dataset.build;
+      const idx = own ? 0 : [...el.parentElement.children].indexOf(el);
+      const delay = base + 380 + idx * 75 + Number(el.dataset.delay || 0);
+      el.animate(KF[type] || KF.up, { duration: 820, delay, easing: EXPO, fill: 'backwards' });
+    });
+  }
+  /* swap a line of text with a short blur-in, only when it changes */
+  function say(el, s, html = false) {
+    if ((html ? el.innerHTML : el.textContent) === s) return;
+    el.getAnimations().forEach(a => a.cancel());
+    if (html) el.innerHTML = s; else el.textContent = s;
+    if (!calm() && el.isConnected) el.animate([{ opacity: 0, transform: 'translateY(8px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 460, easing: EXPO });
+  }
+
+  /* ================= transitions ================= */
+  const sweep = document.createElement('div');
+  sweep.className = 'sweep';
+  sweep.setAttribute('aria-hidden', 'true');
+  $('slides').appendChild(sweep);
+  /* the new slide is revealed behind a scanning trace, like a scope sweep */
+  function transition(from, to, dir) {
+    from.classList.add('leaving');
+    const T = { duration: 860, easing: 'cubic-bezier(.76,0,.2,1)' };
+    to.animate([{ clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0%)' }], T);
+    sweep.className = 'sweep' + (dir > 0 ? '' : ' r');
+    sweep.style.setProperty('--c', to.classList.contains('dark') ? '#BFD0FF' : SEC_C[secOf(to)]);
+    sweep.animate([
+      { transform: `translateX(${dir > 0 ? 1600 : -3}px)`, opacity: 1 },
+      { opacity: 1, offset: .9 },
+      { transform: `translateX(${dir > 0 ? -3 : 1600}px)`, opacity: 0 },
+    ], T);
+    const out = from.animate([{ transform: 'none', opacity: 1, filter: 'blur(0)' }, { transform: `translateX(${-80 * dir}px) scale(.985)`, opacity: .25, filter: 'blur(2px)' }], T);
+    out.onfinish = () => { from.classList.remove('leaving'); out.cancel(); };
+    return 280;
+  }
+
+  /* slide counter rolls like an odometer */
+  function setCount(n, prev) {
+    const f = k => String(k + 1).padStart(2, '0');
+    const tail = `<span aria-hidden="true"> / ${String(N).padStart(2, '0')}</span><span class="vh">Slide ${n + 1} of ${N}</span>`;
+    const el = $('count');
+    if (prev < 0 || prev === n || calm()) { el.innerHTML = `<span class="odo" aria-hidden="true"><span><span>${f(n)}</span></span></span>${tail}`; return; }
+    const fwd = n > prev;
+    el.innerHTML = `<span class="odo" aria-hidden="true"><span>${fwd ? `<span>${f(prev)}</span><span>${f(n)}</span>` : `<span>${f(n)}</span><span>${f(prev)}</span>`}</span></span>${tail}`;
+    el.querySelector('.odo > span').animate([{ transform: `translateY(${fwd ? 0 : -50}%)` }, { transform: `translateY(${fwd ? -50 : 0}%)` }], { duration: 760, delay: 80, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' });
+  }
+
+  /* ================= hooks ================= */
+  const hooks = {};
+  const running = new Set();
+  function enter(slide, delay) {
+    const h = hooks[slide.dataset.hook];
+    if (h && !running.has(slide)) { running.add(slide); h.enter(delay); }
+  }
+  function leave(slide) {
+    const h = hooks[slide.dataset.hook];
+    if (h && running.has(slide)) { running.delete(slide); h.leave && h.leave(); }
+  }
+
+  /* ================= show ================= */
+  function show(n, animate = true) {
+    n = Math.max(0, Math.min(N - 1, n));
+    if (n === cur) return;
+    const prev = cur;
+    const from = slides[prev], to = slides[n];
+    cur = n;
+    slides.forEach((s, k) => {
+      const on = k === n;
+      if (s !== from) s.classList.remove('leaving');
+      s.classList.toggle('active', on);
+      s.toggleAttribute('inert', !on);
+      s.setAttribute('aria-hidden', String(!on));
+    });
+    let base = 0;
+    if (from && animate && !calm()) base = transition(from, to, n > prev ? 1 : -1);
+    if (from) leave(from);
+    if (!calm() && animate) build(to, base + 100);
+    enter(to, calm() ? 0 : base + 650);
+    updateChrome(prev);
+    history.replaceState(null, '', '#' + (n + 1));
+  }
+
+  function updateChrome(prev = -1) {
+    const s = slides[cur];
+    const sec = secOf(s);
+    say($('secLabel'), SEC[sec]);
+    $('sw').style.setProperty('--c', SEC_C[sec]);
+    setCount(cur, prev);
+    $('prev').disabled = cur === 0;
+    $('next').disabled = cur === N - 1;
+    stage.classList.toggle('chrome-dark', s.classList.contains('dark'));
+    updateBus(cur, prev);
+    fillDrawer();
+  }
+
+  const SEC_AR = ['نظرة عامة', 'الطبقة الفيزيائية', 'طبقة ربط البيانات', 'الوصول المتعدد', 'الخلاصة'];
+  const SEC_T = ['#555B66', '#AE4C0A', '#1D6A37', '#1F4DAE', '#8A5A35'];
+  const drawer = $('drawer');
+  function fillDrawer() {
+    const src = slides[cur].querySelector(':scope > .ex');
+    const body = $('drawerBody');
+    const sec = secOf(slides[cur]);
+    drawer.style.setProperty('--dc', SEC_C[sec]);
+    drawer.style.setProperty('--dt', SEC_T[sec]);
+    $('drMeta').innerHTML = `${SEC_AR[sec]}<br>الشريحة <bdi>${cur + 1}</bdi> من <bdi>${N}</bdi>`;
+    $('drPrev').disabled = cur === 0;
+    $('drNext').disabled = cur === N - 1;
+    body.innerHTML = src ? src.innerHTML : '';
+    // a paragraph that opens with a bold term reads as a definition
+    body.querySelectorAll('p').forEach(p => { if (p.firstChild?.nodeName === 'B') p.classList.add('term'); });
+    // the English terms used on this slide, collected at the end
+    const terms = [...new Set([...body.querySelectorAll('bdi')].map(b => b.textContent.trim()).filter(t => /[A-Za-z]/.test(t)))];
+    if (terms.length) {
+      const box = document.createElement('div');
+      box.className = 'dr-terms';
+      box.innerHTML = '<h4>المصطلحات في هذه الشريحة</h4><div></div>';
+      terms.forEach(t => { const s = document.createElement('span'); s.textContent = t; box.lastChild.appendChild(s); });
+      body.appendChild(box);
+    }
+    body.scrollTop = 0;
+    if (explain && !calm()) [...body.children].forEach((el, i) => el.animate(KF.up, { duration: 700, delay: 120 + i * 65, easing: EXPO, fill: 'backwards' }));
+  }
+  function setExplain(on, user = false) {
+    explain = on;
+    document.documentElement.classList.toggle('explain', on);
+    if (!calm()) { stage.classList.add('resizing'); clearTimeout(setExplain.t); setExplain.t = setTimeout(() => stage.classList.remove('resizing'), 700); }
+    fit();
+    $('exBtn').setAttribute('aria-pressed', String(on));
+    drawer.setAttribute('aria-hidden', String(!on));
+    drawer.inert = !on;
+    fillDrawer();
+    if (user) (on ? $('drClose') : $('exBtn')).focus({ preventScroll: true });
+  }
+  function go(n) {
+    if (isDoc()) { slides[n]?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); return; }
+    show(n);
+  }
+
+  /* ================= doc mode (phones) ================= */
+  let io = null;
+  function applyMode() {
+    if (isDoc()) {
+      slides.forEach(s => { s.classList.add('active'); s.removeAttribute('inert'); s.removeAttribute('aria-hidden'); });
+      running.forEach(s => leave(s));
+      io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? enter(e.target, 200) : leave(e.target)), { threshold: .3 });
+      slides.filter(s => s.dataset.hook).forEach(s => io.observe(s));
+    } else {
+      io?.disconnect(); io = null;
+      running.forEach(s => leave(s));
+      const keep = cur < 0 ? (parseInt(location.hash.slice(1), 10) - 1 || 0) : cur;
+      cur = -1;
+      slides.forEach(s => s.classList.remove('active'));
+      show(keep, false);
+    }
+  }
+
+  /* ================= input ================= */
+  $('prev').addEventListener('click', () => go(cur - 1));
+  $('next').addEventListener('click', () => go(cur + 1));
+  $('exBtn').addEventListener('click', () => setExplain(!explain, true));
+  $('drClose').addEventListener('click', () => setExplain(false, true));
+  $('drPrev').addEventListener('click', () => go(cur - 1));
+  $('drNext').addEventListener('click', () => go(cur + 1));
+  const toggleFs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  $('fs').addEventListener('click', toggleFs);
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.go) - 1)));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest?.('input')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (e.target.closest?.('[role="tablist"]') && ['ArrowUp', 'ArrowDown'].includes(k)) return;
+    if (['ArrowRight', 'PageDown'].includes(k) || (k === ' ' && !e.target.closest?.('button,summary'))) { e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(N - 1); }
+    else if (e.code === 'KeyF') toggleFs();
+    else if (e.code === 'KeyS') setExplain(!explain, true);
+    else if (k === 'Escape' && explain) setExplain(false, true);
+  });
+  let tx = null;
+  stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (tx === null || isDoc()) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+  addEventListener('hashchange', () => {
+    const n = parseInt(location.hash.slice(1), 10);
+    if (Number.isFinite(n) && !isDoc()) show(n - 1);
+  });
+  addEventListener('resize', fit);
+  docMQ.addEventListener('change', applyMode);
+
+  /* tabs helper: a group of aria-pressed buttons */
+  /* a shared pill glides to the chosen option */
+  function indicate(host) {
+    const vertical = host.classList.contains('std-list') || host.classList.contains('proto');
+    let ind = host.querySelector(':scope > .ind, :scope > .vind'), first = false;
+    if (!ind) { ind = document.createElement('i'); ind.className = vertical ? 'vind' : 'ind'; ind.setAttribute('aria-hidden', 'true'); host.prepend(ind); first = true; }
+    const on = host.querySelector('[aria-pressed="true"], [aria-selected="true"]');
+    if (!on) return;
+    if (first || calm()) ind.style.transition = 'none';
+    if (vertical) { ind.style.transform = `translateY(${on.offsetTop}px)`; ind.style.height = on.offsetHeight + 'px'; }
+    else { ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.style.width = on.offsetWidth + 'px'; }
+    if (first || calm()) { void ind.offsetWidth; ind.style.transition = ''; }
+  }
+  const reIndicate = () => document.querySelectorAll('.tabs, .std-list, .proto').forEach(h => { const i = h.querySelector(':scope > .ind, :scope > .vind'); if (i) i.style.transition = 'none'; indicate(h); if (i) { void i.offsetWidth; i.style.transition = ''; } });
+  document.fonts?.ready.then(reIndicate);
+  addEventListener('resize', reIndicate);
+  function tabs(host, onPick) {
+    const bs = [...host.querySelectorAll('button')];
+    const pick = (b, user) => { bs.forEach(x => x.setAttribute('aria-pressed', String(x === b))); indicate(host); onPick(b.dataset.m || b.dataset.s, user); };
+    bs.forEach(b => b.addEventListener('click', () => pick(b, true)));
+    return { pick: m => pick(bs.find(b => (b.dataset.m || b.dataset.s) === m), false), get: () => { const b = bs.find(x => x.getAttribute('aria-pressed') === 'true'); return b.dataset.m || b.dataset.s; } };
+  }
+
+  /* ================= 1 title: LINK as bits ================= */
+  {
+    const svg = $('titleTrace');
+    const word = 'LINK';
+    const bits = [...word].flatMap(c => c.charCodeAt(0).toString(2).padStart(8, '0').split('').map(Number));
+    const w = 1408 / bits.length, HI = 62, LO = 132;
+    svgEl('line', { class: 'grid', x1: 0, x2: 1408, y1: HI, y2: HI }, svg);
+    svgEl('line', { class: 'grid', x1: 0, x2: 1408, y1: LO, y2: LO }, svg);
+    for (let k = 1; k < 4; k++) svgEl('line', { class: 'byte', x1: k * 8 * w, x2: k * 8 * w, y1: 8, y2: 190 }, svg);
+    const chars = [...word].map((c, k) => {
+      const g = svgEl('g', {}, svg);
+      txt(g, k * 8 * w + 8, 30, c, 'chr');
+      txt(g, k * 8 * w + 34, 30, '0x' + c.charCodeAt(0).toString(16).toUpperCase(), 'hex');
+      return g;
+    });
+    let d = `M0 ${bits[0] ? HI : LO}`;
+    bits.forEach((b, i) => { const y = b ? HI : LO; if (i && b !== bits[i - 1]) d += ` V${y}`; d += ` H${(i + 1) * w}`; });
+    const path = svgEl('path', { class: 'sig', d }, svg);
+    const digits = bits.map((b, i) => txt(svg, (i + .5) * w, 172, String(b), 'bit' + (b ? ' one' : '')));
+    const pen = svgEl('circle', { class: 'pen', r: 7, cx: 0, cy: bits[0] ? HI : LO }, svg);
+    // path length up to the middle of each bit (horizontal runs plus the vertical edges before it)
+    const RISE = LO - HI;
+    let edges = 0;
+    const at = bits.map((b, i) => { if (i && b !== bits[i - 1]) edges++; return i * w + edges * RISE + w / 2; });
+    const R = Runner();
+    let raf = 0;
+    hooks.title = {
+      enter(delay) {
+        if (calm()) return;
+        const len = path.getTotalLength();
+        const DUR = 2800;
+        R.track(path.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: DUR, delay, easing: 'linear', fill: 'backwards' }));
+        digits.forEach((t, i) => R.track(t.animate([{ opacity: 0, transform: 'translateY(8px)', fill: '#fff' }, { opacity: 1, transform: 'none', fill: '#fff', offset: .5 }, { opacity: 1, transform: 'none' }], { duration: 700, delay: delay + DUR * at[i] / len, fill: 'backwards', easing: EASE })));
+        chars.forEach((g, k) => R.track(g.animate(KF.up, { duration: 700, delay: delay + DUR * (at[k * 8] - w / 2) / len, fill: 'backwards', easing: EXPO })));
+        const t0 = performance.now() + delay;
+        cancelAnimationFrame(raf);
+        const step = now => {
+          const p = (now - t0) / DUR;
+          if (p >= 1) { pen.style.opacity = 0; return; }
+          if (p >= 0) { const pt = path.getPointAtLength(len * p); pen.setAttribute('cx', pt.x); pen.setAttribute('cy', pt.y); pen.style.opacity = 1; }
+          raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+      },
+      leave() { R.stop(); cancelAnimationFrame(raf); pen.style.opacity = 0; },
+    };
+  }
+
+  /* ================= 2 standards ================= */
+  {
+    const STD = [
+      { name: 'Ethernet', std: 'IEEE 802.3', short: 'Wired LANs', used: 'Wired local area networks (LANs)', medium: 'Copper twisted pair (e.g. Cat6 with RJ-45 connectors) or fiber optic cable', variants: [['10BASE-T', 0], ['100BASE-TX', 0], ['1000BASE-T', 0], ['10GBASE-SR', 1], ['10GBASE-LR', 1]], how: 'Voltage changes on copper, light pulses on fiber', sig: [['copper', 'Copper: voltage'], ['fiber', 'Fiber: light pulses']] },
+      { name: 'Wi-Fi', std: 'IEEE 802.11', short: 'Wireless LANs', used: 'Wireless local area networks', medium: 'Radio frequency, through the air', variants: [], how: 'Changes in a radio wave', sig: [['wifi', 'Radio wave']] },
+      { name: 'Bluetooth', std: 'IEEE 802.15.1', short: 'Short-range WPAN', used: 'Short-range wireless personal area networks (WPAN)', medium: 'Radio frequency, a few metres', variants: [], how: 'Changes in a short-range radio wave', sig: [['bt', 'Radio wave']] },
+      { name: 'USB', std: 'Universal Serial Bus', short: 'Short, fast wired links', used: 'Short-distance, high-speed wired transfer to peripherals', medium: 'A pair of wires carrying opposite signals to cancel noise', variants: [], how: 'Electrical signals on two wires', sig: [['usb', 'Wire pair: D+ and D−']] },
+    ];
+    const SB = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1];
+    const W = 600, H = 76, w = W / SB.length, hi = 16, lo = 60, mid = 38;
+    const nrz = (bits, a, b) => { let d = `M0 ${bits[0] ? a : b}`; bits.forEach((x, i) => { const y = x ? a : b; if (i && x !== bits[i - 1]) d += ` V${y}`; d += ` H${(i + 1) * w}`; }); return d; };
+    function wave(kind) {
+      let d = '', ph = 0;
+      const steps = 30;
+      SB.forEach((b, i) => {
+        for (let j = 0; j <= steps; j++) {
+          const t = j / steps;
+          let y;
+          if (kind === 'wifi') y = mid - 22 * Math.sin(2 * Math.PI * 2 * t + (b ? 0 : Math.PI));
+          else { const f = b ? 3 : 1.5; y = mid - 22 * Math.sin(ph + 2 * Math.PI * f * t); }
+          d += `${d ? 'L' : 'M'}${(i + t) * w} ${y.toFixed(1)} `;
+        }
+        if (kind === 'bt') ph += 2 * Math.PI * (b ? 3 : 1.5);
+      });
+      return d;
+    }
+    function sigSvg(kind) {
+      let s = `<line class="base" x1="0" x2="${W}" y1="${mid}" y2="${mid}"/>`;
+      if (kind === 'copper') s += `<path class="s" d="${nrz(SB, hi, lo)}"/>`;
+      if (kind === 'usb') s += `<path class="s2" d="${nrz(SB.map(b => 1 - b), hi + 6, lo - 6)}"/><path class="s" d="${nrz(SB, hi, lo)}"/>`;
+      if (kind === 'fiber') s += SB.map((b, i) => b ? `<rect class="lt" x="${i * w + 7}" y="14" width="${w - 14}" height="48" rx="7"/>` : '').join('');
+      if (kind === 'wifi' || kind === 'bt') s += `<path class="s" d="${wave(kind)}"/>`;
+      return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;
+    }
+    const list = $('stdList'), panel = $('stdPanel');
+    const btns = STD.map((d, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.id = 'std-' + i;
+      b.setAttribute('aria-controls', 'stdPanel');
+      b.innerHTML = `<b>${d.name}</b><span class="k">${d.std}</span><small>${d.short}</small>`;
+      b.addEventListener('click', () => pick(i, true));
+      b.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const j = (i + (e.key === 'ArrowDown' ? 1 : -1) + STD.length) % STD.length; pick(j, true); btns[j].focus(); }
+      });
+      list.appendChild(b);
+      return b;
+    });
+    function pick(i, animate) {
+      const d = STD[i];
+      btns.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+      indicate(list);
+      panel.setAttribute('aria-labelledby', 'std-' + i);
+      const chips = d.variants.length ? `<div class="row"><span>Variants</span><div class="chips">${d.variants.map(([v, f]) => `<span class="chip${f ? ' f' : ''}" title="${f ? 'Fiber' : 'Copper'}">${v}</span>`).join('')}</div></div>` : '';
+      panel.innerHTML = `<h3>${d.name} <span class="k" style="font-weight:500;color:var(--fg-2);font-size:18px;margin-left:8px">${d.std}</span></h3>
+        <div class="row"><span>Used for</span><span>${d.used}</span></div>
+        <div class="row"><span>Medium</span><span>${d.medium}</span></div>${chips}
+        <div class="row"><span>A bit travels as</span><span>${d.how}</span></div>
+        <div class="sigs">${d.sig.map(([k, l]) => `<div class="sigrow"><span>${l}</span>${sigSvg(k)}</div>`).join('')}</div>`;
+      if (animate && !calm()) {
+        panel.querySelectorAll('.row, h3').forEach((r, k) => r.animate(KF.up, { duration: 420, delay: k * 45, easing: EASE, fill: 'backwards' }));
+        panel.querySelectorAll('path.s, path.s2').forEach(p => { const len = p.getTotalLength(); p.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: 1100, delay: 150, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }); });
+        panel.querySelectorAll('rect.lt').forEach((r, k) => r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 200 + k * 90, fill: 'backwards' }));
+      }
+    }
+    pick(0, false);
+    hooks.std = { enter(delay) { if (!calm()) setTimeout(() => pick(STD.findIndex((_, k) => btns[k].getAttribute('aria-selected') === 'true'), true), delay); } };
+  }
+
+  /* ================= 3 signal lab ================= */
+  {
+    const bits = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1];
+    const NB = bits.length;
+    let len = 40, drift = false;
+    const seed = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const rnd = seed(11);
+    const RES = 16;
+    const nz = Array.from({ length: NB * RES + 2 }, () => rnd() * 2 - 1);
+    const svg = $('labSvg');
+    const X0 = 96, WW = 750, w = WW / NB;
+    const TX = 34, TA = 22, RX = 160, RA = 58, CK = 246, RB = 292;
+    const x = t => X0 + t * w;
+    txt(svg, 0, TX + 5, 'Sent', 'lbl');
+    txt(svg, 0, RX + 5, 'Received', 'lbl');
+    txt(svg, 0, CK + 5, 'Clock', 'lbl');
+    txt(svg, 0, RB + 6, 'Read as', 'lbl');
+    svgEl('line', { class: 'zero', x1: X0, x2: X0 + WW, y1: RX, y2: RX }, svg);
+    const rbx = bits.map((_, i) => svgEl('rect', { class: 'rbx', x: x(i) + 3, y: RB - 22, width: w - 6, height: 34, rx: 6, opacity: 0 }, svg));
+    const tx = svgEl('path', { class: 'tx' }, svg);
+    const rx = svgEl('path', { class: 'rx' }, svg);
+    const ideal = bits.map((_, i) => svgEl('line', { class: 'tick ideal', x1: x(i + .5), x2: x(i + .5), y1: CK - 9, y2: CK + 9 }, svg));
+    const ticks = bits.map(() => svgEl('line', { class: 'tick', y1: CK - 12, y2: CK + 12 }, svg));
+    const dots = bits.map(() => svgEl('circle', { class: 'dot', r: 6 }, svg));
+    const rbs = bits.map((_, i) => txt(svg, x(i + .5), RB + 7, '', 'rb'));
+    const bitHost = $('labBits');
+    const bitBtns = bits.map((b, i) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.setAttribute('aria-label', `Bit ${i + 1}`);
+      el.addEventListener('click', () => { bits[i] ^= 1; render(); });
+      bitHost.appendChild(el);
+      return el;
+    });
+    const lvl = t => {
+      let i = Math.min(NB - 1, Math.max(0, Math.floor(t)));
+      const c = bits[i] ? 1 : -1, p = i > 0 ? (bits[i - 1] ? 1 : -1) : c, f = t - i;
+      return f < .1 ? p + (c - p) * (f / .1) : c;
+    };
+    const noise = t => { const k = Math.max(0, t * RES), a = Math.floor(k), f = k - a; return nz[a] * (1 - f) + nz[Math.min(a + 1, nz.length - 1)] * f; };
+    function render() {
+      const A = Math.max(.08, 1 - len / 180), Nn = .06 + len / 420;
+      const r = t => A * lvl(t) + Nn * noise(t);
+      bitBtns.forEach((b, i) => { b.textContent = bits[i]; b.setAttribute('aria-pressed', String(!!bits[i])); });
+      let d = `M${x(0)} ${bits[0] ? TX - TA : TX + TA}`;
+      bits.forEach((b, i) => { const y = b ? TX - TA : TX + TA; if (i && b !== bits[i - 1]) d += ` V${y}`; d += ` H${x(i + 1)}`; });
+      tx.setAttribute('d', d);
+      let p = '';
+      for (let k = 0; k <= NB * RES; k++) { const t = k / RES; p += `${k ? 'L' : 'M'}${x(t).toFixed(1)} ${(RX - RA * r(t)).toFixed(1)} `; }
+      rx.setAttribute('d', p);
+      let wrong = 0;
+      bits.forEach((b, i) => {
+        const ts = drift ? (i + .5) * .91 : i + .5;
+        const v = r(ts), got = v > 0 ? 1 : 0, bad = got !== b;
+        if (bad) wrong++;
+        ticks[i].setAttribute('x1', x(ts)); ticks[i].setAttribute('x2', x(ts));
+        dots[i].setAttribute('cx', x(ts)); dots[i].setAttribute('cy', RX - RA * v);
+        dots[i].classList.toggle('bad', bad);
+        rbs[i].textContent = got;
+        rbs[i].classList.toggle('bad', bad);
+        rbx[i].setAttribute('opacity', bad ? 1 : 0);
+      });
+      ideal.forEach(l => l.style.opacity = drift ? 1 : 0);
+      $('labLenOut').textContent = len + ' m';
+      const ri = $('labLen'); ri.style.setProperty('--p', ((len - ri.min) / (ri.max - ri.min) * 100) + '%');
+      const st = $('labStatus');
+      st.classList.toggle('err', wrong > 0);
+      const why = [];
+      if (len > 100 && A <= Nn * 1.05) why.push('the signal is too weak and noisy past 100 m');
+      if (drift) why.push('the receiver’s clock samples at the wrong moments');
+      say(st, wrong
+        ? `<b>${wrong} of ${NB} bits read wrong.</b><span>${why.length ? why.join(', and ').replace(/^./, c => c.toUpperCase()) + '.' : 'Noise pushed some samples across the line.'}</span>`
+        : `<b>All ${NB} bits read correctly.</b><span>${len > 100 ? 'Past 100 m, but the noise still stays under the signal here.' : 'The signal is strong and the clocks agree.'}</span>`, true);
+    }
+    $('labLen').addEventListener('input', e => { len = Number(e.target.value); render(); });
+    $('labClock').addEventListener('click', e => { drift = !drift; e.currentTarget.setAttribute('aria-checked', String(drift)); render(); });
+    render();
+    hooks.lab = {
+      enter(delay) {
+        if (calm()) return;
+        [tx, rx].forEach((p, k) => { const L = p.getTotalLength(); p.animate([{ strokeDasharray: L, strokeDashoffset: L }, { strokeDasharray: L, strokeDashoffset: 0 }], { duration: 1300, delay: delay + k * 350, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }); });
+        dots.forEach((dt, i) => dt.animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: delay + 1300 + i * 45, fill: 'backwards', easing: EASE }));
+        dots.forEach(dt => { dt.style.transformBox = 'fill-box'; dt.style.transformOrigin = 'center'; });
+        rbs.forEach((t, i) => t.animate(KF.fade, { duration: 260, delay: delay + 1400 + i * 45, fill: 'backwards' }));
+      },
+    };
+  }
+
+  /* ================= 4 duplex + multiplexing ================= */
+  {
+    const svg = $('dxSvg');
+    const AX = 76, BX = 564, CY = 112;
+    const linkC = svgEl('line', { class: 'link', x1: AX + 36, x2: BX - 36, y1: CY, y2: CY }, svg);
+    const lane1 = svgEl('line', { class: 'link', x1: AX + 34, x2: BX - 34, y1: CY - 18, y2: CY - 18 }, svg);
+    const lane2 = svgEl('line', { class: 'link', x1: AX + 34, x2: BX - 34, y1: CY + 18, y2: CY + 18 }, svg);
+    const pk = svgEl('g', {}, svg);
+    const mk = (cx, label) => {
+      const g = svgEl('g', { class: 'node' }, svg);
+      svgEl('circle', { class: 'ring', cx, cy: CY, r: 42 }, g);
+      svgEl('circle', { cx, cy: CY, r: 34 }, g);
+      txt(g, cx, CY, label, '');
+      return g;
+    };
+    const nA = mk(AX, 'A'), nB = mk(BX, 'B');
+    const exA = txt(svg, AX, 204, '', 'cap'), exB = txt(svg, BX, 204, '', 'cap');
+    const NOTE = {
+      simplex: ['One way only, like a radio broadcast.', 'Station', 'Radio'],
+      half: ['Both sides can send, but only one at a time, like a walkie-talkie.', 'Walkie-talkie', 'Walkie-talkie'],
+      full: ['Both sides send and receive at the same time, like a phone call.', 'Phone', 'Phone'],
+    };
+    const R = Runner();
+    let mode = 'half';
+    function packet(dir, y, my) {
+      const g = svgEl('rect', { class: 'pkt' + (dir < 0 ? ' back' : ''), x: -15, y: y - 8, width: 30, height: 16, rx: 4 }, pk);
+      const a = dir > 0 ? AX + 54 : BX - 54, b = dir > 0 ? BX - 54 : AX + 54;
+      R.anim(g, [{ transform: `translateX(${a}px)`, opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .92 }, { transform: `translateX(${b}px)`, opacity: 0 }], { duration: 1500, easing: 'linear', fill: 'forwards' }, my).catch(() => {}).finally(() => g.remove());
+    }
+    function staticPackets() {
+      pk.innerHTML = '';
+      const put = (x, y, back) => svgEl('rect', { class: 'pkt' + (back ? ' back' : ''), x: x - 15, y: y - 8, width: 30, height: 16, rx: 4 }, pk);
+      if (mode === 'simplex') [200, 320, 440].forEach(xx => put(xx, CY));
+      if (mode === 'half') [200, 320].forEach(xx => put(xx, CY));
+      if (mode === 'full') { [200, 380].forEach(xx => put(xx, CY - 18)); [260, 440].forEach(xx => put(xx, CY + 18, true)); }
+    }
+    async function loop(my) {
+      try {
+        let t = 0;
+        while (R.live(my)) {
+          if (mode === 'simplex') { nA.classList.add('talk'); nB.classList.remove('talk'); packet(1, CY, my); }
+          if (mode === 'full') { nA.classList.add('talk'); nB.classList.add('talk'); packet(1, CY - 18, my); if (t % 2 === 0) packet(-1, CY + 18, my); else R.later(() => R.live(my) && packet(-1, CY + 18, my), 220); }
+          if (mode === 'half') {
+            const phase = Math.floor(t / 6) % 2;
+            const sending = t % 6 < 3;
+            nA.classList.toggle('talk', phase === 0);
+            nB.classList.toggle('talk', phase === 1);
+            if (sending) packet(phase === 0 ? 1 : -1, CY, my);
+          }
+          t++;
+          await R.sleep(mode === 'half' ? 520 : 480, my);
+        }
+      } catch (e) { swallow(e); }
+    }
+    function setMode(m) {
+      mode = m;
+      const n = NOTE[m];
+      say($('dxNote'), n[0]);
+      document.querySelectorAll('#dxTable tbody tr').forEach(r => r.classList.toggle('on', r.dataset.m === m));
+      exA.textContent = n[1]; exB.textContent = m === 'simplex' ? 'Receiver' : n[2];
+      linkC.style.opacity = m === 'full' ? 0 : 1;
+      lane1.style.opacity = lane2.style.opacity = m === 'full' ? 1 : 0;
+      R.stop(); pk.innerHTML = '';
+      nA.classList.remove('talk'); nB.classList.remove('talk');
+      if (calm()) { staticPackets(); nA.classList.add('talk'); if (m === 'full') nB.classList.add('talk'); return; }
+      if (running.has(svg.closest('.slide'))) loop(R.start());
+    }
+    const dxT = tabs($('dxTabs'), m => setMode(m));
+    setMode('half');
+
+    /* multiplexing */
+    const ms = $('muxSvg');
+    const CX0 = 172, CX1 = 624, CY0 = 16, CY1 = 202;
+    const defs = svgEl('defs', {}, ms);
+    const cp = svgEl('clipPath', { id: 'muxClip' }, defs);
+    svgEl('rect', { x: CX0, y: CY0, width: CX1 - CX0, height: CY1 - CY0, rx: 8 }, cp);
+    [47, 109, 171].forEach((y, i) => {
+      svgEl('line', { class: 'link', x1: 56, x2: 112, y1: y, y2: 56 + i * 53, style: 'stroke-width:2' }, ms);
+      const g = svgEl('g', {}, ms);
+      svgEl('circle', { class: 'u' + (i + 1), cx: 38, cy: y, r: 17 }, g);
+      txt(g, 38, y + 6, String(i + 1), 'mux-t');
+    });
+    svgEl('rect', { class: 'mux-box', x: 112, y: 22, width: 44, height: 174, rx: 8 }, ms);
+    txt(ms, 134, 114, 'MUX', 'mux-t', { transform: 'rotate(-90 134 109)', style: 'font-size:14px' });
+    svgEl('line', { class: 'link', x1: 156, x2: CX0, y1: 109, y2: 109 }, ms);
+    svgEl('rect', { class: 'ch', x: CX0, y: CY0, width: CX1 - CX0, height: CY1 - CY0, rx: 8 }, ms);
+    txt(ms, CX1, 222, 'time', 'axis', { 'text-anchor': 'end' });
+    txt(ms, CX0, 222, 'One shared channel', 'axis');
+    const fdm = svgEl('g', { class: 'mode', 'clip-path': 'url(#muxClip)' }, ms);
+    const bandH = (CY1 - CY0) / 3;
+    [24, 30, 40].forEach((per, i) => {
+      const y0 = CY0 + i * bandH, mid = y0 + bandH / 2;
+      if (i) svgEl('line', { x1: CX0, x2: CX1, y1: y0, y2: y0, class: 'lane' }, fdm);
+      const fl = svgEl('g', { class: 'flow' }, fdm);
+      const amp = 18;
+      let d = '';
+      for (let xx = CX0 - 120; xx <= CX1 + 120; xx += 2) d += `${d ? 'L' : 'M'}${xx} ${(mid - amp * Math.sin(2 * Math.PI * (xx - CX0) / per)).toFixed(1)} `;
+      svgEl('path', { d, fill: 'none', stroke: ['var(--or)', 'var(--gr)', 'var(--bl)'][i], 'stroke-width': 3 }, fl);
+    });
+    const tdm = svgEl('g', { class: 'mode off', 'clip-path': 'url(#muxClip)' }, ms);
+    const tfl = svgEl('g', { class: 'flow' }, tdm);
+    for (let k = -3; k * 40 < CX1 - CX0 + 120; k++) {
+      const u = ((k % 3) + 3) % 3;
+      const xx = CX0 + k * 40;
+      svgEl('rect', { class: 'u' + (u + 1), x: xx + 3, y: CY0 + 20, width: 34, height: CY1 - CY0 - 40, rx: 5 }, tfl);
+      txt(tfl, xx + 20, (CY0 + CY1) / 2 + 6, String(u + 1), 'mux-t');
+    }
+    const MN = { fdm: 'Split the bandwidth into frequency sub-channels, one per source, like radio stations.', tdm: 'Give each source its own time slot. They take turns on the same channel.' };
+    tabs($('muxTabs'), m => {
+      fdm.classList.toggle('off', m !== 'fdm');
+      tdm.classList.toggle('off', m !== 'tdm');
+      say($('muxNote'), MN[m]);
+      document.querySelectorAll('#muxTable tbody tr').forEach(r => r.classList.toggle('on', r.dataset.m === m));
+    });
+    $('muxNote').textContent = MN.fdm;
+    document.querySelector('#muxTable tr[data-m="fdm"]').classList.add('on');
+    [['dxTable', 'dxTabs'], ['muxTable', 'muxTabs']].forEach(([t, g]) => document.querySelectorAll(`#${t} tbody tr`).forEach(r => r.addEventListener('click', () => $(g).querySelector(`[data-m="${r.dataset.m}"]`).click())));
+
+    hooks.duplex = {
+      enter() { setMode(dxT.get()); },
+      leave() { R.stop(); pk.innerHTML = ''; },
+    };
+  }
+
+  /* ================= 5 framing + MAC addressing ================= */
+  {
+    const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    const crc32 = s => { let c = 0xFFFFFFFF; for (const b of new TextEncoder().encode(s)) c = crcT[(c ^ b) & 0xFF] ^ (c >>> 8); return ((c ^ 0xFFFFFFFF) >>> 0).toString(16).toUpperCase().padStart(8, '0'); };
+    const DEV = [
+      { nm: 'This PC', mac: '00:1B:44:11:3A:B7' },
+      { nm: 'Printer', mac: '3C:52:82:1A:7F:09' },
+      { nm: 'Laptop', mac: '8C:16:45:E2:04:5D' },
+      { nm: 'Server', mac: '00:25:90:6B:C1:22' },
+    ];
+    const svg = $('lanSvg');
+    const BY = 54, CXS = [108, 324, 540, 756];
+    svgEl('line', { class: 'bus-l', x1: 20, x2: 840, y1: BY, y2: BY }, svg);
+    txt(svg, 20, BY - 18, 'Shared link: every device sees every frame', 'cap', { style: 'text-anchor:start' });
+    const nics = DEV.map((d, i) => {
+      svgEl('line', { class: 'drop', x1: CXS[i], x2: CXS[i], y1: BY, y2: 104 }, svg);
+      const g = svgEl('g', { class: 'nic' + (i === 0 ? ' src' : '') }, svg);
+      svgEl('rect', { x: CXS[i] - 96, y: 104, width: 192, height: 104, rx: 10 }, g);
+      txt(g, CXS[i] - 80, 134, d.nm, 'nm');
+      txt(g, CXS[i] - 80, 158, d.mac, 'mac');
+      const v = txt(g, CXS[i] - 80, 188, i === 0 ? 'Sender' : '', 'vd');
+      if (i === 0) v.style.opacity = 1;
+      return { g, v };
+    });
+    const mini = svgEl('g', {}, svg);
+    svgEl('rect', { class: 'mini', x: -78, y: BY - 15, width: 156, height: 30, rx: 8 }, mini);
+    const miniT = txt(mini, 0, BY, '', 'mini-t');
+    mini.style.opacity = 0;
+    const frame = $('frame'), parts = [...frame.children], brace = $('frBrace');
+    const R = Runner();
+    let dest = 2;
+    function label() {
+      $('frDst').textContent = 'To ' + DEV[dest].mac;
+      const c = crc32(DEV[dest].mac + DEV[0].mac + 'packet');
+      $('frCrc').textContent = c.slice(0, 4) + ' ' + c.slice(4);
+      miniT.textContent = 'To ' + DEV[dest].mac;
+    }
+    async function send(my, delay = 0) {
+      try {
+        label();
+        nics.slice(1).forEach(n => { n.g.classList.remove('no', 'yes'); n.v.textContent = ''; });
+        if (delay) await R.sleep(delay, my);
+        if (!calm()) {
+          R.anim(parts[1], [{ opacity: 0, transform: 'translateY(-34px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE, fill: 'backwards' }, my).catch(() => {});
+          R.anim(parts[0], [{ opacity: 0, transform: 'translateX(-70px)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 380, easing: EASE, fill: 'backwards' }, my).catch(() => {});
+          R.anim(parts[2], [{ opacity: 0, transform: 'translateX(70px)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 560, easing: EASE, fill: 'backwards' }, my).catch(() => {});
+          R.anim(brace, KF.fade, { duration: 400, delay: 1000, fill: 'backwards' }, my).catch(() => {});
+          await R.sleep(1300, my);
+        }
+        mini.style.opacity = 1;
+        const T = calm() ? 0 : 2600, x0 = CXS[0], x1 = 762;
+        if (T) R.anim(mini, [{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], { duration: T, easing: 'linear', fill: 'forwards' }, my).catch(() => {});
+        else mini.style.transform = `translateX(${CXS[dest]}px)`;
+        for (let i = 1; i < 4; i++) {
+          if (T) await R.sleep(T * (CXS[i] - (i > 1 ? CXS[i - 1] : x0)) / (x1 - x0), my);
+          const yes = i === dest;
+          nics[i].g.classList.add(yes ? 'yes' : 'no');
+          nics[i].v.textContent = yes ? 'Match: accepted' : 'Not mine: ignored';
+        }
+      } catch (e) { swallow(e); }
+    }
+    label();
+    $('frSend').addEventListener('click', () => { R.stop(); dest = dest % 3 + 1; send(R.start()); });
+    hooks.frame = {
+      enter(delay) { R.stop(); send(R.start(), calm() ? 0 : Math.max(0, delay - 300)); },
+      leave() { R.stop(); },
+    };
+  }
+
+  /* ================= 6 flow + error control ================= */
+  {
+    const svg = $('seqSvg');
+    const X0 = 112, U = 23, x = t => X0 + t * U;
+    const P = [{ title: 'Stop-and-Wait', W: 1, yS: 72, yR: 152 }, { title: 'Sliding Window, 3 frames in flight', W: 3, yS: 272, yR: 352 }];
+    let noisy = true;
+    const R = Runner();
+    function simulate(W, noisy) {
+      const K = 4, Dl = 3, S = 1, TO = 7;
+      const items = [], q = [];
+      let free = 0, done = 0;
+      const pending = [...Array(K).keys()], unacked = new Set(), acked = new Set(), sid = {};
+      const bad = new Set(noisy ? [1] : []);
+      function trySend(now) {
+        while (pending.length && unacked.size < W) {
+          const n = pending.shift();
+          const t0 = Math.max(now, free);
+          free = t0 + S;
+          const corrupt = bad.has(n); bad.delete(n);
+          const id = sid[n] = (sid[n] || 0) + 1;
+          items.push({ k: 'f', n, t0, t1: t0 + Dl, bad: corrupt });
+          unacked.add(n);
+          if (!corrupt) q.push({ t: t0 + Dl, k: 'rx', n });
+          q.push({ t: t0 + TO, k: 'to', n, id, from: t0 });
+        }
+      }
+      trySend(0);
+      while (q.length) {
+        q.sort((a, b) => a.t - b.t || (a.k === 'to') - (b.k === 'to'));
+        const e = q.shift();
+        if (e.k === 'rx') { items.push({ k: 'a', n: e.n, t0: e.t, t1: e.t + Dl }); q.push({ t: e.t + Dl, k: 'ack', n: e.n }); }
+        else if (e.k === 'ack') { if (acked.has(e.n)) continue; acked.add(e.n); unacked.delete(e.n); done = Math.max(done, e.t); trySend(e.t); }
+        else if (e.k === 'to') { if (acked.has(e.n) || sid[e.n] !== e.id) continue; items.push({ k: 'to', n: e.n, t0: e.from, t1: e.t }); unacked.delete(e.n); pending.unshift(e.n); trySend(e.t); }
+      }
+      return { items, done };
+    }
+    function draw(animate) {
+      R.stop();
+      const my = R.start();
+      svg.innerHTML = '';
+      const MS = animate && !calm() ? 165 : 0;
+      const at = (el, t0, dur, kf) => {
+        if (!MS) return;
+        R.track(el.animate(kf || KF.fade, { duration: Math.max(1, dur * MS), delay: t0 * MS, fill: 'backwards', easing: 'linear' }));
+      };
+      const drawLine = (el, t0, t1) => {
+        if (!MS) return;
+        const L = Math.hypot((t1 - t0) * U, 80);
+        R.track(el.animate([{ strokeDasharray: `${L} ${L}`, strokeDashoffset: L }, { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0 }], { duration: (t1 - t0) * MS, delay: t0 * MS, fill: 'backwards', easing: 'linear' }));
+      };
+      // axis
+      const AY = 414;
+      svgEl('line', { class: 'ax', x1: X0, x2: x(32), y1: AY, y2: AY }, svg);
+      for (let t = 0; t <= 32; t += 4) { svgEl('line', { class: 'ax', x1: x(t), x2: x(t), y1: AY - 4, y2: AY + 4 }, svg); txt(svg, x(t), AY + 20, String(t), 'ax-t'); }
+      txt(svg, 0, AY + 20, 'time', 'who');
+      P.forEach(p => {
+        const { items, done } = simulate(p.W, noisy);
+        txt(svg, 0, p.yS - 56, p.title, 'ttl');
+        txt(svg, 0, p.yS + 5, 'Sender', 'who');
+        txt(svg, 0, p.yR + 5, 'Receiver', 'who');
+        svgEl('line', { class: 'tl', x1: X0, x2: x(32), y1: p.yS, y2: p.yS }, svg);
+        svgEl('line', { class: 'tl', x1: X0, x2: x(32), y1: p.yR, y2: p.yR }, svg);
+        const sent = {};
+        items.forEach(it => {
+          if (it.k === 'f') {
+            const again = sent[it.n]; sent[it.n] = true;
+            const l = svgEl('line', { class: 'fl' + (it.bad ? ' bad' : ''), x1: x(it.t0), y1: p.yS, x2: x(it.t1), y2: p.yR }, svg);
+            drawLine(l, it.t0, it.t1);
+            const lb = txt(svg, x(it.t0), p.yS - 8, 'F' + it.n + (again ? '′' : ''), 'fl-t', { 'text-anchor': 'middle' });
+            at(lb, it.t0, .3);
+            if (it.bad) {
+              const g = svgEl('g', {}, svg);
+              const cx = x(it.t1), cy = p.yR;
+              svgEl('line', { class: 'x', x1: cx - 7, y1: cy - 7, x2: cx + 7, y2: cy + 7 }, g);
+              svgEl('line', { class: 'x', x1: cx + 7, y1: cy - 7, x2: cx - 7, y2: cy + 7 }, g);
+              txt(g, cx, cy + 36, 'CRC fails, discarded', 'x-t', { 'text-anchor': 'middle' });
+              at(g, it.t1, .4);
+            }
+          } else if (it.k === 'a') {
+            const l = svgEl('line', { class: 'al', x1: x(it.t0), y1: p.yR, x2: x(it.t1), y2: p.yS }, svg);
+            drawLine(l, it.t0, it.t1);
+            const lb = txt(svg, x(it.t0), p.yR + 19, 'ACK' + it.n, 'al-t', { 'text-anchor': 'middle' });
+            at(lb, it.t0, .3);
+          } else if (it.k === 'to') {
+            const y = p.yS - 26;
+            const g = svgEl('g', {}, svg);
+            const br = svgEl('path', { class: 'to', d: `M${x(it.t0)} ${y + 5} V${y} H${x(it.t1)} V${y + 5}` }, g);
+            const lb = txt(g, (x(it.t0) + x(it.t1)) / 2, y - 5, 'timeout, resend', 'to-t', { 'text-anchor': 'middle' });
+            if (MS) {
+              const L = br.getTotalLength();
+              R.track(br.animate([{ strokeDasharray: `${L} ${L}`, strokeDashoffset: L }, { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0 }], { duration: (it.t1 - it.t0) * MS, delay: it.t0 * MS, fill: 'backwards', easing: 'linear' }));
+              at(lb, it.t1 - .5, .5);
+            }
+          }
+        });
+        const dl = svgEl('line', { class: 'done', x1: x(done), x2: x(done), y1: p.yS - 4, y2: p.yR + 48 }, svg);
+        const far = x(done) > 700;
+        const dt = txt(svg, x(done) + (far ? -8 : 8), p.yR + 46, `Done at t = ${done}`, 'done-t', { 'text-anchor': far ? 'end' : 'start' });
+        at(dl, done, .3); at(dt, done, .3);
+      });
+      if (MS) {
+        const ph = svgEl('line', { class: 'ph', x1: 0, x2: 0, y1: 16, y2: AY }, svg);
+        R.track(ph.animate([{ transform: `translateX(${X0}px)` }, { transform: `translateX(${x(32)}px)` }], { duration: 32 * MS, easing: 'linear', fill: 'forwards' }))
+          .finished.then(() => ph.remove(), () => {});
+      }
+      crc();
+    }
+    function crc() {
+      const crc8 = bytes => { let c = 0; for (const b of bytes) { c ^= b; for (let i = 0; i < 8; i++) c = c & 0x80 ? ((c << 1) ^ 0x07) & 0xFF : (c << 1) & 0xFF; } return c; };
+      const b8 = n => n.toString(2).padStart(8, '0');
+      const data = 0x4C, got = noisy ? data ^ 0x10 : data;
+      const sentC = crc8([data]), rxC = crc8([got]);
+      const show = (n, ref) => [...b8(n)].map((c, i) => c !== b8(ref)[i] ? `<span class="flip">${c}</span>` : c).join('');
+      $('crcCard').innerHTML = `
+        <span>F1 sent</span><span class="k">${b8(data)} | CRC ${b8(sentC)}</span>
+        <span>F1 received</span><span class="k">${show(got, data)} | CRC ${b8(sentC)}</span>
+        <span>Receiver</span><span class="k">computes CRC ${rxC === sentC ? b8(rxC) : show(rxC, sentC)}</span>
+        <p class="verdict ${noisy ? 'bad' : 'ok'}">${noisy ? 'CRCs differ: F1 is discarded and sent again.' : 'CRCs match: F1 is accepted and acknowledged.'}</p>`;
+    }
+    $('seqNoise').addEventListener('click', e => { noisy = !noisy; e.currentTarget.setAttribute('aria-checked', String(noisy)); draw(true); });
+    $('seqPlay').addEventListener('click', () => draw(true));
+    draw(false);
+    hooks.seq = { enter(delay) { if (calm()) return; setTimeout(() => running.has(svg.closest('.slide')) && draw(true), Math.max(0, delay - 200)); }, leave() { R.stop(); draw(false); } };
+  }
+
+  /* ================= 7 random access timeline ================= */
+  {
+    const SC = {
+      aloha: {
+        rows: ['A', 'B'], slots: 0, bars: [
+          [0, 1, 5, 'data', 'A1', 'lost'], [1, 3, 7, 'data', 'B1', 'lost'],
+          [0, 5, 9, 'wait', 'random wait'], [0, 9, 13, 'data', 'A1 again'],
+          [1, 7, 15, 'wait', 'longer random wait'], [1, 15, 19, 'data', 'B1 again'],
+        ], notes: [[0, 'Pure ALOHA: a node sends as soon as it has data.'], [3, 'B sends too. The frames overlap: a collision, and both are lost.'], [7, 'No acknowledgment comes back, so each waits a random delay.'], [9, 'A retries on a quiet channel.'], [15, 'B drew a longer delay, so its retry gets through too.']],
+      },
+      slotted: {
+        rows: ['A', 'B', 'C'], slots: 4, bars: [
+          [1, 0, 4, 'data', 'B1'], [0, 4, 8, 'data', 'A1', 'lost'], [2, 4, 8, 'data', 'C1', 'lost'],
+          [0, 8, 12, 'wait', 'wait 1 slot'], [0, 12, 16, 'data', 'A1 again'],
+          [2, 8, 16, 'wait', 'wait 2 slots'], [2, 16, 20, 'data', 'C1 again'],
+        ], notes: [[0, 'Slotted ALOHA: frames may start only at a slot boundary.'], [4, 'A and C pick the same slot: a whole-slot collision.'], [8, 'Each waits a random number of slots.'], [12, 'A sends in the next free slot.'], [16, 'C follows a slot later. No partial overlaps are possible.']],
+      },
+      cd: {
+        rows: ['A', 'B', 'C'], slots: 0, bars: [
+          [0, 1, 6, 'data', 'A1'], [2, 3, 6, 'wait', 'senses busy, defers'], [1, 4, 6, 'wait', 'defers'],
+          [1, 6, 7.2, 'data', 'B1', 'lost'], [2, 6, 7.2, 'data', 'C1', 'lost'],
+          [1, 7.2, 7.8, 'jam', ''], [2, 7.2, 7.8, 'jam', ''],
+          [1, 7.8, 9, 'wait', ''], [1, 9, 14, 'data', 'B1 again'],
+          [2, 7.8, 12, 'wait', 'random backoff'], [2, 12, 14, 'wait', 'busy, defers'], [2, 14, 19, 'data', 'C1 again'],
+        ], notes: [[0, 'CSMA: listen before talk. A hears silence and sends.'], [3, 'C wants to send, senses the channel busy and defers. So does B.'], [6, 'The channel goes quiet and B and C start at the same moment.'], [7.2, 'They listen while sending, detect the collision, abort, and send a jam signal.'], [7.8, 'Each backs off for a random time. B drew the shorter wait.'], [12, 'C senses B on the line and waits again.'], [14, 'C sends. Every frame arrives.']],
+      },
+      ca: {
+        rows: ['A', 'B', 'AP'], slots: 0, bars: [
+          [0, 1, 2, 'ctl', 'RTS'], [2, 2.4, 3.4, 'ctl', 'CTS'], [1, 3.4, 10.2, 'wait', 'hears CTS, holds off'],
+          [0, 3.8, 8.8, 'data', 'A1 data'], [2, 9.2, 10.2, 'ctl', 'ACK'],
+          [1, 11, 12, 'ctl', 'RTS'], [2, 12.4, 13.4, 'ctl', 'CTS'], [0, 13.4, 19.8, 'wait', 'hears CTS, holds off'],
+          [1, 13.8, 18.8, 'data', 'B1 data'], [2, 18.8, 19.8, 'ctl', 'ACK'],
+        ], notes: [[0, 'A radio can’t hear a collision while it sends, so Wi-Fi avoids one first.'], [1, 'A asks the access point: Request to Send (RTS).'], [2.4, 'The access point answers Clear to Send (CTS). Every station hears it.'], [3.4, 'B holds off for the time A has reserved.'], [3.8, 'A sends its data with no collision.'], [9.2, 'The access point acknowledges.'], [11, 'B takes its turn the same way.']],
+      },
+    };
+    const svg = $('macSvg');
+    const X0 = 96, U = 36, T = 20, x = t => X0 + t * U;
+    const R = Runner();
+    let cur = 'cd';
+    function render(animate) {
+      R.stop();
+      const my = R.start();
+      const sc = SC[cur];
+      const MS = animate && !calm() ? 250 : 0;
+      svg.innerHTML = `<defs>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--pvc)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--hatch)" stroke-width="3"/></pattern>
+        <pattern id="lost" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="8" height="8" fill="#F9DCDD"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--red)" stroke-width="3"/></pattern></defs>`;
+      const rowY = i => 38 + i * 64;
+      const chY = rowY(sc.rows.length) + 30;
+      const AY = chY + 48;
+      sc.rows.forEach((r, i) => { svgEl('rect', { class: 'lane-bg', x: X0, y: rowY(i) - 21, width: T * U, height: 42, rx: 8 }, svg); txt(svg, 0, rowY(i) + 6, r === 'AP' ? 'Access point' : 'Station ' + r, 'rl'); });
+      svgEl('rect', { class: 'lane-bg', x: X0, y: chY - 21, width: T * U, height: 42, rx: 8 }, svg);
+      txt(svg, 0, chY + 6, 'Channel', 'rl');
+      if (sc.slots) for (let t = 0; t <= T; t += sc.slots) svgEl('line', { class: 'slotl', x1: x(t), x2: x(t), y1: 12, y2: chY + 20 }, svg);
+      for (let t = 0; t <= T; t += 2) txt(svg, x(t), AY, String(t), 'ax-t');
+      svg.setAttribute('viewBox', `0 0 880 ${AY + 10}`);
+      const grow = (el, s, e) => {
+        if (!MS) return;
+        el.style.transformBox = 'fill-box'; el.style.transformOrigin = 'left center';
+        R.track(el.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: (e - s) * MS, delay: s * MS, easing: 'linear', fill: 'backwards' }));
+      };
+      sc.bars.forEach(([r, s, e, type, lbl, lost]) => {
+        const g = svgEl('g', { class: 'bar ' + type }, svg);
+        const rect = svgEl('rect', { x: x(s), y: rowY(r) - 16, width: (e - s) * U, height: 32 }, g);
+        grow(rect, s, e);
+        if (lbl && lbl.length * 7.2 + 10 <= (e - s) * U) {
+          const short = lbl.length <= 3;
+          const t = txt(g, short ? (x(s) + x(e)) / 2 : x(s) + 8, rowY(r), lbl, '', short ? { 'text-anchor': 'middle' } : {});
+          if (MS) R.track(t.animate(KF.fade, { duration: 200, delay: s * MS + 120, fill: 'backwards' }));
+        }
+        if (lost) {
+          const hit = sc.bars.filter(b => b !== undefined && b[5] && b[0] !== r && b[1] < e && b[2] > s).map(b => Math.max(b[1], s));
+          const when = Math.min(...hit, e);
+          if (MS) R.later(() => R.live(my) && g.classList.add('lost'), when * MS); else g.classList.add('lost');
+        }
+      });
+      // channel: who is on the medium
+      const tx = sc.bars.filter(b => b[3] !== 'wait');
+      const pts = [...new Set(tx.flatMap(b => [b[1], b[2]]))].sort((a, b) => a - b);
+      const segs = [];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const a = pts[k], b = pts[k + 1], m = (a + b) / 2;
+        const n = tx.filter(t => t[1] <= m && t[2] > m).length;
+        if (!n) continue;
+        const kind = n > 1 ? 'col' : 'busy';
+        const last = segs[segs.length - 1];
+        if (last && last.kind === kind && Math.abs(last.e - a) < 1e-9) last.e = b; else segs.push({ s: a, e: b, kind });
+      }
+      const chs = svgEl('g', { class: 'chs' }, svg);
+      segs.forEach(sg => {
+        const rr = svgEl('rect', { class: sg.kind, x: x(sg.s), y: chY - 15, width: (sg.e - sg.s) * U, height: 30 }, chs);
+        grow(rr, sg.s, sg.e);
+        if (sg.kind === 'col') {
+          const ct = txt(svg, (x(sg.s) + x(sg.e)) / 2, chY - 26, 'collision', 'colt');
+          if (MS) R.track(ct.animate(KF.fade, { duration: 200, delay: sg.s * MS, fill: 'backwards' }));
+        }
+      });
+      const note = $('macNote');
+      if (MS) {
+        const ph = svgEl('line', { class: 'ph', x1: 0, x2: 0, y1: 10, y2: chY + 22 }, svg);
+        R.track(ph.animate([{ transform: `translateX(${X0}px)` }, { transform: `translateX(${x(T)}px)` }], { duration: T * MS, easing: 'linear', fill: 'forwards' })).finished.then(() => ph.remove(), () => {});
+        sc.notes.forEach(([t, s]) => R.later(() => { if (R.live(my)) { say(note, s); } }, t * MS));
+      } else note.textContent = sc.notes.map(n => n[1]).join(' ');
+    }
+    tabs($('macList'), s => { cur = s; render(true); });
+    $('macPlay').addEventListener('click', () => render(true));
+    render(false);
+    hooks.mac = { enter(delay) { if (calm()) return; R.stop(); $('macNote').textContent = ''; setTimeout(() => running.has(svg.closest('.slide')) && render(true), Math.max(0, delay - 150)); }, leave() { R.stop(); render(false); } };
+  }
+
+  /* ================= 8 channelization ================= */
+  {
+    const host = $('chCells');
+    const COL = ['var(--or)', 'var(--gr)', 'var(--bl)', 'var(--br)'];
+    const cells = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.innerHTML = '<i class="solid"></i><i class="mix"></i>';
+      host.appendChild(d);
+      cells.push({ d, r, c, s: d.firstChild, m: d.lastChild });
+    }
+    const NOTE = {
+      fdma: 'FDMA: each user gets its own frequency band, all of the time.',
+      tdma: 'TDMA: each user gets the whole band, but only in its own time slot.',
+      cdma: 'CDMA: everyone sends at once on the same band. A unique code per user lets the receiver pull each signal back out.',
+    };
+    function set(m, animate) {
+      host.classList.toggle('cdma', m === 'cdma');
+      cells.forEach(({ r, c, s, m: mx }) => {
+        const delay = animate && !calm() ? (c + r) * 40 + 'ms' : '0ms';
+        s.style.transitionDelay = delay; mx.style.transitionDelay = delay;
+        if (m !== 'cdma') s.style.backgroundColor = COL[m === 'fdma' ? r : c % 4];
+      });
+      say($('chNote'), NOTE[m]);
+      $('chCodes').classList.toggle('off', m !== 'cdma');
+      host.setAttribute('aria-label', NOTE[m]);
+    }
+    tabs($('chTabs'), m => set(m, true));
+    set('fdma', false);
+  }
+
+  /* ================= 9 taking turns ================= */
+  {
+    /* polling */
+    const ps = $('pollSvg');
+    const M = [116, 104], SEC = [0, 1, 2, 3].map(i => [520, 29 + i * 50]);
+    const plines = SEC.map(([sx, sy]) => svgEl('line', { class: 'pl', x1: M[0], y1: M[1], x2: sx, y2: sy }, ps));
+    const pdots = svgEl('g', {}, ps);
+    const node = (parent, [cx, cy], r, label, cls) => {
+      const g = svgEl('g', { class: 'tn ' + (cls || '') }, parent);
+      svgEl('circle', { class: 'n', cx, cy, r }, g);
+      txt(g, cx, cy, label, '');
+      return g;
+    };
+    const mNode = node(ps, M, 36, 'Master', 'master');
+    mNode.querySelector('text').style.fontSize = '15px';
+    const sNodes = SEC.map((p, i) => node(ps, p, 23, 'S' + (i + 1)));
+    const PR = Runner();
+    const pst = $('pollSt');
+    let mDead = false;
+    const dot = (cls, r) => svgEl('circle', { class: cls, r, cx: 0, cy: 0 }, pdots);
+    const along = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    const mv = (el, a, b, ms, my) => PR.anim(el, [{ transform: `translate(${a[0]}px,${a[1]}px)` }, { transform: `translate(${b[0]}px,${b[1]}px)` }], { duration: D(ms), easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }, my);
+    async function pollLoop(my) {
+      try {
+        for (let lap = 0; ; lap++) {
+          for (let i = 0; i < 4; i++) {
+            const has = (lap + i) % 2 === 1;
+            sNodes.forEach((n, k) => n.classList.toggle('has', k >= i && (lap + k) % 2 === 1));
+            const a = along(M, SEC[i], .2), b = along(SEC[i], M, .14);
+            say(pst, `Master polls S${i + 1}: “Do you have data to send?”`);
+            const p = dot('pdot', 6);
+            await mv(p, a, b, 650, my); p.remove();
+            if (!has) {
+              say(pst, `S${i + 1} has nothing and sends a short negative reply.`);
+              const nd = dot('ndot', 5);
+              await mv(nd, b, a, 450, my); nd.remove();
+            } else {
+              sNodes[i].classList.add('busy');
+              say(pst, `S${i + 1} has data: it sends its frames, then control returns to the master.`);
+              const fs = [0, 1, 2].map(() => dot('fdot', 7));
+              fs.forEach(f => f.setAttribute('transform', `translate(${b[0]},${b[1]})`));
+              await Promise.all(fs.map((f, k) => PR.sleep(D(k * 200), my).then(() => mv(f, b, a, 600, my)).then(() => f.remove())));
+              sNodes[i].classList.remove('busy', 'has');
+            }
+            await PR.sleep(260, my);
+          }
+        }
+      } catch (e) { swallow(e); }
+    }
+    function pollReset() {
+      PR.stop(); pdots.innerHTML = ''; mDead = false;
+      mNode.classList.remove('dead'); mNode.querySelector('text').textContent = 'Master';
+      plines.forEach(l => l.classList.remove('off'));
+      sNodes.forEach(n => n.classList.remove('busy', 'has', 'dead'));
+      $('pollFail').textContent = 'Make the master fail';
+      $('pollFail').setAttribute('aria-pressed', 'false');
+    }
+    $('pollFail').addEventListener('click', () => {
+      if (mDead) { pollReset(); pollLoop(PR.start()); return; }
+      PR.stop(); pdots.innerHTML = ''; mDead = true;
+      mNode.classList.add('dead'); mNode.querySelector('text').textContent = 'Failed';
+      plines.forEach(l => l.classList.add('off'));
+      sNodes.forEach(n => n.classList.remove('busy'));
+      say(pst, 'The master has failed. No one is polled, so no one can send: a single point of failure.');
+      $('pollFail').textContent = 'Restore the master';
+      $('pollFail').setAttribute('aria-pressed', 'true');
+    });
+
+    /* token ring */
+    const ts = $('tokSvg');
+    const C = [320, 104], RR = 78, NN = 5;
+    const ang = k => -Math.PI / 2 + k * 2 * Math.PI / NN;
+    const at = (a, r = RR) => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)];
+    svgEl('circle', { class: 'ringp', cx: C[0], cy: C[1], r: RR }, ts);
+    const tdots = svgEl('g', {}, ts);
+    const tNodes = [...Array(NN)].map((_, k) => {
+      const g = node(ts, at(ang(k)), 23, 'N' + (k + 1));
+      const [nx, ny] = at(ang(k)), right = Math.cos(ang(k)) > -0.01;
+      txt(g, nx + (right ? 30 : -30), ny + 5, 'monitor', 'mon', { 'text-anchor': right ? 'start' : 'end' });
+      return g;
+    });
+    const tok = svgEl('circle', { class: 'tok', r: 10, cx: 0, cy: 0 }, ts);
+    const TR = Runner();
+    const tst = $('tokSt');
+    let holder = 0, dead = new Set(), crashNext = false, crashed = false;
+    const arc = (k0, hops, r = RR) => { const pts = []; const steps = 10 * hops; for (let j = 0; j <= steps; j++) pts.push(at(ang(k0) + (j / steps) * hops * 2 * Math.PI / NN, r)); return pts; };
+    const along2 = (el, pts, ms, my) => TR.anim(el, pts.map(([px, py]) => ({ transform: `translate(${px}px,${py}px)` })), { duration: D(ms), easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }, my);
+    const nextLive = k => { let j = k, h = 0; do { j = (j + 1) % NN; h++; } while (dead.has(j)); return [j, h]; };
+    const TOK_R = RR - 36;
+    const place = k => { const [px, py] = at(ang(k), TOK_R); tok.setAttribute('transform', `translate(${px},${py})`); tok.getAnimations().forEach(a => a.cancel()); };
+    let has = new Set([1, 3]);
+    const paint = () => tNodes.forEach((n, k) => n.classList.toggle('has', has.has(k) && !dead.has(k)));
+    async function tokLoop(my) {
+      try {
+        let lap = 0;
+        tok.style.opacity = 1;
+        place(holder);
+        paint();
+        for (;;) {
+          const k = holder;
+          if (crashNext) {
+            crashNext = false; crashed = true;
+            dead.add(k); tNodes[k].classList.remove('busy', 'has'); tNodes[k].classList.add('dead');
+            say(tst, `N${k + 1} crashed while holding the token. The token is lost and nobody may send.`);
+            await TR.anim(tok, [{ opacity: 1 }, { opacity: 0 }], { duration: D(500), fill: 'forwards' }, my);
+            await TR.sleep(1700, my);
+            const [mon] = nextLive(k);
+            tNodes[mon].classList.add('monitor');
+            say(tst, `A recovery protocol elects N${mon + 1} as the monitor node.`);
+            await TR.sleep(1600, my);
+            say(tst, `The monitor regenerates the token and the ring carries on without N${k + 1}.`);
+            holder = mon; place(mon);
+            tok.getAnimations().forEach(a => a.cancel());
+            await TR.anim(tok, [{ opacity: 0 }, { opacity: 1 }], { duration: D(500), fill: 'forwards' }, my);
+            tok.style.opacity = 1;
+            await TR.sleep(1300, my);
+            continue;
+          }
+          if (has.has(k)) {
+            tNodes[k].classList.add('busy');
+            say(tst, `N${k + 1} holds the token and has data: it sends its frames.`);
+            const f = svgEl('circle', { class: 'fdot', r: 7 }, tdots);
+            const [, h1] = nextLive(k), [k2] = nextLive(k), [, h2] = nextLive(k2);
+            await along2(f, arc(k, h1 + h2, RR), 1300, my).finally(() => f.remove());
+            has.delete(k);
+            tNodes[k].classList.remove('busy');
+            paint();
+          } else {
+            say(tst, `N${k + 1} has nothing to send, so it passes the token on.`);
+          }
+          const [nk, hops] = nextLive(k);
+          await along2(tok, arc(k, hops, TOK_R), 750 * hops, my);
+          holder = nk;
+          if (nk <= k) { lap++; const add = lap % 2 ? [0, 2] : [1, 3, 4]; add.forEach(j => !dead.has(j) && has.add(j)); paint(); }
+          await TR.sleep(180, my);
+        }
+      } catch (e) { swallow(e); }
+    }
+    function tokReset() {
+      TR.stop(); tdots.innerHTML = '';
+      holder = 0; dead = new Set(); crashNext = false; crashed = false; has = new Set([1, 3]);
+      tNodes.forEach(n => n.classList.remove('busy', 'dead', 'monitor', 'has'));
+      tok.style.opacity = 1; place(0); paint();
+      $('tokFail').textContent = 'Crash the token holder';
+      $('tokFail').setAttribute('aria-pressed', 'false');
+    }
+    $('tokFail').addEventListener('click', () => {
+      if (crashed || crashNext) { tokReset(); tokLoop(TR.start()); return; }
+      crashNext = true;
+      say(tst, 'The next node to hold the token will crash.');
+      $('tokFail').textContent = 'Restore the ring';
+      $('tokFail').setAttribute('aria-pressed', 'true');
+    });
+    pollReset(); tokReset();
+    say(pst, 'The master asks each secondary node in turn.');
+    say(tst, 'The token circles the ring.');
+    hooks.turns = {
+      enter(delay) {
+        pollReset(); tokReset();
+        const my1 = PR.start(), my2 = TR.start();
+        PR.sleep(delay, my1).then(() => pollLoop(my1), swallow);
+        TR.sleep(delay + 300, my2).then(() => tokLoop(my2), swallow);
+      },
+      leave() { PR.stop(); TR.stop(); pdots.innerHTML = ''; tdots.innerHTML = ''; },
+    };
+  }
+
+  document.querySelectorAll('.quiz details').forEach(d => d.addEventListener('toggle', () => {
+    if (d.open && !calm()) d.querySelector('p').animate(KF.up, { duration: 600, easing: EXPO });
+  }));
+
+  /* ================= start ================= */
+  fit();
+  const start = parseInt(location.hash.slice(1), 10);
+  if (isDoc()) { cur = Number.isFinite(start) ? start - 1 : 0; applyMode(); }
+  else show(Number.isFinite(start) ? start - 1 : 0, false);
+  if (!isDoc() && !calm()) build(slides[cur], 100);
+})();
+</script>
+</body>
+</html>

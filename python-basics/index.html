@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python, Line by Line</title>
+<meta name="description" content="A first Python course in 16 slides: variables, types, operators, strings, booleans, if/elif/else, indentation, for and while loops, lists, dictionaries, functions and errors, with step-through code demos and simple Arabic explanations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Martian+Mono:wdth,wght@75..112.5,300..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F1F3EE; --card:#FBFCF9; --well:#E4E8E1; --line:#CBD3CA;
+  --ink:#0F2A2E; --ink-2:#4A5F62; --ink-3:#768889;
+  --teal:#0E5E63; --teal-deep:#083F43; --teal-2:#0B4F53;
+  --tag:#F6B93B; --tag-deep:#B57A06; --tag-ink:#3A2700;
+  --yes:#2E9E73; --yes-bg:#D9F1E5; --yes-ink:#145F43;
+  --no:#D9466F; --no-bg:#FBE0E8; --no-ink:#9C1E45;
+  --code:#0F2A2E; --code-fg:#E3EFEC; --code-dim:#5C7F83;
+
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ar:"Alexandria","Segoe UI",Tahoma,sans-serif;
+  --ease:cubic-bezier(.2,.75,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--teal-deep);color:var(--ink);font-family:var(--display);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tag-deep);outline-offset:3px;border-radius:6px}
+.on-dark .top :focus-visible,.dark :focus-visible{outline-color:var(--tag)}
+code,.code,.con,.tag,.obj,.mono,.repl,.tb-err,.sres{font-family:var(--mono);font-stretch:87.5%;font-variant-ligatures:none}
+p code,li code,.note code,.lede code,td code{font-size:.84em;background:var(--well);padding:.12em .38em;border-radius:5px;white-space:nowrap}
+.dark p code{background:rgba(255,255,255,.12)}
+b{font-weight:650}
+
+/* ============ stage ============ */
+.stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--s,1));background:var(--paper);overflow:hidden;box-shadow:0 30px 80px rgba(0,22,24,.45)}
+.slides{position:absolute;inset:0}
+.slide{position:absolute;inset:0;padding:104px 96px 112px;visibility:hidden;background:var(--paper);font-size:20px;line-height:1.5}
+.slide.dark{background:var(--teal);color:#EAF4F1;--ink-2:#B7D5D2;--ink-3:#8DB7B4;--line:rgba(234,244,241,.22);--card:var(--teal-2)}
+.slide.active,.slide.leaving{visibility:visible}
+.slide.active{z-index:2}
+.slide.leaving{z-index:1}
+.slide > .ex{display:none}
+
+/* ============ chrome ============ */
+.top{position:absolute;z-index:6;top:32px;left:96px;right:96px;display:flex;align-items:center;gap:12px;font-size:16px;color:var(--ink-2);transition:color .4s}
+.on-dark .top{color:#B7D5D2}
+.top .pr{font-family:var(--mono);font-stretch:87.5%;font-weight:600;color:var(--tag-deep);transition:color .4s}
+.on-dark .top .pr{color:var(--tag)}
+.top .crs{font-weight:600;color:var(--ink);transition:color .4s}
+.on-dark .top .crs{color:#fff}
+.top .sp{flex:1}
+.count{font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.ib{width:38px;height:38px;border-radius:10px;border:0;background:transparent;display:inline-grid;place-items:center}
+.ib:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+.ib:disabled{opacity:.3;cursor:default}
+.ib svg{width:18px;height:18px}
+.arb{font-family:var(--ar);font-size:15px;font-weight:500;height:38px;padding:0 15px;border-radius:10px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);background:transparent}
+.arb[aria-pressed="true"]{background:var(--tag);border-color:var(--tag);color:var(--tag-ink)}
+
+.nav{position:absolute;z-index:6;left:96px;right:96px;bottom:30px;display:flex;gap:6px}
+.tick{flex:1;height:26px;border:0;background:none;padding:0;position:relative}
+.tick::after{content:"";position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:#CDD4CB;transition:background .3s,transform .35s var(--ease)}
+.tick:hover::after{background:#9FAEA6}
+.tick.done::after{background:var(--ink)}
+.tick.cur::after{background:var(--tag);transform:scaleY(2.2)}
+.tick.gap{margin-left:22px}
+.on-dark .tick::after{background:rgba(255,255,255,.2)}
+.on-dark .tick.done::after{background:#EAF4F1}
+.on-dark .tick.cur::after{background:var(--tag)}
+
+.drawer{position:absolute;z-index:8;top:0;right:0;bottom:0;width:560px;background:#FFFEF9;color:var(--ink);box-shadow:-24px 0 60px rgba(0,30,32,.22);padding:96px 56px 60px;font-family:var(--ar);font-size:22px;line-height:1.95;transform:translateX(105%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s;overflow:auto}
+.drawer.open{transform:none;visibility:visible;transition:transform .5s var(--ease)}
+.drawer h3{margin:0 0 18px;font-size:30px;font-weight:700;color:var(--teal)}
+.drawer p{margin:0 0 16px}
+.drawer code{font-size:.8em;background:var(--well);padding:.1em .4em;border-radius:5px;direction:ltr;unicode-bidi:isolate}
+.drawer b{color:var(--teal)}
+.drawer .x{position:absolute;top:28px;left:28px}
+
+/* ============ headers ============ */
+.hd{display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:64px;align-items:end;margin-bottom:40px}
+h2{margin:0;font-weight:720;font-size:58px;line-height:1.02;letter-spacing:-.028em;text-wrap:balance}
+.lede{margin:0;font-size:20px;line-height:1.5;color:var(--ink-2)}
+.cap{font-size:14px;color:var(--ink-3);font-weight:500}
+
+/* ============ code ============ */
+.code{margin:0;background:var(--code);color:var(--code-fg);border-radius:14px;padding:16px 0;font-size:18px;line-height:1.8;overflow:hidden}
+.ln{display:grid;grid-template-columns:50px 1fr;padding-right:20px;position:relative;white-space:pre;transition:background .25s,opacity .3s}
+.ln > i{align-self:center;line-height:1;font-style:normal;color:var(--code-dim);text-align:right;padding-right:18px;font-size:13px;user-select:none}
+.code.nonum .ln{grid-template-columns:22px 1fr}
+.code.nonum .ln > i{visibility:hidden}
+.ln.cur{background:rgba(246,185,59,.17)}
+.ln.cur::before,.ln.run::before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:4px;border-radius:0 3px 3px 0;background:var(--tag)}
+.ln.run{background:rgba(46,158,115,.2)}
+.ln.run::before{background:#4CC795}
+.ln.bad{background:rgba(217,70,111,.24)}
+.ln.bad::before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:4px;background:#FF7DA0}
+.ln.skip{opacity:.32}
+.ln.blk > span{background:linear-gradient(90deg,rgba(246,185,59,.75) 0 2px,rgba(246,185,59,.1) 2px 4ch,transparent 4ch)}
+.code .k{color:#8EC5FF}.code .s{color:#BEE39C}.code .n{color:#FFC48C}.code .c{color:#7E9EA1}.code .f{color:#E3B6FF}.code .fn{color:#7EE0D0}
+
+.con{background:#0A2124;color:#D6E8E4;border-radius:12px;padding:12px 20px 14px;font-size:17px;line-height:1.65;min-height:86px}
+.con > .cap{display:block;font-family:var(--display);font-stretch:100%;color:#7FA3A5;margin-bottom:2px}
+.con .o{white-space:pre-wrap;display:block}
+.con .out{max-height:var(--mh,none);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.con[style*="--mh"] .out{-webkit-mask-image:linear-gradient(transparent,#000 30px);mask-image:linear-gradient(transparent,#000 30px)}
+.ifgrid .code,.errs .code{font-size:21px;padding:20px 0}
+.con .p{color:#7FA3A5}
+.con .err{color:#FF94B1}
+.con .ok{color:#8BE3BC}
+
+/* ============ runner ============ */
+.runner{display:grid;grid-template-columns:560px 1fr;grid-template-rows:350px auto;gap:20px 28px}
+.runner.compact{grid-template-columns:470px 1fr}
+.runner .code{align-self:stretch;font-size:19px}
+.runner .con{min-height:150px}
+.runner .note{min-height:94px}
+.mem{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 26px 20px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;column-gap:110px;row-gap:12px;align-content:start}
+.mem .iter{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-stretch:87.5%;font-size:16px;padding-bottom:4px}
+.mem .iter .lab{margin-right:12px;color:var(--ink-2)}
+.cell{width:42px;height:38px;border:1.5px solid var(--line);border-radius:8px;display:grid;place-items:center;background:#fff;transition:background .3s,border-color .3s,color .3s}
+.cell.at{background:var(--tag);border-color:var(--tag-deep);color:var(--tag-ink)}
+.cell.used{color:var(--ink-3);background:var(--well)}
+.names,.objs{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.empty{font-size:16px;color:var(--ink-3)}
+.tag{position:relative;background:var(--tag);color:var(--tag-ink);font-weight:600;font-size:21px;line-height:1;padding:13px 18px 13px 32px;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:14px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--card)}
+.obj{display:inline-flex;align-items:baseline;gap:12px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:8px 16px;font-weight:500;font-size:21px;line-height:1.3}
+.obj small{font-family:var(--display);font-stretch:100%;font-size:13px;color:var(--ink-3);font-weight:500}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wires path{fill:none;stroke:var(--ink);stroke-width:2}
+.ctl{display:flex;flex-direction:column;gap:12px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:18px;line-height:1.5;min-height:86px}
+.btns{display:flex;gap:10px;align-items:center}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;font-weight:600;font-size:16px;white-space:nowrap;transition:background .2s,color .2s}
+.btn:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.btn.pri{background:var(--ink);color:var(--paper)}
+.btn.pri:hover:not(:disabled){background:#1D4247}
+.btn:disabled{opacity:.32;cursor:default}
+.btn.code-btn{font-family:var(--mono);font-stretch:87.5%;font-weight:500;font-size:15px}
+.stepc{margin-left:auto;color:var(--ink-3);font-size:15px;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-family:var(--mono);font-stretch:87.5%;font-weight:600;font-size:15px;line-height:1;padding:6px 11px;border-radius:999px;vertical-align:1px}
+.chip.t{background:var(--yes-bg);color:var(--yes-ink)}
+.chip.f{background:var(--no-bg);color:var(--no-ink)}
+.chip.n{background:var(--well);color:var(--ink-3)}
+
+/* ============ title ============ */
+.s-title{display:grid;grid-template-columns:1fr 560px;gap:72px;align-items:center;padding-top:96px}
+.t-prog{font-weight:800;font-size:128px;line-height:.98;letter-spacing:-.045em;margin:0}
+.t-prog > span{display:grid;grid-template-columns:72px auto;align-items:baseline}
+.t-prog i{font-style:normal;font-family:var(--mono);font-stretch:87.5%;font-weight:400;font-size:22px;letter-spacing:0;color:#79AEAA}
+.t-prog .ind{padding-left:.5em;color:var(--tag)}
+.t-sub{margin:44px 0 0 72px;font-size:22px;line-height:1.5;color:#C3DEDB;max-width:34ch}
+.cursor{display:inline-block;width:.09em;height:.82em;background:var(--tag);margin-left:.06em;vertical-align:-.04em;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.repl{background:var(--teal-deep);border-radius:18px;padding:22px 30px 30px;font-size:19px;line-height:1.85;color:#E3EFEC;min-height:330px;box-shadow:0 18px 40px rgba(0,30,32,.3)}
+.repl .bar{display:flex;gap:8px;margin:0 0 16px;font-family:var(--display);font-stretch:100%;font-size:14px;color:#79AEAA}
+.repl .l{white-space:pre;min-height:1.85em}
+.repl .pp{color:var(--tag)}
+.repl .res{color:#9FD8C2}
+
+/* ============ slide-specific ============ */
+.flow{display:grid;grid-template-columns:520px 250px 1fr;gap:0;align-items:stretch}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px}
+.fcard .cap{display:block;margin:0 0 10px 4px}
+.fcard .code{font-size:22px;padding:22px 0}
+.arrow{display:grid;place-items:center;position:relative}
+.arrow .eng{width:186px;background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18px;text-align:left;font-size:16px;line-height:1.4;position:relative;z-index:1}
+.arrow .eng b{display:block;font-size:19px;margin-bottom:4px}
+.arrow .eng span{color:#A9C7C4}
+.arrow::before{content:"";position:absolute;left:10px;right:10px;top:50%;height:2px;background:var(--ink)}
+.arrow::after{content:"";position:absolute;right:6px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:10px solid var(--ink)}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:56px;padding-top:30px;border-top:1px solid var(--line)}
+.way h3{margin:0 0 6px;font-size:21px;font-weight:650}
+.way p{margin:0;color:var(--ink-2);font-size:18px}
+
+.two{display:grid;grid-template-columns:600px 1fr;gap:40px}
+.vals{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.val{height:128px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;font-family:var(--mono);font-stretch:87.5%;font-size:22px;font-weight:500;display:grid;place-items:center;transition:border-color .2s,background .2s,transform .2s}
+.val:hover{border-color:var(--ink)}
+.val[aria-pressed="true"]{border-color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.names-ok{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:18px}
+.names-ok h3{margin:0 0 8px;font-size:18px;font-weight:650}
+.names-ok .lst{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-family:var(--mono);font-stretch:87.5%;font-size:15px;padding:6px 10px;border-radius:7px;background:var(--yes-bg);color:var(--yes-ink)}
+.pill.bad{background:var(--no-bg);color:var(--no-ink);text-decoration:line-through;text-decoration-thickness:1.5px}
+.tinfo{font-size:19px;color:var(--ink-2);margin:14px 0 22px;min-height:58px}
+table.tt{border-collapse:collapse;width:100%;font-size:18px}
+.tt td{padding:13px 0;border-bottom:1px solid var(--line);vertical-align:baseline}
+.tt td:first-child{font-family:var(--mono);font-stretch:87.5%;width:52%}
+.tt td.r{font-family:var(--mono);font-stretch:87.5%;font-weight:600;width:22%}
+.tt td.m{color:var(--ink-2);font-size:16px}
+
+.ops{display:grid;grid-template-columns:420px 1fr;gap:56px}
+.stepper{display:grid;grid-template-columns:70px 1fr 56px 56px;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.stepper .nm{font-family:var(--mono);font-stretch:87.5%;font-size:26px;font-weight:600;background:var(--tag);color:var(--tag-ink);padding:6px 0;text-align:center;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)}
+.stepper output{font-family:var(--mono);font-stretch:87.5%;font-size:44px;font-weight:600;text-align:center}
+.sq{height:52px;border-radius:12px;border:1.5px solid var(--ink);background:#fff;font-size:26px;line-height:1;font-weight:500}
+.opnote{font-size:18px;color:var(--ink-2);margin-top:20px}
+.optab td{padding:14px 0}
+.optab td:first-child{font-size:24px;width:34%}
+.optab td.r{font-size:24px;width:30%;transition:color .2s}
+
+.slice{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:34px 40px 30px}
+.letters{display:flex;gap:10px;justify-content:center}
+.lt{width:112px;text-align:center}
+.lt b{display:grid;place-items:center;height:112px;border:2px solid var(--ink);border-radius:14px;background:#fff;font-family:var(--mono);font-stretch:87.5%;font-weight:600;font-size:54px;transition:background .25s,transform .3s var(--ease)}
+.lt.in b{background:var(--tag);transform:translateY(-6px)}
+.lt span{display:block;font-family:var(--mono);font-stretch:87.5%;font-size:15px;color:var(--ink-2);margin-top:6px}
+.lt span.neg{color:var(--ink-3);margin-top:0}
+.slctl{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:34px;align-items:center;margin-top:20px}
+.rng label{display:flex;justify-content:space-between;font-size:16px;color:var(--ink-2);margin-bottom:4px}
+.rng label output{font-family:var(--mono);font-stretch:87.5%;font-weight:600;color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--well)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--well)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1.5px var(--ink)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1.5px var(--ink)}
+.sres{font-family:var(--mono);font-stretch:87.5%;font-size:24px;background:var(--code);color:var(--code-fg);border-radius:12px;padding:14px 20px;white-space:nowrap}
+.sres .s{color:#BEE39C}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.tool .ex-c{font-family:var(--mono);font-stretch:87.5%;font-size:16px;display:block}
+.tool .ex-r{font-family:var(--mono);font-stretch:87.5%;font-size:16px;display:block;color:var(--yes-ink);margin-top:2px}
+.tool p{margin:6px 0 0;font-size:15px;color:var(--ink-2);line-height:1.4}
+.tool input{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;font-family:var(--mono);font-stretch:87.5%;font-size:15px;background:#fff}
+
+.sw{display:flex;align-items:center;gap:16px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:14px;text-align:left}
+.sw .knob{width:62px;height:34px;border-radius:17px;background:var(--no-bg);position:relative;flex:none;transition:background .3s}
+.sw .knob::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--no);transition:transform .35s var(--ease),background .3s}
+.sw[aria-pressed="true"] .knob{background:var(--yes-bg)}
+.sw[aria-pressed="true"] .knob::after{transform:translateX(28px);background:var(--yes)}
+.sw code{font-size:20px;background:none;padding:0}
+.sw .v{margin-left:auto}
+.logic td{padding:16px 0}
+.logic td:first-child{font-size:20px}
+.logic td.m{font-size:17px}
+
+.ifgrid{display:grid;grid-template-columns:560px 1fr;gap:40px}
+.thermo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 20px;margin-top:16px}
+.thermo .big{font-family:var(--mono);font-stretch:87.5%;font-size:30px;font-weight:600}
+.checks{display:flex;flex-direction:column;gap:12px}
+.chk{display:grid;grid-template-columns:120px 1fr auto;align-items:center;gap:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 20px;transition:opacity .3s,border-color .3s}
+.chk .kw{font-family:var(--mono);font-stretch:87.5%;font-weight:600;font-size:19px;color:#2361A8}
+.chk .ev{font-family:var(--mono);font-stretch:87.5%;font-size:18px}
+.chk .ev s{color:var(--ink-3);text-decoration:none}
+.chk.win{border-color:var(--yes);box-shadow:inset 4px 0 0 var(--yes)}
+.chk.off{opacity:.45}
+
+.indent{display:grid;grid-template-columns:1fr 1fr 400px;gap:32px}
+.indent .code{font-size:20px;padding:20px 0}
+.indent .cap{display:block;margin:0 0 8px}
+.tb-err{margin-top:12px;background:#0A2124;color:#FF94B1;border-radius:12px;padding:12px 18px;font-size:15px;line-height:1.6;white-space:pre}
+.tb-err .p{color:#7FA3A5}
+.rules{list-style:none;margin:0;padding:0}
+.rules li{padding:12px 0 12px 22px;border-bottom:1px solid var(--line);position:relative;font-size:19px}
+.rules li::before{content:"";position:absolute;left:0;top:20px;width:8px;height:8px;border-radius:2px;background:var(--tag)}
+
+.wside{display:grid;grid-template-columns:1fr 340px;gap:32px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.mini h3{margin:0 0 6px;font-size:19px;font-weight:650}
+.mini p{margin:0 0 10px;font-size:16px;color:var(--ink-2);line-height:1.45}
+.mini .code{font-size:14px;line-height:1.7;padding:10px 0;border-radius:10px}
+.mini .code .ln{grid-template-columns:16px 1fr}
+.mini .out{font-family:var(--mono);font-stretch:87.5%;font-size:14px;color:var(--yes-ink);margin-top:8px}
+
+.lists{display:grid;grid-template-columns:minmax(0,1fr) 470px;gap:40px}
+.shelf{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px 28px}
+.shelf .cap{display:block;margin-bottom:16px}
+.row{display:flex;gap:10px;min-height:150px;align-items:flex-start}
+.it{flex:0 1 120px;min-width:0;text-align:center}
+.it b{display:grid;place-items:center;height:96px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-family:var(--mono);font-stretch:87.5%;font-weight:500;font-size:17px}
+.it span{display:block;font-family:var(--mono);font-stretch:87.5%;font-size:14px;color:var(--ink-2);margin-top:6px;line-height:1.3}
+.it span + span{color:var(--ink-3);margin-top:0}
+.reads{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.rd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;font-family:var(--mono);font-stretch:87.5%;font-size:16px}
+.rd b{display:block;font-weight:600;font-size:24px;color:var(--yes-ink);margin-top:2px}
+.lbtns{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:16px}
+.lbtns .btn{justify-content:flex-start;text-align:left}
+
+.dict{display:grid;grid-template-columns:520px 1fr;gap:40px}
+.krow{display:flex;align-items:center;gap:0;width:100%;background:none;border:0;padding:6px 0;text-align:left}
+.krow .tag{min-width:150px}
+.krow .wire{flex:none;width:90px;height:2px;background:var(--ink);position:relative}
+.krow .wire::after{content:"";position:absolute;right:-2px;top:-5px;border:6px solid transparent;border-left:9px solid var(--ink);border-right:0}
+.krow:hover .obj,.krow[aria-pressed="true"] .obj{box-shadow:0 0 0 3px var(--tag)}
+.kbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 26px;margin-top:16px}
+.kbox .cap{display:block;margin-bottom:6px}
+
+.fnx{display:grid;grid-template-columns:560px 1fr;gap:40px}
+.trace{list-style:none;margin:0;padding:0}
+.trace li{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);opacity:.28;transition:opacity .35s}
+.trace li.on{opacity:1}
+.trace li code{font-size:18px;background:none;padding:0;white-space:nowrap}
+.trace li span{font-size:17px;color:var(--ink-2)}
+.fctl{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.fctl .stepper{margin:0;padding:8px 12px;grid-template-columns:auto 72px 44px 44px;gap:8px}
+.fctl .stepper .nm{font-size:16px;padding:6px 12px 6px 20px}
+.fctl .stepper output{font-size:28px}
+.fctl .sq{height:40px;font-size:20px}
+
+.errs{display:grid;grid-template-columns:600px 1fr;gap:40px}
+.ask{display:flex;gap:12px;align-items:center;margin:16px 0}
+.ask label{font-family:var(--mono);font-stretch:87.5%;font-size:18px}
+.ask input{flex:1;height:46px;border:1.5px solid var(--ink);border-radius:10px;padding:0 14px;font-family:var(--mono);font-stretch:87.5%;font-size:18px;background:#fff}
+.elist td{padding:10px 0}
+.elist td:first-child{font-family:var(--mono);font-stretch:87.5%;font-size:17px;color:var(--no-ink);width:44%}
+.elist td + td{font-size:17px;color:var(--ink-2)}
+
+.recap h2{font-size:64px;color:#fff}
+.sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.sh{background:var(--teal-2);border-radius:14px;padding:16px 18px 18px;min-height:190px}
+.sh .cap{color:#9CCBC7;display:block;margin-bottom:8px;font-size:15px}
+.sh .code{background:transparent;padding:0;font-size:16px;line-height:1.75}
+.sh .code .ln{grid-template-columns:0 1fr;padding:0}
+.sh .code .ln > i{display:none}
+.practice{margin-top:34px;display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;border-top:1px solid var(--line);padding-top:24px}
+.practice p{margin:0;font-size:26px;line-height:1.45;color:#fff;max-width:64ch}
+.practice p span{color:#B7D5D2;font-size:19px;display:block;margin-top:6px}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.01ms !important;animation:none !important}
+}
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:none}
+  .stage,.slides{position:static;transform:none !important;width:1600px;height:auto;overflow:visible;box-shadow:none}
+  .slide{position:relative;visibility:visible;height:900px;break-after:page}
+  .top,.nav,.drawer{display:none !important}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="top" id="top">
+    <span class="pr" aria-hidden="true">&gt;&gt;&gt;</span>
+    <span class="crs">Learn Python</span>
+    <span id="secLabel">Getting started</span>
+    <span class="sp"></span>
+    <span class="count" id="count" aria-live="polite">1 / 16</span>
+    <button class="ib" id="prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="ib" id="next" type="button" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button class="arb" id="exBtn" type="button" aria-pressed="false" aria-controls="drawer" title="Simple Arabic explanation (S)">شرح مبسط</button>
+    <button class="ib" id="fs" type="button" aria-label="Full screen (F)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button>
+  </div>
+  <nav class="nav" id="nav" aria-label="Slides"></nav>
+  <aside class="drawer" id="drawer" dir="rtl" lang="ar" aria-label="شرح مبسط">
+    <button class="ib x" id="exClose" type="button" aria-label="إغلاق"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button>
+    <h3>شرح مبسط</h3>
+    <div id="exBody"></div>
+  </aside>
+
+<div class="slides" id="slides">
+
+<!-- 1 · title -->
+<section class="slide dark" data-sec="Getting started" aria-label="Python, one line at a time">
+  <div class="s-title">
+    <div>
+      <h1 class="t-prog" aria-label="Python, one line at a time">
+        <span aria-hidden="true"><i>1</i><span>Python,</span></span>
+        <span aria-hidden="true"><i>2</i><span class="ind">one line</span></span>
+        <span aria-hidden="true"><i>3</i><span>at a time<span class="cursor"></span></span></span>
+      </h1>
+      <p class="t-sub">A first course in writing programs: variables, decisions, loops, lists, functions, and what to do when something breaks.</p>
+    </div>
+    <div class="repl" id="repl" aria-label="Python shell example">
+      <div class="bar">Python shell</div>
+      <div id="replLines"></div>
+    </div>
+  </div>
+  <div class="ex"><p>أهلاً بكم في أول درس بايثون. <b>بايثون</b> لغة برمجة سهلة القراءة، تُكتب تقريباً مثل الإنكليزية.</p><p>البرنامج هو مجموعة أوامر، والحاسوب ينفذها <b>سطراً بعد سطر</b>، ولهذا عنوان العرض «بايثون، سطراً بسطر».</p><p>على اليمين ترى نافذة بايثون: نكتب أمراً بعد <code>&gt;&gt;&gt;</code> فتجيب فوراً.</p></div>
+</section>
+
+<!-- 2 · how python runs -->
+<section class="slide" data-sec="Getting started" aria-label="How Python runs code">
+  <header class="hd">
+    <h2>Python reads your code from top to bottom</h2>
+    <p class="lede">A program is a list of instructions. The interpreter runs them one at a time, in order, and shows you the results.</p>
+  </header>
+  <div class="flow">
+    <div class="fcard"><span class="cap">hello.py</span>
+<pre class="code" id="flowCode">
+# my first program
+print("Hello!")
+print(2 + 3)
+print("Bye")
+</pre></div>
+    <div class="arrow"><div class="eng"><b>Interpreter</b><span id="flowStatus">Waiting to start</span></div></div>
+    <div class="con" id="flowOut"><span class="cap">Output</span><div class="out"></div></div>
+  </div>
+  <div class="ways">
+    <div class="way"><h3>Try things in the shell</h3><p>Type a line after <code>&gt;&gt;&gt;</code> and Python answers right away. Good for quick experiments.</p></div>
+    <div class="way"><h3>Save programs in a file</h3><p>Write the code in <code>hello.py</code>, then run <code>python hello.py</code> in the terminal.</p></div>
+    <div class="way"><h3>Leave notes with #</h3><p>Python skips everything after <code>#</code> on a line. Use comments to explain why.</p></div>
+  </div>
+  <div class="ex"><p>بايثون تقرأ الملف <b>من الأعلى إلى الأسفل</b>، سطراً سطراً، ولا تقفز إلا إذا طلبنا منها ذلك.</p><p>السطر الذي يبدأ بـ <code>#</code> هو <b>تعليق</b>: ملاحظة لنا نحن، وبايثون تتجاهله.</p><p><code>print</code> تعني «اطبع»: تُظهر النتيجة على الشاشة. لاحظ أن <code>print(2 + 3)</code> تطبع 5 لأن بايثون تحسب أولاً ثم تطبع.</p><p>هناك طريقتان: نكتب في الـ shell ونرى الجواب فوراً، أو نحفظ البرنامج في ملف <code>.py</code> ونشغله.</p></div>
+</section>
+
+<!-- 3 · variables -->
+<section class="slide" data-sec="Values" aria-label="Variables">
+  <header class="hd">
+    <h2>A variable is a name tied to a value</h2>
+    <p class="lede">Write <code>name = value</code>. Python works out the value first, then ties the name to it. Step through the code and watch the tags.</p>
+  </header>
+  <div class="runner" data-prog="vars"></div>
+  <div class="ex"><p>المتغير مثل <b>بطاقة اسم</b> نعلقها على قيمة. في <code>x = 5</code> بايثون تصنع القيمة 5 ثم تعلق عليها البطاقة <code>x</code>.</p><p>علامة <code>=</code> هنا لا تعني «يساوي» كما في الرياضيات، بل تعني <b>«خزّن في»</b> أو «اربط الاسم بالقيمة».</p><p>عندما نكتب <code>x = x + 1</code> بايثون تحسب الجهة اليمنى أولاً (5 + 1 = 6) ثم تنقل البطاقة <code>x</code> إلى 6. أما <code>y</code> فتبقى على 5.</p><p>اضغط <b>Step</b> لتنفيذ سطر واحد ومشاهدة ما يحدث.</p></div>
+</section>
+
+<!-- 4 · types -->
+<section class="slide" data-sec="Values" aria-label="Data types">
+  <header class="hd">
+    <h2>Every value has a type</h2>
+    <p class="lede">The type decides what you can do with a value. Pick a value to ask Python for its type with <code>type()</code>.</p>
+  </header>
+  <div class="two">
+    <div>
+      <div class="vals" id="vals" role="group" aria-label="Values">
+        <button class="val" type="button" data-i="0">42</button>
+        <button class="val" type="button" data-i="1">3.14</button>
+        <button class="val" type="button" data-i="2">"hello"</button>
+        <button class="val" type="button" data-i="3">True</button>
+        <button class="val" type="button" data-i="4">None</button>
+        <button class="val" type="button" data-i="5">[1, 2, 3]</button>
+      </div>
+      <div class="names-ok">
+        <div><h3>Names you can use</h3><div class="lst"><span class="pill">age</span><span class="pill">first_name</span><span class="pill">total2</span></div></div>
+        <div><h3>Names Python refuses</h3><div class="lst"><span class="pill bad">2total</span><span class="pill bad">first-name</span><span class="pill bad">class</span></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="con" id="typeOut"><span class="cap">Shell</span><div class="out"></div></div>
+      <p class="tinfo" id="typeInfo"></p>
+      <table class="tt">
+        <tr><td>int("7") + 1</td><td class="r">8</td><td class="m">text turned into a number</td></tr>
+        <tr><td>"7" + "1"</td><td class="r">'71'</td><td class="m">two strings joined</td></tr>
+        <tr><td>str(42)</td><td class="r">'42'</td><td class="m">number turned into text</td></tr>
+        <tr><td>float(3)</td><td class="r">3.0</td><td class="m">whole number to decimal</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ex"><p>كل قيمة لها <b>نوع</b>:</p><p><code>int</code> عدد صحيح مثل 42. <code>float</code> عدد بفاصلة مثل 3.14. <code>str</code> نص بين علامتي تنصيص. <code>bool</code> إما <code>True</code> صح أو <code>False</code> خطأ. <code>None</code> تعني «لا شيء». <code>list</code> قائمة.</p><p>انتبه: <code>"7"</code> نص وليس رقماً، لذلك <code>"7" + "1"</code> تعطي <code>'71'</code> (لصق). لتحويله إلى رقم نستخدم <code>int("7")</code>.</p><p>اسم المتغير لا يبدأ برقم، ولا يحتوي على <code>-</code> أو مسافة، ولا يكون كلمة محجوزة مثل <code>class</code>.</p></div>
+</section>
+
+<!-- 5 · operators -->
+<section class="slide" data-sec="Values" aria-label="Operators">
+  <header class="hd">
+    <h2>Operators do the math</h2>
+    <p class="lede">Change <code>a</code> and <code>b</code>. Notice that <code>/</code> always gives a float, <code>//</code> drops the decimals, and <code>%</code> gives the remainder.</p>
+  </header>
+  <div class="ops">
+    <div>
+      <div class="stepper"><span class="nm">a</span><output id="aVal">17</output><button class="sq" type="button" data-v="a" data-d="-1" aria-label="Decrease a">−</button><button class="sq" type="button" data-v="a" data-d="1" aria-label="Increase a">+</button></div>
+      <div class="stepper"><span class="nm">b</span><output id="bVal">5</output><button class="sq" type="button" data-v="b" data-d="-1" aria-label="Decrease b">−</button><button class="sq" type="button" data-v="b" data-d="1" aria-label="Increase b">+</button></div>
+      <p class="opnote">Python follows the usual order: <code>**</code> first, then <code>*</code> <code>/</code> <code>//</code> <code>%</code>, then <code>+</code> <code>-</code>. Use brackets to be sure: <code>(a + b) * 2</code>.</p>
+    </div>
+    <table class="tt optab" id="opTable" aria-live="polite"></table>
+  </div>
+  <div class="ex"><p>العمليات الحسابية: <code>+</code> جمع، <code>-</code> طرح، <code>*</code> ضرب، <code>/</code> قسمة.</p><p><code>/</code> تعطي دائماً عدداً بفاصلة: <code>10 / 2</code> تساوي <code>5.0</code>.</p><p><code>//</code> قسمة بدون كسور (تأخذ الجزء الصحيح فقط)، و <code>%</code> تعطي <b>باقي القسمة</b>: <code>17 % 5</code> يساوي 2. نستخدم <code>%</code> كثيراً لمعرفة هل العدد زوجي: <code>n % 2 == 0</code>.</p><p><code>**</code> للأُس: <code>2 ** 3</code> يساوي 8. غيّر قيم a و b وشاهد النتائج.</p></div>
+</section>
+
+<!-- 6 · strings -->
+<section class="slide" data-sec="Values" aria-label="Strings">
+  <header class="hd">
+    <h2>Strings are text you can slice</h2>
+    <p class="lede">Each character has a position, starting at 0. <code>word[start:stop]</code> takes the characters from start up to, but not including, stop.</p>
+  </header>
+  <div class="slice">
+    <div class="letters" id="letters"></div>
+    <div class="slctl">
+      <div class="rng"><label for="sStart">start <output id="sStartV">1</output></label><input type="range" id="sStart" min="0" max="6" value="1"></div>
+      <div class="rng"><label for="sStop">stop <output id="sStopV">4</output></label><input type="range" id="sStop" min="0" max="6" value="4"></div>
+      <div class="sres" id="sRes" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="tool"><span class="ex-c">len(word)</span><span class="ex-r">6</span><p>How many characters</p></div>
+    <div class="tool"><span class="ex-c">word.upper()</span><span class="ex-r">'PYTHON'</span><p>A new string in capitals</p></div>
+    <div class="tool"><span class="ex-c">word + "!"</span><span class="ex-r">'Python!'</span><p><code>+</code> joins two strings</p></div>
+    <div class="tool"><label class="ex-c" for="fName">name = <input id="fName" value="Sara" maxlength="12" spellcheck="false"></label><span class="ex-c" style="margin-top:6px">f"Hi, {name}!"</span><span class="ex-r" id="fRes">'Hi, Sara!'</span></div>
+  </div>
+  <div class="ex"><p><b>النص (string)</b> سلسلة من الحروف، وكل حرف له رقم (index) يبدأ من <b>0</b> وليس من 1.</p><p><code>word[0]</code> هو أول حرف، و <code>word[-1]</code> هو آخر حرف.</p><p>التقطيع <code>word[1:4]</code> يأخذ من الموقع 1 إلى ما قبل 4 (الرقم الأخير غير داخل). حرّك المؤشرين وشاهد.</p><p>الـ <b>f-string</b>: نكتب <code>f</code> قبل النص ونضع المتغير بين <code>{}</code> فيُستبدل بقيمته. جرّب تغيير الاسم.</p></div>
+</section>
+
+<!-- 7 · booleans -->
+<section class="slide" data-sec="Decisions" aria-label="Comparisons and booleans">
+  <header class="hd">
+    <h2>Comparisons answer True or False</h2>
+    <p class="lede">Use <code>==</code> to compare and <code>=</code> to assign. Combine answers with <code>and</code>, <code>or</code> and <code>not</code>.</p>
+  </header>
+  <div class="two" style="grid-template-columns:560px 1fr;gap:56px">
+    <table class="tt">
+      <tr><td>5 == 5</td><td class="r"><span class="chip t">True</span></td><td class="m">equal to</td></tr>
+      <tr><td>5 != 3</td><td class="r"><span class="chip t">True</span></td><td class="m">not equal to</td></tr>
+      <tr><td>2 &gt; 7</td><td class="r"><span class="chip f">False</span></td><td class="m">greater than</td></tr>
+      <tr><td>3 &lt;= 3</td><td class="r"><span class="chip t">True</span></td><td class="m">less than or equal</td></tr>
+      <tr><td>"a" == "A"</td><td class="r"><span class="chip f">False</span></td><td class="m">case matters</td></tr>
+      <tr><td>"py" in "python"</td><td class="r"><span class="chip t">True</span></td><td class="m">is it inside?</td></tr>
+    </table>
+    <div>
+      <button class="sw" type="button" id="swT" aria-pressed="true"><span class="knob"></span><code>has_ticket</code><span class="v"></span></button>
+      <button class="sw" type="button" id="swA" aria-pressed="false"><span class="knob"></span><code>is_adult</code><span class="v"></span></button>
+      <table class="tt logic" id="logic" aria-live="polite"></table>
+    </div>
+  </div>
+  <div class="ex"><p>المقارنة تعطي جواباً واحداً من اثنين: <code>True</code> (صح) أو <code>False</code> (خطأ). هذا النوع اسمه <b>bool</b>.</p><p>مهم جداً: <code>=</code> للتخزين، و <code>==</code> للسؤال «هل يساوي؟».</p><p><code>and</code> (و): تحتاج أن يكون الطرفان صحيحين. <code>or</code> (أو): يكفي طرف واحد صحيح. <code>not</code> (ليس): تقلب الجواب.</p><p>اضغط على المفتاحين على اليمين وشاهد كيف تتغير النتائج.</p></div>
+</section>
+
+<!-- 8 · if elif else -->
+<section class="slide" data-sec="Decisions" aria-label="if, elif and else">
+  <header class="hd">
+    <h2><code style="font-size:.86em;background:none;padding:0">if</code>, <code style="font-size:.86em;background:none;padding:0">elif</code>, <code style="font-size:.86em;background:none;padding:0">else</code> choose one path</h2>
+    <p class="lede">Python checks each condition from top to bottom and runs the first block that is True. Every other block is skipped.</p>
+  </header>
+  <div class="ifgrid">
+    <div>
+<pre class="code" id="ifCode">
+temp = 35
+if temp &gt;= 30:
+    print("Hot day. Drink water.")
+elif temp &gt;= 18:
+    print("Nice weather.")
+else:
+    print("Take a jacket.")
+</pre>
+      <div class="thermo rng"><label for="temp">Drag to change <code>temp</code> <output class="big" id="tempV">35</output></label><input type="range" id="temp" min="-5" max="45" value="35"></div>
+    </div>
+    <div>
+      <div class="checks" id="checks">
+        <div class="chk"><span class="kw">if</span><span class="ev"></span><span class="res"></span></div>
+        <div class="chk"><span class="kw">elif</span><span class="ev"></span><span class="res"></span></div>
+        <div class="chk"><span class="kw">else</span><span class="ev">runs when nothing above was True</span><span class="res"></span></div>
+      </div>
+      <div class="con" id="ifOut" style="margin-top:16px"><span class="cap">Output</span><div class="out"></div></div>
+    </div>
+  </div>
+  <div class="ex"><p><code>if</code> تعني «إذا». بايثون تفحص الشرط، فإذا كان <code>True</code> تنفذ الأسطر المزاحة تحته.</p><p><code>elif</code> تعني «وإلا إذا»: شرط ثانٍ يُفحص فقط إذا فشل الأول.</p><p><code>else</code> تعني «وإلا»: تُنفذ إذا فشلت كل الشروط السابقة، ولا تحتاج شرطاً.</p><p>القاعدة: يُنفذ <b>طريق واحد فقط</b>، أول شرط صحيح. حرّك درجة الحرارة وراقب أي سطر يعمل.</p></div>
+</section>
+
+<!-- 9 · indentation -->
+<section class="slide" data-sec="Decisions" aria-label="Indentation">
+  <header class="hd">
+    <h2>Indentation shows what belongs to what</h2>
+    <p class="lede">A colon opens a block. Every line in the block is indented 4 spaces. The block ends when the indentation goes back.</p>
+  </header>
+  <div class="indent">
+    <div><span class="cap">This works</span>
+<pre class="code" id="indOk">
+age = 20
+if age &gt;= 18:
+    print("Adult")
+    print("You can vote")
+print("Done")
+</pre>
+      <div class="con" style="margin-top:12px"><span class="cap">Output</span><span class="o">Adult</span><span class="o">You can vote</span><span class="o">Done</span></div>
+    </div>
+    <div><span class="cap">This fails</span>
+<pre class="code" id="indBad">
+age = 20
+if age &gt;= 18:
+print("Adult")
+</pre>
+<div class="tb-err"><span class="p">  File "vote.py", line 3
+    print("Adult")
+    ^</span>
+IndentationError: expected an
+indented block after 'if'
+statement on line 2</div>
+    </div>
+    <ul class="rules">
+      <li>A line that ends with <code>:</code> starts a block.</li>
+      <li>Indent the block by 4 spaces. Most editors do this when you press Tab.</li>
+      <li>Lines at the same depth belong to the same block.</li>
+      <li>Moving back to the left ends the block. <code>print("Done")</code> runs whatever the age.</li>
+    </ul>
+  </div>
+  <div class="ex"><p>في لغات أخرى نستخدم الأقواس <code>{ }</code> لتجميع الأسطر. في بايثون نستخدم <b>الإزاحة</b> (المسافات في بداية السطر).</p><p>بعد أي سطر ينتهي بـ <code>:</code> يجب أن نزيح الأسطر التالية 4 مسافات. هذه الأسطر هي «داخل» الـ if.</p><p>في المثال الأول، السطران المزاحان يعملان فقط إذا كان العمر 18 أو أكثر، أما <code>print("Done")</code> فهو خارج الـ if ويعمل دائماً.</p><p>إذا نسينا الإزاحة تظهر رسالة <code>IndentationError</code>.</p></div>
+</section>
+
+<!-- 10 · for -->
+<section class="slide" data-sec="Loops" aria-label="for loops">
+  <header class="hd">
+    <h2><code style="font-size:.86em;background:none;padding:0">for</code> repeats once for each item</h2>
+    <p class="lede"><code>range(1, 5)</code> gives 1, 2, 3, 4. The loop ties <code>i</code> to each number in turn and runs the indented block each time.</p>
+  </header>
+  <div class="runner" data-prog="for"></div>
+  <div class="ex"><p>الحلقة <code>for</code> تكرر الأسطر المزاحة <b>مرة لكل عنصر</b>.</p><p><code>range(1, 5)</code> تعطي الأرقام 1، 2، 3، 4 (الرقم 5 غير داخل، مثل التقطيع).</p><p>في كل دورة يأخذ <code>i</code> الرقم التالي، ونضيفه إلى <code>total</code>. بعد الدورات الأربع يصبح المجموع 10.</p><p>السطر الأخير <code>print(total)</code> غير مزاح، لذلك يعمل <b>مرة واحدة</b> بعد انتهاء الحلقة. اضغط Step وتابع.</p></div>
+</section>
+
+<!-- 11 · while -->
+<section class="slide" data-sec="Loops" aria-label="while loops">
+  <header class="hd">
+    <h2><code style="font-size:.86em;background:none;padding:0">while</code> repeats as long as a condition is True</h2>
+    <p class="lede">Something inside the loop has to change, or it never stops. <code>break</code> leaves the loop early and <code>continue</code> skips to the next round.</p>
+  </header>
+  <div class="wside">
+    <div class="runner compact" data-prog="while"></div>
+    <div>
+      <div class="mini"><h3>break stops the loop</h3>
+<pre class="code nonum">
+for n in range(1, 10):
+    if n == 4:
+        break
+    print(n)
+</pre><div class="out">1 2 3</div></div>
+      <div class="mini"><h3>continue skips one round</h3>
+<pre class="code nonum">
+for n in range(1, 6):
+    if n == 3:
+        continue
+    print(n)
+</pre><div class="out">1 2 4 5</div></div>
+    </div>
+  </div>
+  <div class="ex"><p><code>while</code> تعني «طالما». تكرر الأسطر <b>طالما الشرط صحيح</b>.</p><p>هنا نبدأ بـ <code>n = 3</code>، وفي كل دورة نطبع n ثم ننقص منه 1. عندما يصبح 0 يصير الشرط <code>0 &gt; 0</code> خطأ فتتوقف الحلقة.</p><p>احذر: إذا نسينا <code>n = n - 1</code> فلن يتوقف البرنامج أبداً (حلقة لا نهائية).</p><p><code>break</code> تخرج من الحلقة فوراً. <code>continue</code> تتخطى بقية الدورة الحالية وتنتقل للدورة التالية.</p></div>
+</section>
+
+<!-- 12 · lists -->
+<section class="slide" data-sec="Collections" aria-label="Lists">
+  <header class="hd">
+    <h2>A list keeps items in order</h2>
+    <p class="lede">Square brackets make a list. Positions start at 0, and <code>-1</code> means the last item. Run a method and watch the list change.</p>
+  </header>
+  <div class="lists">
+    <div>
+      <div class="shelf"><span class="cap mono" id="listDecl">fruits</span><div class="row" id="listRow"></div></div>
+      <div class="reads" id="reads"></div>
+      <button class="btn" type="button" id="listReset" style="margin-top:16px">Reset the list</button>
+    </div>
+    <div>
+      <div class="lbtns" id="lbtns">
+        <button class="btn code-btn" type="button" data-a="append"></button>
+        <button class="btn code-btn" type="button" data-a="insert">fruits.insert(0, "fig")</button>
+        <button class="btn code-btn" type="button" data-a="pop">fruits.pop()</button>
+        <button class="btn code-btn" type="button" data-a="sort">fruits.sort()</button>
+      </div>
+      <div class="con" id="listOut" style="height:290px;--mh:236px"><span class="cap">Shell</span><div class="out"></div></div>
+    </div>
+  </div>
+  <div class="ex"><p><b>القائمة (list)</b> تخزن عدة قيم في متغير واحد وبترتيب ثابت، وتُكتب بين أقواس مربعة <code>[ ]</code>.</p><p>نصل للعنصر برقمه: <code>fruits[0]</code> أول عنصر، و <code>fruits[-1]</code> آخر عنصر.</p><p><code>append</code> تضيف في النهاية. <code>insert(0, ...)</code> تضيف في البداية. <code>pop()</code> تحذف آخر عنصر وتعيده. <code>sort()</code> ترتب أبجدياً. <code>len()</code> تعطي عدد العناصر.</p><p>اضغط الأزرار وراقب الأرقام تحت كل عنصر.</p></div>
+</section>
+
+<!-- 13 · dictionaries -->
+<section class="slide" data-sec="Collections" aria-label="Dictionaries">
+  <header class="hd">
+    <h2>A dictionary looks things up by key</h2>
+    <p class="lede">Each key points to a value. Put the key in square brackets to read it, and use <code>.get()</code> when the key might be missing.</p>
+  </header>
+  <div class="dict">
+    <div>
+<pre class="code" id="dictCode">
+student = {
+    "name": "Sara",
+    "age": 20,
+    "city": "Basra",
+}
+</pre>
+      <div class="kbox"><span class="cap">Pick a key to read its value</span><div id="keys" role="group" aria-label="Keys"></div></div>
+    </div>
+    <div>
+      <div class="lbtns" id="dbtns" style="grid-template-columns:1fr">
+        <button class="btn code-btn" type="button" data-a="add">student["grade"] = "A"</button>
+        <button class="btn code-btn" type="button" data-a="miss">student["phone"]</button>
+        <button class="btn code-btn" type="button" data-a="get">student.get("phone", "none")</button>
+        <button class="btn code-btn" type="button" data-a="len">len(student)</button>
+      </div>
+      <div class="con" id="dictOut" style="height:206px;--mh:152px"><span class="cap">Shell</span><div class="out"></div></div>
+    </div>
+  </div>
+  <div class="ex"><p><b>القاموس (dict)</b> يخزن أزواجاً: <b>مفتاح</b> وقيمته، مثل اسم الحقل وما فيه. يُكتب بين <code>{ }</code>.</p><p>في القائمة نصل للعنصر برقمه، أما في القاموس فنصل له باسمه: <code>student["age"]</code> يعطي 20.</p><p>لإضافة مفتاح جديد نكتب <code>student["grade"] = "A"</code>.</p><p>إذا طلبنا مفتاحاً غير موجود تظهر <code>KeyError</code>. الدالة <code>.get()</code> أكثر أماناً: تعيد قيمة بديلة بدلاً من الخطأ.</p></div>
+</section>
+
+<!-- 14 · functions -->
+<section class="slide" data-sec="Functions and errors" aria-label="Functions">
+  <header class="hd">
+    <h2>A function is a reusable recipe with a name</h2>
+    <p class="lede"><code>def</code> gives a block of code a name and inputs, called parameters. Call it with values, and <code>return</code> sends the result back.</p>
+  </header>
+  <div class="fnx">
+    <div>
+<pre class="code" id="fnCode">
+def area(width, height):
+    result = width * height
+    return result
+
+size = area(4, 3)
+print(size)
+</pre>
+      <div class="con" id="fnOut" style="margin-top:16px;min-height:76px"><span class="cap">Output</span><div class="out"></div></div>
+    </div>
+    <div>
+      <div class="fctl">
+        <div class="stepper"><span class="nm">width</span><output id="wVal">4</output><button class="sq" type="button" data-v="w" data-d="-1" aria-label="Decrease width">−</button><button class="sq" type="button" data-v="w" data-d="1" aria-label="Increase width">+</button></div>
+        <div class="stepper"><span class="nm">height</span><output id="hVal">3</output><button class="sq" type="button" data-v="h" data-d="-1" aria-label="Decrease height">−</button><button class="sq" type="button" data-v="h" data-d="1" aria-label="Increase height">+</button></div>
+        <button class="btn pri" type="button" id="fnRun">Call area</button>
+      </div>
+      <ol class="trace" id="trace"></ol>
+    </div>
+  </div>
+  <div class="ex"><p><b>الدالة (function)</b> مجموعة أسطر لها اسم، نكتبها مرة واحدة ونستخدمها كلما احتجنا.</p><p><code>def</code> تعني «عرّف دالة». بين القوسين نضع <b>المدخلات</b> (parameters): هنا العرض والارتفاع.</p><p>عندما نكتب <code>area(4, 3)</code> يأخذ width القيمة 4 و height القيمة 3، ثم تُحسب المساحة 12.</p><p><code>return</code> تعني «أرجِع النتيجة» إلى مكان الاستدعاء، فتُخزن في <code>size</code>. غيّر القيم واضغط Call area.</p></div>
+</section>
+
+<!-- 15 · errors -->
+<section class="slide" data-sec="Functions and errors" aria-label="Errors and try/except">
+  <header class="hd">
+    <h2>Errors tell you what went wrong</h2>
+    <p class="lede">Read the last line of an error first. Wrap code you expect to fail in <code>try</code>, and say what to do instead in <code>except</code>.</p>
+  </header>
+  <div class="errs">
+    <div>
+<pre class="code" id="errCode">
+try:
+    age = int(input("Age: "))
+    print("Next year:", age + 1)
+except ValueError:
+    print("Please type a number.")
+</pre>
+      <form class="ask" id="askForm"><label for="ageIn">Age:</label><input id="ageIn" value="19" maxlength="10" spellcheck="false" autocomplete="off"><button class="btn pri" type="submit">Run</button></form>
+      <div class="con" id="errOut"><span class="cap">Output</span><div class="out"></div></div>
+    </div>
+    <div>
+      <p class="tinfo" id="errInfo" style="margin-top:0"></p>
+      <table class="tt elist">
+        <tr><td>NameError</td><td>You used a name before giving it a value, or misspelled it.</td></tr>
+        <tr><td>TypeError</td><td>The types don't fit, like <code>"age" + 5</code>.</td></tr>
+        <tr><td>ValueError</td><td>Right type, wrong value, like <code>int("abc")</code>.</td></tr>
+        <tr><td>ZeroDivisionError</td><td>You divided by 0.</td></tr>
+        <tr><td>IndexError</td><td>You asked for a list position that doesn't exist.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ex"><p>الأخطاء طبيعية جداً في البرمجة، ورسالة الخطأ <b>تساعدك</b>. اقرأ دائماً <b>السطر الأخير</b> منها: فيه نوع الخطأ وسببه.</p><p><code>input()</code> تقرأ ما يكتبه المستخدم، لكنها تعطيه دائماً كنص. <code>int()</code> تحوله إلى رقم، وإذا كتب المستخدم حروفاً يحدث <code>ValueError</code>.</p><p><code>try</code> تعني «جرّب». إذا حدث خطأ داخلها لا يتوقف البرنامج، بل ينتقل إلى <code>except</code> وينفذ البديل.</p><p>اكتب رقماً ثم اكتب كلمة، واضغط Run في كل مرة.</p></div>
+</section>
+
+<!-- 16 · recap -->
+<section class="slide dark recap" data-sec="Recap" aria-label="Recap">
+  <header class="hd" style="grid-template-columns:1fr;margin-bottom:30px">
+    <h2>What you can write now</h2>
+  </header>
+  <div class="sheet">
+    <div class="sh"><span class="cap">Variables</span><pre class="code">
+name = "Sara"
+age = 20
+</pre></div>
+    <div class="sh"><span class="cap">Strings</span><pre class="code">
+msg = f"Hi, {name}"
+msg[0:2]   # 'Hi'
+</pre></div>
+    <div class="sh"><span class="cap">Decisions</span><pre class="code">
+if age &gt;= 18:
+    print("Adult")
+else:
+    print("Minor")
+</pre></div>
+    <div class="sh"><span class="cap">for loops</span><pre class="code">
+for i in range(3):
+    print(i)
+</pre></div>
+    <div class="sh"><span class="cap">while loops</span><pre class="code">
+while n &gt; 0:
+    n = n - 1
+</pre></div>
+    <div class="sh"><span class="cap">Lists and dictionaries</span><pre class="code">
+nums = [3, 1, 2]
+nums.append(4)
+user = {"id": 7}
+</pre></div>
+    <div class="sh"><span class="cap">Functions</span><pre class="code">
+def add(a, b):
+    return a + b
+</pre></div>
+    <div class="sh"><span class="cap">Handling errors</span><pre class="code">
+try:
+    x = int(text)
+except ValueError:
+    x = 0
+</pre></div>
+  </div>
+  <div class="practice">
+    <p>Practice: print the numbers 1 to 20, but print Fizz instead of every multiple of 3.<span>You need for, range, if and %. Try it in the shell before you look anything up.</span></p>
+  </div>
+  <div class="ex"><p>هذا ملخص كل ما تعلمناه في بطاقات صغيرة: المتغيرات، النصوص، الشروط، حلقتا for و while، القوائم والقواميس، الدوال، ومعالجة الأخطاء.</p><p><b>تمرين:</b> اطبع الأرقام من 1 إلى 20، وكلما كان الرقم من مضاعفات 3 اطبع كلمة Fizz بدلاً منه.</p><p>تلميح: استخدم <code>for</code> مع <code>range(1, 21)</code>، وداخلها <code>if i % 3 == 0</code>.</p><p>أفضل طريقة لتعلم البرمجة: اكتب الكود بيدك وجرّب وأخطئ، ثم اقرأ رسالة الخطأ.</p></div>
+</section>
+
+</div>
+</div>
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.2,.75,.2,1)';
+const stage = $('#stage');
+let S = 1;
+const anim = (el, kf, o) => (RM || !el.animate) ? null : el.animate(kf, o);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- syntax highlighting ---------- */
+const KW = new Set('if elif else for while in def return and or not True False None break continue try except pass is import from as lambda'.split(' '));
+const BI = new Set('print range len type int float str input list dict bool round sum max min'.split(' '));
+function hl(line) {
+  const re = /(#.*$)|(f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index)); last = re.lastIndex;
+    const t = m[0], call = line[last] === '(';
+    if (m[1]) out += `<span class="c">${esc(t)}</span>`;
+    else if (m[2]) out += `<span class="s">${esc(t)}</span>`;
+    else if (m[3]) out += `<span class="n">${t}</span>`;
+    else if (KW.has(t)) out += `<span class="k">${t}</span>`;
+    else if (call && BI.has(t)) out += `<span class="f">${t}</span>`;
+    else if (call && line[m.index - 1] !== '.') out += `<span class="fn">${t}</span>`;
+    else out += t;
+  }
+  return out + esc(line.slice(last));
+}
+function renderCode(pre, text) {
+  const src = (text ?? pre.textContent).replace(/^\n/, '').replace(/\n\s*$/, '');
+  pre.innerHTML = src.split('\n').map((l, i) => `<div class="ln"><i>${i + 1}</i><span>${hl(l) || ' '}</span></div>`).join('');
+  return $$('.ln', pre);
+}
+function setLine(ln, text) { ln.lastElementChild.innerHTML = hl(text); }
+$$('pre.code').forEach(p => { if (!p.closest('.runner')) renderCode(p); });
+
+/* ---------- console helper ---------- */
+function Con(el) {
+  const out = $('.out', el);
+  return {
+    clear() { out.innerHTML = ''; },
+    add(text, cls = '', animate = true) {
+      const s = document.createElement('span');
+      s.className = 'o ' + cls; s.textContent = text; out.appendChild(s);
+      if (animate) anim(s, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+      while (out.children.length > 9) out.firstChild.remove();
+      return s;
+    },
+    cmd(code, result, cls) { this.add('>>> ' + code, 'p'); if (result !== undefined) this.add(result, cls); }
+  };
+}
+
+/* ---------- step-through runner ---------- */
+const PROGS = {};
+PROGS.vars = {
+  code: 'x = 5\ny = x\nx = x + 1\nname = "Sara"\nprint(x, y, name)',
+  steps: [
+    { l: -1, n: 'Nothing has run yet. Press <b>Step</b> to run line 1.' },
+    { l: 0, v: { x: ['5', 'int'] }, n: 'Python makes the value <code>5</code>, then ties the name <code>x</code> to it.' },
+    { l: 1, v: { x: ['5', 'int'], y: ['5', 'int'] }, n: '<code>y = x</code> does not make a copy. The name <code>y</code> is tied to the same value as <code>x</code>.' },
+    { l: 2, v: { x: ['6', 'int'], y: ['5', 'int'] }, n: 'Python works out <code>x + 1</code> first, which is <code>6</code>. Then only the tag <code>x</code> moves. <code>y</code> still means <code>5</code>.' },
+    { l: 3, v: { x: ['6', 'int'], y: ['5', 'int'], name: ['"Sara"', 'str'] }, n: 'Text goes inside quotes. This value is a string, type <code>str</code>.' },
+    { l: 4, v: { x: ['6', 'int'], y: ['5', 'int'], name: ['"Sara"', 'str'] }, p: '6 5 Sara', n: '<code>print</code> shows the values the names point to, with a space between them.' }
+  ]
+};
+(() => {
+  const st = [{ l: -1, it: -1, n: 'Press <b>Step</b> to start the program.' }];
+  let tot = 0;
+  st.push({ l: 0, it: -1, v: { total: ['0', 'int'] }, n: '<code>total</code> starts at 0. It will collect the sum.' });
+  for (let i = 1; i <= 4; i++) {
+    st.push({ l: 1, it: i - 1, v: { total: [tot + '', 'int'], i: [i + '', 'int'] }, n: `The loop takes the next number from the range. <code>i</code> is now ${i}.` });
+    const old = tot; tot += i;
+    st.push({ l: 2, it: i - 1, v: { total: [tot + '', 'int'], i: [i + '', 'int'] }, n: `<code>total + i</code> is ${old} + ${i} = ${tot}. The tag <code>total</code> moves to ${tot}.` + (tot === i ? ' Both names now point at the same 1.' : '') });
+  }
+  st.push({ l: 1, it: 4, v: { total: ['10', 'int'], i: ['4', 'int'] }, n: 'The range has no numbers left, so the loop ends. Python jumps past the indented block.' });
+  st.push({ l: 3, it: 4, v: { total: ['10', 'int'], i: ['4', 'int'] }, p: '10', n: 'This line is not indented, so it runs once, after the loop.' });
+  PROGS.for = { code: 'total = 0\nfor i in range(1, 5):\n    total = total + i\nprint(total)', iter: { label: 'range(1, 5)', items: [1, 2, 3, 4] }, steps: st };
+})();
+(() => {
+  const st = [{ l: -1, n: 'Press <b>Step</b> to start the countdown.' }];
+  st.push({ l: 0, v: { n: ['3', 'int'] }, n: '<code>n</code> starts at 3.' });
+  for (let n = 3; n >= 0; n--) {
+    const ok = n > 0;
+    st.push({ l: 1, v: { n: [n + '', 'int'] }, n: `Check the condition: <code>${n} &gt; 0</code> is <span class="chip ${ok ? 't' : 'f'}">${ok ? 'True' : 'False'}</span>` + (ok ? ' so the block runs.' : ' so the loop stops.') });
+    if (!ok) break;
+    st.push({ l: 2, v: { n: [n + '', 'int'] }, p: n + '', n: `Print the current value, ${n}.` });
+    st.push({ l: 3, v: { n: [n - 1 + '', 'int'] }, n: `<code>n</code> goes down to ${n - 1}. Back to the top of the loop.` });
+  }
+  st.push({ l: 4, v: { n: ['0', 'int'] }, p: 'Lift off!', n: 'Outside the loop now. This line runs once.' });
+  PROGS.while = { code: 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1\nprint("Lift off!")', steps: st };
+})();
+
+const runners = [];
+function Runner(host, P) {
+  const uid = 'a' + Math.random().toString(36).slice(2, 7);
+  host.innerHTML = `
+    <pre class="code"></pre>
+    <div class="mem">${P.iter ? '<div class="iter"></div>' : ''}<span class="cap">Names</span><span class="cap">Values</span><div class="names"></div><div class="objs"></div>
+      <svg class="wires" aria-hidden="true"><defs><marker id="${uid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0F2A2E"/></marker></defs><g></g></svg></div>
+    <div class="con"><span class="cap">Output</span><div class="out"></div></div>
+    <div class="ctl"><div class="note" aria-live="polite"></div>
+      <div class="btns"><button class="btn" type="button" data-a="back">Back</button><button class="btn pri" type="button" data-a="step">Step</button><button class="btn" type="button" data-a="play">Run all</button><button class="btn" type="button" data-a="reset">Reset</button><span class="stepc"></span></div></div>`;
+  const lines = renderCode($('.code', host), P.code);
+  const mem = $('.mem', host), names = $('.names', host), objs = $('.objs', host), g = $('.wires g', host);
+  const con = Con($('.con', host)), note = $('.note', host), stepc = $('.stepc', host);
+  const B = Object.fromEntries($$('.btn', host).map(b => [b.dataset.a, b]));
+  const iter = $('.iter', host);
+  if (iter) iter.innerHTML = `<span class="lab">${P.iter.label}</span>` + P.iter.items.map(v => `<span class="cell">${v}</span>`).join('');
+  const order = [];
+  P.steps.forEach(s => Object.values(s.v || {}).forEach(([val, ty, id]) => { const k = id || ty + ':' + val; if (!order.includes(k)) order.push(k); }));
+  let k = 0, prev = {}, prevObjs = new Set(), timer = null;
+  const N = P.steps.length - 1;
+
+  function render(animate) {
+    const st = P.steps[k];
+    lines.forEach((ln, i) => ln.classList.toggle('cur', i === st.l));
+    const v = st.v || {}, ents = Object.entries(v);
+    names.innerHTML = ''; objs.innerHTML = '';
+    if (!ents.length) names.innerHTML = '<span class="empty">No names yet</span>';
+    const bind = {}, used = new Map();
+    ents.forEach(([nm, [val, ty, id]]) => { const key = id || ty + ':' + val; bind[nm] = key; used.set(key, [val, ty]); });
+    const tagEl = {}, objEl = {};
+    ents.forEach(([nm]) => {
+      const t = document.createElement('div'); t.className = 'tag'; t.textContent = nm; names.appendChild(t); tagEl[nm] = t;
+      if (animate && prev[nm] === undefined) anim(t, [{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE });
+    });
+    order.filter(key => used.has(key)).forEach(key => {
+      const [val, ty] = used.get(key);
+      const o = document.createElement('div'); o.className = 'obj';
+      o.innerHTML = `<span>${esc(val)}</span><small>${ty}</small>`; objs.appendChild(o); objEl[key] = o;
+      if (animate && !prevObjs.has(key)) anim(o, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+    });
+    const changed = new Set(Object.keys(bind).filter(nm => prev[nm] !== bind[nm]));
+    if (animate) changed.forEach(nm => { if (prev[nm] !== undefined) anim(tagEl[nm], [{ transform: 'translateX(10px)' }, { transform: 'none' }], { duration: 420, easing: EASE }); });
+    wire = () => {
+      g.innerHTML = '';
+      Object.entries(bind).forEach(([nm, key]) => {
+        const a = tagEl[nm], b = objEl[key];
+        const x1 = a.offsetLeft + a.offsetWidth + 4, y1 = a.offsetTop + a.offsetHeight / 2;
+        const x2 = b.offsetLeft - 4, y2 = b.offsetTop + b.offsetHeight / 2;
+        const dx = Math.max(30, (x2 - x1) * .5);
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`);
+        p.setAttribute('marker-end', `url(#${uid})`);
+        g.appendChild(p);
+        if (animate && changed.has(nm) && !RM) {
+          const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+          p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 520, delay: 120, easing: EASE, fill: 'forwards' }).onfinish = () => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; };
+        }
+      });
+    };
+    requestAnimationFrame(wire);
+    prev = bind; prevObjs = new Set(used.keys());
+    con.clear();
+    P.steps.slice(0, k + 1).forEach((s, i) => { if (s.p !== undefined) con.add(s.p, '', animate && i === k); });
+    note.innerHTML = st.n;
+    if (iter) $$('.cell', iter).forEach((c, i) => { c.classList.toggle('at', i === st.it); c.classList.toggle('used', i < st.it); });
+    B.back.disabled = k === 0; B.step.disabled = k === N;
+    B.play.textContent = timer ? 'Pause' : 'Run all'; B.play.disabled = k === N && !timer;
+    stepc.textContent = `Step ${k} of ${N}`;
+  }
+  let wire = () => {};
+  function stop() { clearInterval(timer); timer = null; }
+  function to(n, a = true) { k = Math.max(0, Math.min(N, n)); if (k === N) stop(); render(a); }
+  B.step.onclick = () => { stop(); to(k + 1); };
+  B.back.onclick = () => { stop(); to(k - 1); };
+  B.reset.onclick = () => { stop(); prev = {}; prevObjs = new Set(); to(0); };
+  B.play.onclick = () => {
+    if (timer) { stop(); render(false); return; }
+    if (k === N) to(0);
+    timer = setInterval(() => to(k + 1), 1100); to(k + 1);
+  };
+  render(false);
+  const api = { redraw: () => wire(), stop };
+  runners.push(api);
+  return api;
+}
+$$('.runner[data-prog]').forEach(h => Runner(h, PROGS[h.dataset.prog]));
+
+/* ---------- slide 1: shell typing ---------- */
+const replEl = $('#replLines');
+const REPL = [['in', 'name = "Sara"'], ['in', 'print(f"Hello, {name}")'], ['out', 'Hello, Sara'], ['in', '7 * 6'], ['out', '42'], ['in', 'type(name)'], ['out', "<class 'str'>"]];
+let replDone = false;
+function playRepl() {
+  if (replDone) return; replDone = true;
+  replEl.innerHTML = '';
+  const mk = (kind, text) => {
+    const d = document.createElement('div'); d.className = 'l';
+    if (kind === 'in') d.innerHTML = '<span class="pp">&gt;&gt;&gt; </span><span class="tx"></span>';
+    else { d.className = 'l res'; d.textContent = text; }
+    replEl.appendChild(d); return d;
+  };
+  if (RM) { REPL.forEach(([k, t]) => { const d = mk(k, t); if (k === 'in') $('.tx', d).innerHTML = hl(t); }); return; }
+  let i = 0;
+  const next = () => {
+    if (i >= REPL.length) return;
+    const [kind, text] = REPL[i++];
+    const d = mk(kind, text);
+    if (kind === 'out') { setTimeout(next, 420); return; }
+    const tx = $('.tx', d); let c = 0;
+    const type = () => { c++; tx.innerHTML = hl(text.slice(0, c)); if (c < text.length) setTimeout(type, 38 + Math.random() * 40); else setTimeout(next, 380); };
+    setTimeout(type, 260);
+  };
+  setTimeout(next, 500);
+}
+
+/* ---------- slide 2: interpreter flow ---------- */
+const flowLines = $$('#flowCode .ln'), flowStatus = $('#flowStatus'), flowCon = Con($('#flowOut'));
+let flowT = [];
+function playFlow() {
+  flowT.forEach(clearTimeout); flowT = [];
+  flowCon.clear(); flowLines.forEach(l => l.classList.remove('cur'));
+  const seq = [[0, 'Line 1 is a comment, so it is skipped', null], [1, 'Line 2: print the text', 'Hello!'], [2, 'Line 3: work out 2 + 3, then print', '5'], [3, 'Line 4: print the text', 'Bye']];
+  const gap = RM ? 0 : 1100;
+  seq.forEach(([i, s, o], n) => flowT.push(setTimeout(() => {
+    flowLines.forEach((l, j) => l.classList.toggle('cur', j === i));
+    flowStatus.textContent = s; if (o) flowCon.add(o);
+  }, 400 + n * gap)));
+  flowT.push(setTimeout(() => { flowLines.forEach(l => l.classList.remove('cur')); flowStatus.textContent = 'End of file. Done.'; }, 400 + seq.length * gap));
+}
+
+/* ---------- slide 4: types ---------- */
+const TYPES = [
+  ['42', "<class 'int'>", 'An <b>int</b> is a whole number. It can be negative, and it has no size limit.'],
+  ['3.14', "<class 'float'>", 'A <b>float</b> is a number with a decimal point. <code>2.0</code> is a float too.'],
+  ['"hello"', "<class 'str'>", 'A <b>str</b> (string) is text inside quotes. Single or double quotes both work.'],
+  ['True', "<class 'bool'>", 'A <b>bool</b> is either <code>True</code> or <code>False</code>. Comparisons give you one.'],
+  ['None', "<class 'NoneType'>", '<b>None</b> means “no value yet”. A function that returns nothing gives None.'],
+  ['[1, 2, 3]', "<class 'list'>", 'A <b>list</b> holds several values in order. More on lists later.']
+];
+const typeCon = Con($('#typeOut')), typeInfo = $('#typeInfo');
+function pickType(i, a = true) {
+  $$('#vals .val').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  typeCon.clear(); typeCon.add('>>> type(' + TYPES[i][0] + ')', 'p', a); typeCon.add(TYPES[i][1], 'ok', a);
+  typeInfo.innerHTML = TYPES[i][2];
+}
+$$('#vals .val').forEach((b, i) => b.onclick = () => pickType(i));
+pickType(0, false);
+
+/* ---------- slide 5: operators ---------- */
+const OPV = { a: 17, b: 5 }, LIM = { a: [-20, 20], b: [-5, 10] };
+function pyFloat(x) {
+  if (!isFinite(x)) return x > 0 ? 'inf' : '-inf';
+  if (x === 0) return '0.0';
+  const ax = Math.abs(x);
+  if (ax < 1e-4 || ax >= 1e16) return x.toExponential().replace(/e([+-])(\d)$/, 'e$10$2');
+  const s = String(x); return Number.isInteger(x) ? s + '.0' : s;
+}
+function renderOps() {
+  const { a, b } = OPV;
+  $('#aVal').textContent = a; $('#bVal').textContent = b;
+  const zero = 'ZeroDivisionError';
+  const fd = b === 0 ? zero : String(Math.floor(a / b));
+  const md = b === 0 ? zero : String(a - b * Math.floor(a / b));
+  let pw = b >= 0 ? String(Math.pow(a, b)) : (a === 0 ? zero : pyFloat(Math.pow(a, b)));
+  const rows = [
+    ['a + b', String(a + b), 'add'], ['a - b', String(a - b), 'subtract'], ['a * b', String(a * b), 'multiply'],
+    ['a / b', b === 0 ? zero : pyFloat(a / b), 'divide, always a float'],
+    ['a // b', fd, 'divide, keep the whole part'], ['a % b', md, 'the remainder'], ['a ** b', pw, 'a to the power b']
+  ];
+  $('#opTable').innerHTML = rows.map(([e, r, m]) => `<tr><td>${e}</td><td class="r"${r === zero ? ' style="color:var(--no-ink);font-size:16px"' : ''}>${r}</td><td class="m">${m}</td></tr>`).join('');
+}
+$$('.ops .sq').forEach(btn => btn.onclick = () => {
+  const v = btn.dataset.v; OPV[v] = Math.max(LIM[v][0], Math.min(LIM[v][1], OPV[v] + +btn.dataset.d)); renderOps();
+});
+renderOps();
+
+/* ---------- slide 6: strings ---------- */
+const WORD = 'Python';
+$('#letters').innerHTML = [...WORD].map((c, i) => `<div class="lt"><b>${c}</b><span>${i}</span><span class="neg">${i - WORD.length}</span></div>`).join('');
+const sStart = $('#sStart'), sStop = $('#sStop');
+function renderSlice() {
+  const a = +sStart.value, b = +sStop.value;
+  $('#sStartV').textContent = a; $('#sStopV').textContent = b;
+  $$('#letters .lt').forEach((l, i) => l.classList.toggle('in', i >= a && i < b));
+  $('#sRes').innerHTML = `word[${a}:${b}]  <span style="color:#7E9EA1">→</span>  <span class="s">'${WORD.slice(a, Math.max(a, b))}'</span>`;
+}
+sStart.oninput = sStop.oninput = renderSlice; renderSlice();
+const fName = $('#fName');
+fName.oninput = () => { $('#fRes').textContent = `'Hi, ${fName.value}!'`; };
+
+/* ---------- slide 7: booleans ---------- */
+const swT = $('#swT'), swA = $('#swA');
+const chip = v => `<span class="chip ${v ? 't' : 'f'}">${v ? 'True' : 'False'}</span>`;
+function renderLogic() {
+  const t = swT.getAttribute('aria-pressed') === 'true', a = swA.getAttribute('aria-pressed') === 'true';
+  $('.v', swT).innerHTML = chip(t); $('.v', swA).innerHTML = chip(a);
+  $('#logic').innerHTML = [
+    ['has_ticket and is_adult', t && a, 'True only if both are True'],
+    ['has_ticket or is_adult', t || a, 'True if at least one is True'],
+    ['not is_adult', !a, 'flips True and False']
+  ].map(([e, v, m]) => `<tr><td><code style="background:none;padding:0;font-size:1em">${e}</code></td><td class="r">${chip(v)}</td><td class="m">${m}</td></tr>`).join('');
+}
+[swT, swA].forEach(s => s.onclick = () => { s.setAttribute('aria-pressed', s.getAttribute('aria-pressed') !== 'true'); renderLogic(); });
+renderLogic();
+
+/* ---------- slide 8: if / elif / else ---------- */
+const ifLines = $$('#ifCode .ln'), tempIn = $('#temp'), checks = $$('#checks .chk'), ifCon = Con($('#ifOut'));
+let lastBranch = -1;
+function renderIf() {
+  const t = +tempIn.value, c1 = t >= 30, c2 = !c1 && t >= 18;
+  const br = c1 ? 0 : c2 ? 1 : 2;
+  $('#tempV').textContent = t;
+  setLine(ifLines[0], `temp = ${t}`);
+  ifLines.forEach(l => l.classList.remove('run', 'skip'));
+  [[1, 2], [3, 4], [5, 6]].forEach(([h, body], i) => {
+    ifLines[body].classList.add(i === br ? 'run' : 'skip');
+    if (i > br) ifLines[h].classList.add('skip');
+  });
+  checks[0].querySelector('.ev').innerHTML = `temp &gt;= 30 <s>→</s> ${t} &gt;= 30`;
+  checks[0].querySelector('.res').innerHTML = chip(c1);
+  checks[1].querySelector('.ev').innerHTML = `temp &gt;= 18 <s>→</s> ${t} &gt;= 18`;
+  checks[1].querySelector('.res').innerHTML = c1 ? '<span class="chip n">not checked</span>' : chip(c2);
+  checks[2].querySelector('.res').innerHTML = br === 2 ? '<span class="chip t">runs</span>' : '<span class="chip n">skipped</span>';
+  checks.forEach((c, i) => { c.classList.toggle('win', i === br); c.classList.toggle('off', i > br); });
+  if (br !== lastBranch) {
+    ifCon.clear(); ifCon.add(['Hot day. Drink water.', 'Nice weather.', 'Take a jacket.'][br], '', lastBranch !== -1);
+    lastBranch = br;
+  }
+}
+tempIn.oninput = renderIf; renderIf();
+
+/* ---------- slide 9: indentation guides ---------- */
+$$('#indOk .ln').forEach((l, i) => { if (i === 2 || i === 3) l.classList.add('blk'); });
+$$('#indBad .ln')[2].classList.add('bad');
+
+/* ---------- slide 12: lists ---------- */
+const START = ['apple', 'banana', 'cherry'], POOL = ['kiwi', 'mango', 'grape', 'pear', 'lime'];
+let fruits, pool, uidN = 0;
+const listRow = $('#listRow'), listCon = Con($('#listOut')), appendBtn = $('#lbtns [data-a="append"]');
+function listReset(a) { fruits = START.map(n => ({ n, id: uidN++ })); pool = 0; listCon.clear(); listCon.cmd('fruits = ["apple", "banana", "cherry"]', undefined); renderList(a, null); }
+const pyList = arr => '[' + arr.map(f => `'${f.n}'`).join(', ') + ']';
+function renderList(a, bornId) {
+  const before = new Map($$('.it', listRow).map(el => [el.dataset.id, el.getBoundingClientRect()]));
+  listRow.innerHTML = fruits.map((f, i) => `<div class="it" data-id="${f.id}"><b>"${f.n}"</b><span>${i}</span><span>${i - fruits.length}</span></div>`).join('') || '<span class="empty">The list is empty: []</span>';
+  if (a && !RM) $$('.it', listRow).forEach(el => {
+    const b = before.get(el.dataset.id), r = el.getBoundingClientRect();
+    if (b) { const dx = (b.left - r.left) / S; if (dx) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 450, easing: EASE }); }
+    else el.animate([{ opacity: 0, transform: 'translateY(-16px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+  });
+  const L = fruits.length;
+  $('#reads').innerHTML = `<div class="rd">fruits[0]<b>${L ? `'${fruits[0].n}'` : 'IndexError'}</b></div><div class="rd">fruits[-1]<b>${L ? `'${fruits[L - 1].n}'` : 'IndexError'}</b></div><div class="rd">len(fruits)<b>${L}</b></div>`;
+  appendBtn.textContent = `fruits.append("${POOL[pool % POOL.length]}")`;
+  appendBtn.disabled = L >= 7; $('#lbtns [data-a="insert"]').disabled = L >= 7;
+}
+$$('#lbtns .btn').forEach(b => b.onclick = () => {
+  const act = b.dataset.a;
+  if (act === 'append') { const n = POOL[pool++ % POOL.length]; fruits.push({ n, id: uidN++ }); listCon.cmd(`fruits.append("${n}")`); }
+  if (act === 'insert') { fruits.unshift({ n: 'fig', id: uidN++ }); listCon.cmd('fruits.insert(0, "fig")'); }
+  if (act === 'pop') {
+    if (!fruits.length) { listCon.cmd('fruits.pop()', 'IndexError: pop from empty list', 'err'); return; }
+    const f = fruits.pop(); listCon.cmd('fruits.pop()', `'${f.n}'`);
+  }
+  if (act === 'sort') { fruits.sort((x, y) => x.n < y.n ? -1 : x.n > y.n ? 1 : 0); listCon.cmd('fruits.sort()'); }
+  listCon.cmd('fruits', pyList(fruits));
+  renderList(true);
+});
+$('#listReset').onclick = () => listReset(true);
+listReset(false);
+
+/* ---------- slide 13: dictionaries ---------- */
+const dictCon = Con($('#dictOut')), dictLines = () => $$('#dictCode .ln');
+let student;
+function dictInit() {
+  student = [['name', '"Sara"'], ['age', '20'], ['city', '"Basra"']];
+  renderCode($('#dictCode'), 'student = {\n' + student.map(([k, v]) => `    "${k}": ${v},`).join('\n') + '\n}');
+  renderKeys();
+}
+const pyRepr = v => v.startsWith('"') ? `'${v.slice(1, -1)}'` : v;
+function renderKeys() {
+  $('#keys').innerHTML = student.map(([k, v], i) => `<button class="krow" type="button" data-i="${i}" aria-pressed="false"><span class="tag">"${k}"</span><span class="wire"></span><span class="obj"><span>${esc(v)}</span></span></button>`).join('');
+  $$('#keys .krow').forEach(b => b.onclick = () => {
+    const [k, v] = student[+b.dataset.i];
+    $$('#keys .krow').forEach(x => x.setAttribute('aria-pressed', x === b));
+    dictLines().forEach((l, j) => l.classList.toggle('cur', j === +b.dataset.i + 1));
+    dictCon.cmd(`student["${k}"]`, pyRepr(v));
+  });
+}
+$$('#dbtns .btn').forEach(b => b.onclick = () => {
+  const act = b.dataset.a;
+  if (act === 'add') {
+    if (!student.some(([k]) => k === 'grade')) {
+      student.push(['grade', '"A"']);
+      const lns = renderCode($('#dictCode'), 'student = {\n' + student.map(([k, v]) => `    "${k}": ${v},`).join('\n') + '\n}');
+      lns[student.length].classList.add('run');
+      renderKeys();
+      const last = $$('#keys .krow').pop(); anim(last, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: EASE });
+    }
+    dictCon.cmd('student["grade"] = "A"');
+  }
+  if (act === 'miss') dictCon.cmd('student["phone"]', "KeyError: 'phone'", 'err');
+  if (act === 'get') dictCon.cmd('student.get("phone", "none")', "'none'", 'ok');
+  if (act === 'len') dictCon.cmd('len(student)', String(student.length));
+});
+dictInit();
+
+/* ---------- slide 14: functions ---------- */
+const FV = { w: 4, h: 3 };
+const fnLines = $$('#fnCode .ln'), fnCon = Con($('#fnOut')), traceEl = $('#trace');
+let fnT = [];
+function fnSync() {
+  $('#wVal').textContent = FV.w; $('#hVal').textContent = FV.h;
+  setLine(fnLines[4], `size = area(${FV.w}, ${FV.h})`);
+  $('#fnRun').textContent = `Call area(${FV.w}, ${FV.h})`;
+}
+function fnRun(a = true) {
+  fnT.forEach(clearTimeout); fnT = [];
+  const { w, h } = FV, r = w * h;
+  const steps = [
+    [4, `area(${w}, ${h})`, 'Python jumps into the function.'],
+    [0, `width = ${w}, height = ${h}`, 'The parameters take the values you passed.'],
+    [1, `result = ${r}`, `${w} * ${h} is worked out inside the function.`],
+    [2, `return ${r}`, 'The result goes back to where the call was.'],
+    [4, `size = ${r}`, 'The returned value is stored in size.'],
+    [5, `print(size)`, `Prints ${r}.`]
+  ];
+  traceEl.innerHTML = steps.map(([, c, m]) => `<li><code>${esc(c)}</code><span>${m}</span></li>`).join('');
+  const lis = $$('li', traceEl);
+  fnCon.clear(); fnLines.forEach(l => l.classList.remove('cur'));
+  const gap = (a && !RM) ? 700 : 0;
+  steps.forEach(([ln], i) => fnT.push(setTimeout(() => {
+    lis[i].classList.add('on'); fnLines.forEach((l, j) => l.classList.toggle('cur', j === ln));
+    if (i === steps.length - 1) fnCon.add(String(r), '', a);
+  }, i * gap)));
+  if (gap) fnT.push(setTimeout(() => fnLines.forEach(l => l.classList.remove('cur')), steps.length * gap + 400));
+  else fnT.push(setTimeout(() => fnLines.forEach(l => l.classList.remove('cur')), 0));
+}
+$$('.fnx .sq').forEach(btn => btn.onclick = () => { const v = btn.dataset.v; FV[v] = Math.max(1, Math.min(12, FV[v] + +btn.dataset.d)); fnSync(); });
+$('#fnRun').onclick = () => fnRun(true);
+fnSync(); fnRun(false);
+
+/* ---------- slide 15: errors ---------- */
+const errLines = $$('#errCode .ln'), errCon = Con($('#errOut')), ageIn = $('#ageIn');
+function errRun(a = true) {
+  const raw = ageIn.value, ok = /^\s*[+-]?\d+\s*$/.test(raw);
+  errLines.forEach(l => l.classList.remove('run', 'skip', 'bad'));
+  errCon.clear(); errCon.add('Age: ' + raw, 'p', a);
+  if (ok) {
+    const n = parseInt(raw, 10);
+    [0, 1, 2].forEach(i => errLines[i].classList.add('run')); [3, 4].forEach(i => errLines[i].classList.add('skip'));
+    errCon.add('Next year: ' + (n + 1), '', a);
+    $('#errInfo').innerHTML = `<code>int("${esc(raw.trim())}")</code> works, so the <code>try</code> block runs to the end and <code>except</code> is skipped.`;
+  } else {
+    errLines[0].classList.add('run'); errLines[1].classList.add('bad'); errLines[2].classList.add('skip'); [3, 4].forEach(i => errLines[i].classList.add('run'));
+    errCon.add('Please type a number.', '', a);
+    $('#errInfo').innerHTML = `<code>int("${esc(raw)}")</code> raises <b>ValueError</b>: invalid literal for int(). Python stops the <code>try</code> block and jumps to <code>except</code>.`;
+  }
+}
+$('#askForm').onsubmit = e => { e.preventDefault(); errRun(true); };
+errRun(false);
+
+/* ---------- deck navigation ---------- */
+const slides = $$('.slide'), nav = $('#nav'), count = $('#count'), secLabel = $('#secLabel');
+const drawer = $('#drawer'), exBody = $('#exBody'), exBtn = $('#exBtn');
+let cur = -1;
+slides.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'tick'; b.type = 'button';
+  b.setAttribute('aria-label', `Slide ${i + 1}: ${s.getAttribute('aria-label')}`); b.title = s.getAttribute('aria-label');
+  if (i && s.dataset.sec !== slides[i - 1].dataset.sec) b.classList.add('gap');
+  b.onclick = () => go(i);
+  nav.appendChild(b);
+});
+const ticks = $$('.tick', nav);
+const ENTER = { 0: playRepl, 1: playFlow };
+function build(slide) {
+  if (RM) return;
+  const items = [...$$('.hd > *', slide), ...[...slide.children].filter(c => !c.matches('.hd,.ex'))];
+  items.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 90 + i * 80, easing: EASE, fill: 'backwards' }));
+}
+function go(n, first) {
+  n = Math.max(0, Math.min(slides.length - 1, n));
+  if (n === cur) return;
+  const dir = n > cur ? 1 : -1, from = slides[cur], to = slides[n];
+  runners.forEach(r => r.stop());
+  if (from) {
+    from.classList.remove('active'); from.classList.add('leaving');
+    const o = anim(from, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-50 * dir}px)` }], { duration: 380, easing: 'cubic-bezier(.5,0,.75,0)' });
+    const done = () => from.classList.remove('leaving');
+    o ? (o.onfinish = done) : done();
+  }
+  to.classList.add('active');
+  if (!first) anim(to, [{ opacity: 0, transform: `translateX(${60 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 120, easing: EASE, fill: 'backwards' });
+  build(to);
+  cur = n;
+  stage.classList.toggle('on-dark', to.classList.contains('dark'));
+  count.textContent = `${n + 1} / ${slides.length}`;
+  secLabel.textContent = to.dataset.sec;
+  ticks.forEach((t, i) => { t.classList.toggle('done', i < n); t.classList.toggle('cur', i === n); t.toggleAttribute('aria-current', i === n); });
+  $('#prev').disabled = n === 0; $('#next').disabled = n === slides.length - 1;
+  exBody.innerHTML = $('.ex', to)?.innerHTML || '';
+  history.replaceState(null, '', '#' + (n + 1));
+  if (ENTER[n]) setTimeout(ENTER[n], first ? 200 : 500);
+  setTimeout(() => runners.forEach(r => r.redraw()), 760);
+}
+function toggleEx(v) {
+  const open = v ?? !drawer.classList.contains('open');
+  drawer.classList.toggle('open', open); exBtn.setAttribute('aria-pressed', open);
+}
+$('#prev').onclick = () => go(cur - 1);
+$('#next').onclick = () => go(cur + 1);
+exBtn.onclick = () => toggleEx();
+$('#exClose').onclick = () => toggleEx(false);
+$('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+document.addEventListener('keydown', e => {
+  const tg = e.target, typing = tg.matches('input:not([type=range]),textarea'), ranged = tg.matches('input[type=range]');
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if ((k === 'ArrowRight' || k === 'ArrowLeft') && ranged) return;
+  if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !tg.matches('button'))) { e.preventDefault(); go(cur + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  else if (k === 'Home') go(0);
+  else if (k === 'End') go(slides.length - 1);
+  else if (k === 's' || k === 'S') toggleEx();
+  else if (k === 'f' || k === 'F') $('#fs').click();
+  else if (k === 'Escape') toggleEx(false);
+});
+let tx = null;
+stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+stage.addEventListener('touchend', e => {
+  if (tx === null || e.target.closest('input,button')) return;
+  const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
+});
+function fit() {
+  S = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.setProperty('--s', S);
+  runners.forEach(r => r.redraw());
+}
+addEventListener('resize', fit);
+fit();
+go(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1), true);
+document.fonts?.ready.then(() => runners.forEach(r => r.redraw()));
+})();
+</script>
+</body>
+</html>

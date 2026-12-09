@@ -1,0 +1,452 @@
+<div class="stage" id="stage">
+  <div class="top" id="top">
+    <span class="pr" aria-hidden="true">&gt;&gt;&gt;</span>
+    <span class="crs">Learn Python</span>
+    <span id="secLabel">Getting started</span>
+    <span class="sp"></span>
+    <span class="count" id="count" aria-live="polite">1 / 16</span>
+    <button class="ib" id="prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="ib" id="next" type="button" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button class="arb" id="exBtn" type="button" aria-pressed="false" aria-controls="drawer" title="Simple Arabic explanation (S)">شرح مبسط</button>
+    <button class="ib" id="fs" type="button" aria-label="Full screen (F)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button>
+  </div>
+  <nav class="nav" id="nav" aria-label="Slides"></nav>
+  <aside class="drawer" id="drawer" dir="rtl" lang="ar" aria-label="شرح مبسط">
+    <button class="ib x" id="exClose" type="button" aria-label="إغلاق"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button>
+    <h3>شرح مبسط</h3>
+    <div id="exBody"></div>
+  </aside>
+
+<div class="slides" id="slides">
+
+<!-- 1 · title -->
+<section class="slide dark" data-sec="Getting started" aria-label="Python, one line at a time">
+  <div class="s-title">
+    <div>
+      <h1 class="t-prog" aria-label="Python, one line at a time">
+        <span aria-hidden="true"><i>1</i><span>Python,</span></span>
+        <span aria-hidden="true"><i>2</i><span class="ind">one line</span></span>
+        <span aria-hidden="true"><i>3</i><span>at a time<span class="cursor"></span></span></span>
+      </h1>
+      <p class="t-sub">A first course in writing programs: variables, decisions, loops, lists, functions, and what to do when something breaks.</p>
+    </div>
+    <div class="repl" id="repl" aria-label="Python shell example">
+      <div class="bar">Python shell</div>
+      <div id="replLines"></div>
+    </div>
+  </div>
+  <div class="ex"><p>أهلاً بكم في أول درس بايثون. <b>بايثون</b> لغة برمجة سهلة القراءة، تُكتب تقريباً مثل الإنكليزية.</p><p>البرنامج هو مجموعة أوامر، والحاسوب ينفذها <b>سطراً بعد سطر</b>، ولهذا عنوان العرض «بايثون، سطراً بسطر».</p><p>على اليمين ترى نافذة بايثون: نكتب أمراً بعد <code>&gt;&gt;&gt;</code> فتجيب فوراً.</p></div>
+</section>
+
+<!-- 2 · how python runs -->
+<section class="slide" data-sec="Getting started" aria-label="How Python runs code">
+  <header class="hd">
+    <h2>Python reads your code from top to bottom</h2>
+    <p class="lede">A program is a list of instructions. The interpreter runs them one at a time, in order, and shows you the results.</p>
+  </header>
+  <div class="flow">
+    <div class="fcard"><span class="cap">hello.py</span>
+<pre class="code" id="flowCode">
+# my first program
+print("Hello!")
+print(2 + 3)
+print("Bye")
+</pre></div>
+    <div class="arrow"><div class="eng"><b>Interpreter</b><span id="flowStatus">Waiting to start</span></div></div>
+    <div class="con" id="flowOut"><span class="cap">Output</span><div class="out"></div></div>
+  </div>
+  <div class="ways">
+    <div class="way"><h3>Try things in the shell</h3><p>Type a line after <code>&gt;&gt;&gt;</code> and Python answers right away. Good for quick experiments.</p></div>
+    <div class="way"><h3>Save programs in a file</h3><p>Write the code in <code>hello.py</code>, then run <code>python hello.py</code> in the terminal.</p></div>
+    <div class="way"><h3>Leave notes with #</h3><p>Python skips everything after <code>#</code> on a line. Use comments to explain why.</p></div>
+  </div>
+  <div class="ex"><p>بايثون تقرأ الملف <b>من الأعلى إلى الأسفل</b>، سطراً سطراً، ولا تقفز إلا إذا طلبنا منها ذلك.</p><p>السطر الذي يبدأ بـ <code>#</code> هو <b>تعليق</b>: ملاحظة لنا نحن، وبايثون تتجاهله.</p><p><code>print</code> تعني «اطبع»: تُظهر النتيجة على الشاشة. لاحظ أن <code>print(2 + 3)</code> تطبع 5 لأن بايثون تحسب أولاً ثم تطبع.</p><p>هناك طريقتان: نكتب في الـ shell ونرى الجواب فوراً، أو نحفظ البرنامج في ملف <code>.py</code> ونشغله.</p></div>
+</section>
+
+<!-- 3 · variables -->
+<section class="slide" data-sec="Values" aria-label="Variables">
+  <header class="hd">
+    <h2>A variable is a name tied to a value</h2>
+    <p class="lede">Write <code>name = value</code>. Python works out the value first, then ties the name to it. Step through the code and watch the tags.</p>
+  </header>
+  <div class="runner" data-prog="vars"></div>
+  <div class="ex"><p>المتغير مثل <b>بطاقة اسم</b> نعلقها على قيمة. في <code>x = 5</code> بايثون تصنع القيمة 5 ثم تعلق عليها البطاقة <code>x</code>.</p><p>علامة <code>=</code> هنا لا تعني «يساوي» كما في الرياضيات، بل تعني <b>«خزّن في»</b> أو «اربط الاسم بالقيمة».</p><p>عندما نكتب <code>x = x + 1</code> بايثون تحسب الجهة اليمنى أولاً (5 + 1 = 6) ثم تنقل البطاقة <code>x</code> إلى 6. أما <code>y</code> فتبقى على 5.</p><p>اضغط <b>Step</b> لتنفيذ سطر واحد ومشاهدة ما يحدث.</p></div>
+</section>
+
+<!-- 4 · types -->
+<section class="slide" data-sec="Values" aria-label="Data types">
+  <header class="hd">
+    <h2>Every value has a type</h2>
+    <p class="lede">The type decides what you can do with a value. Pick a value to ask Python for its type with <code>type()</code>.</p>
+  </header>
+  <div class="two">
+    <div>
+      <div class="vals" id="vals" role="group" aria-label="Values">
+        <button class="val" type="button" data-i="0">42</button>
+        <button class="val" type="button" data-i="1">3.14</button>
+        <button class="val" type="button" data-i="2">"hello"</button>
+        <button class="val" type="button" data-i="3">True</button>
+        <button class="val" type="button" data-i="4">None</button>
+        <button class="val" type="button" data-i="5">[1, 2, 3]</button>
+      </div>
+      <div class="names-ok">
+        <div><h3>Names you can use</h3><div class="lst"><span class="pill">age</span><span class="pill">first_name</span><span class="pill">total2</span></div></div>
+        <div><h3>Names Python refuses</h3><div class="lst"><span class="pill bad">2total</span><span class="pill bad">first-name</span><span class="pill bad">class</span></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="con" id="typeOut"><span class="cap">Shell</span><div class="out"></div></div>
+      <p class="tinfo" id="typeInfo"></p>
+      <table class="tt">
+        <tr><td>int("7") + 1</td><td class="r">8</td><td class="m">text turned into a number</td></tr>
+        <tr><td>"7" + "1"</td><td class="r">'71'</td><td class="m">two strings joined</td></tr>
+        <tr><td>str(42)</td><td class="r">'42'</td><td class="m">number turned into text</td></tr>
+        <tr><td>float(3)</td><td class="r">3.0</td><td class="m">whole number to decimal</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ex"><p>كل قيمة لها <b>نوع</b>:</p><p><code>int</code> عدد صحيح مثل 42. <code>float</code> عدد بفاصلة مثل 3.14. <code>str</code> نص بين علامتي تنصيص. <code>bool</code> إما <code>True</code> صح أو <code>False</code> خطأ. <code>None</code> تعني «لا شيء». <code>list</code> قائمة.</p><p>انتبه: <code>"7"</code> نص وليس رقماً، لذلك <code>"7" + "1"</code> تعطي <code>'71'</code> (لصق). لتحويله إلى رقم نستخدم <code>int("7")</code>.</p><p>اسم المتغير لا يبدأ برقم، ولا يحتوي على <code>-</code> أو مسافة، ولا يكون كلمة محجوزة مثل <code>class</code>.</p></div>
+</section>
+
+<!-- 5 · operators -->
+<section class="slide" data-sec="Values" aria-label="Operators">
+  <header class="hd">
+    <h2>Operators do the math</h2>
+    <p class="lede">Change <code>a</code> and <code>b</code>. Notice that <code>/</code> always gives a float, <code>//</code> drops the decimals, and <code>%</code> gives the remainder.</p>
+  </header>
+  <div class="ops">
+    <div>
+      <div class="stepper"><span class="nm">a</span><output id="aVal">17</output><button class="sq" type="button" data-v="a" data-d="-1" aria-label="Decrease a">−</button><button class="sq" type="button" data-v="a" data-d="1" aria-label="Increase a">+</button></div>
+      <div class="stepper"><span class="nm">b</span><output id="bVal">5</output><button class="sq" type="button" data-v="b" data-d="-1" aria-label="Decrease b">−</button><button class="sq" type="button" data-v="b" data-d="1" aria-label="Increase b">+</button></div>
+      <p class="opnote">Python follows the usual order: <code>**</code> first, then <code>*</code> <code>/</code> <code>//</code> <code>%</code>, then <code>+</code> <code>-</code>. Use brackets to be sure: <code>(a + b) * 2</code>.</p>
+    </div>
+    <table class="tt optab" id="opTable" aria-live="polite"></table>
+  </div>
+  <div class="ex"><p>العمليات الحسابية: <code>+</code> جمع، <code>-</code> طرح، <code>*</code> ضرب، <code>/</code> قسمة.</p><p><code>/</code> تعطي دائماً عدداً بفاصلة: <code>10 / 2</code> تساوي <code>5.0</code>.</p><p><code>//</code> قسمة بدون كسور (تأخذ الجزء الصحيح فقط)، و <code>%</code> تعطي <b>باقي القسمة</b>: <code>17 % 5</code> يساوي 2. نستخدم <code>%</code> كثيراً لمعرفة هل العدد زوجي: <code>n % 2 == 0</code>.</p><p><code>**</code> للأُس: <code>2 ** 3</code> يساوي 8. غيّر قيم a و b وشاهد النتائج.</p></div>
+</section>
+
+<!-- 6 · strings -->
+<section class="slide" data-sec="Values" aria-label="Strings">
+  <header class="hd">
+    <h2>Strings are text you can slice</h2>
+    <p class="lede">Each character has a position, starting at 0. <code>word[start:stop]</code> takes the characters from start up to, but not including, stop.</p>
+  </header>
+  <div class="slice">
+    <div class="letters" id="letters"></div>
+    <div class="slctl">
+      <div class="rng"><label for="sStart">start <output id="sStartV">1</output></label><input type="range" id="sStart" min="0" max="6" value="1"></div>
+      <div class="rng"><label for="sStop">stop <output id="sStopV">4</output></label><input type="range" id="sStop" min="0" max="6" value="4"></div>
+      <div class="sres" id="sRes" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="tool"><span class="ex-c">len(word)</span><span class="ex-r">6</span><p>How many characters</p></div>
+    <div class="tool"><span class="ex-c">word.upper()</span><span class="ex-r">'PYTHON'</span><p>A new string in capitals</p></div>
+    <div class="tool"><span class="ex-c">word + "!"</span><span class="ex-r">'Python!'</span><p><code>+</code> joins two strings</p></div>
+    <div class="tool"><label class="ex-c" for="fName">name = <input id="fName" value="Sara" maxlength="12" spellcheck="false"></label><span class="ex-c" style="margin-top:6px">f"Hi, {name}!"</span><span class="ex-r" id="fRes">'Hi, Sara!'</span></div>
+  </div>
+  <div class="ex"><p><b>النص (string)</b> سلسلة من الحروف، وكل حرف له رقم (index) يبدأ من <b>0</b> وليس من 1.</p><p><code>word[0]</code> هو أول حرف، و <code>word[-1]</code> هو آخر حرف.</p><p>التقطيع <code>word[1:4]</code> يأخذ من الموقع 1 إلى ما قبل 4 (الرقم الأخير غير داخل). حرّك المؤشرين وشاهد.</p><p>الـ <b>f-string</b>: نكتب <code>f</code> قبل النص ونضع المتغير بين <code>{}</code> فيُستبدل بقيمته. جرّب تغيير الاسم.</p></div>
+</section>
+
+<!-- 7 · booleans -->
+<section class="slide" data-sec="Decisions" aria-label="Comparisons and booleans">
+  <header class="hd">
+    <h2>Comparisons answer True or False</h2>
+    <p class="lede">Use <code>==</code> to compare and <code>=</code> to assign. Combine answers with <code>and</code>, <code>or</code> and <code>not</code>.</p>
+  </header>
+  <div class="two" style="grid-template-columns:560px 1fr;gap:56px">
+    <table class="tt">
+      <tr><td>5 == 5</td><td class="r"><span class="chip t">True</span></td><td class="m">equal to</td></tr>
+      <tr><td>5 != 3</td><td class="r"><span class="chip t">True</span></td><td class="m">not equal to</td></tr>
+      <tr><td>2 &gt; 7</td><td class="r"><span class="chip f">False</span></td><td class="m">greater than</td></tr>
+      <tr><td>3 &lt;= 3</td><td class="r"><span class="chip t">True</span></td><td class="m">less than or equal</td></tr>
+      <tr><td>"a" == "A"</td><td class="r"><span class="chip f">False</span></td><td class="m">case matters</td></tr>
+      <tr><td>"py" in "python"</td><td class="r"><span class="chip t">True</span></td><td class="m">is it inside?</td></tr>
+    </table>
+    <div>
+      <button class="sw" type="button" id="swT" aria-pressed="true"><span class="knob"></span><code>has_ticket</code><span class="v"></span></button>
+      <button class="sw" type="button" id="swA" aria-pressed="false"><span class="knob"></span><code>is_adult</code><span class="v"></span></button>
+      <table class="tt logic" id="logic" aria-live="polite"></table>
+    </div>
+  </div>
+  <div class="ex"><p>المقارنة تعطي جواباً واحداً من اثنين: <code>True</code> (صح) أو <code>False</code> (خطأ). هذا النوع اسمه <b>bool</b>.</p><p>مهم جداً: <code>=</code> للتخزين، و <code>==</code> للسؤال «هل يساوي؟».</p><p><code>and</code> (و): تحتاج أن يكون الطرفان صحيحين. <code>or</code> (أو): يكفي طرف واحد صحيح. <code>not</code> (ليس): تقلب الجواب.</p><p>اضغط على المفتاحين على اليمين وشاهد كيف تتغير النتائج.</p></div>
+</section>
+
+<!-- 8 · if elif else -->
+<section class="slide" data-sec="Decisions" aria-label="if, elif and else">
+  <header class="hd">
+    <h2><code style="font-size:.86em;background:none;padding:0">if</code>, <code style="font-size:.86em;background:none;padding:0">elif</code>, <code style="font-size:.86em;background:none;padding:0">else</code> choose one path</h2>
+    <p class="lede">Python checks each condition from top to bottom and runs the first block that is True. Every other block is skipped.</p>
+  </header>
+  <div class="ifgrid">
+    <div>
+<pre class="code" id="ifCode">
+temp = 35
+if temp &gt;= 30:
+    print("Hot day. Drink water.")
+elif temp &gt;= 18:
+    print("Nice weather.")
+else:
+    print("Take a jacket.")
+</pre>
+      <div class="thermo rng"><label for="temp">Drag to change <code>temp</code> <output class="big" id="tempV">35</output></label><input type="range" id="temp" min="-5" max="45" value="35"></div>
+    </div>
+    <div>
+      <div class="checks" id="checks">
+        <div class="chk"><span class="kw">if</span><span class="ev"></span><span class="res"></span></div>
+        <div class="chk"><span class="kw">elif</span><span class="ev"></span><span class="res"></span></div>
+        <div class="chk"><span class="kw">else</span><span class="ev">runs when nothing above was True</span><span class="res"></span></div>
+      </div>
+      <div class="con" id="ifOut" style="margin-top:16px"><span class="cap">Output</span><div class="out"></div></div>
+    </div>
+  </div>
+  <div class="ex"><p><code>if</code> تعني «إذا». بايثون تفحص الشرط، فإذا كان <code>True</code> تنفذ الأسطر المزاحة تحته.</p><p><code>elif</code> تعني «وإلا إذا»: شرط ثانٍ يُفحص فقط إذا فشل الأول.</p><p><code>else</code> تعني «وإلا»: تُنفذ إذا فشلت كل الشروط السابقة، ولا تحتاج شرطاً.</p><p>القاعدة: يُنفذ <b>طريق واحد فقط</b>، أول شرط صحيح. حرّك درجة الحرارة وراقب أي سطر يعمل.</p></div>
+</section>
+
+<!-- 9 · indentation -->
+<section class="slide" data-sec="Decisions" aria-label="Indentation">
+  <header class="hd">
+    <h2>Indentation shows what belongs to what</h2>
+    <p class="lede">A colon opens a block. Every line in the block is indented 4 spaces. The block ends when the indentation goes back.</p>
+  </header>
+  <div class="indent">
+    <div><span class="cap">This works</span>
+<pre class="code" id="indOk">
+age = 20
+if age &gt;= 18:
+    print("Adult")
+    print("You can vote")
+print("Done")
+</pre>
+      <div class="con" style="margin-top:12px"><span class="cap">Output</span><span class="o">Adult</span><span class="o">You can vote</span><span class="o">Done</span></div>
+    </div>
+    <div><span class="cap">This fails</span>
+<pre class="code" id="indBad">
+age = 20
+if age &gt;= 18:
+print("Adult")
+</pre>
+<div class="tb-err"><span class="p">  File "vote.py", line 3
+    print("Adult")
+    ^</span>
+IndentationError: expected an
+indented block after 'if'
+statement on line 2</div>
+    </div>
+    <ul class="rules">
+      <li>A line that ends with <code>:</code> starts a block.</li>
+      <li>Indent the block by 4 spaces. Most editors do this when you press Tab.</li>
+      <li>Lines at the same depth belong to the same block.</li>
+      <li>Moving back to the left ends the block. <code>print("Done")</code> runs whatever the age.</li>
+    </ul>
+  </div>
+  <div class="ex"><p>في لغات أخرى نستخدم الأقواس <code>{ }</code> لتجميع الأسطر. في بايثون نستخدم <b>الإزاحة</b> (المسافات في بداية السطر).</p><p>بعد أي سطر ينتهي بـ <code>:</code> يجب أن نزيح الأسطر التالية 4 مسافات. هذه الأسطر هي «داخل» الـ if.</p><p>في المثال الأول، السطران المزاحان يعملان فقط إذا كان العمر 18 أو أكثر، أما <code>print("Done")</code> فهو خارج الـ if ويعمل دائماً.</p><p>إذا نسينا الإزاحة تظهر رسالة <code>IndentationError</code>.</p></div>
+</section>
+
+<!-- 10 · for -->
+<section class="slide" data-sec="Loops" aria-label="for loops">
+  <header class="hd">
+    <h2><code style="font-size:.86em;background:none;padding:0">for</code> repeats once for each item</h2>
+    <p class="lede"><code>range(1, 5)</code> gives 1, 2, 3, 4. The loop ties <code>i</code> to each number in turn and runs the indented block each time.</p>
+  </header>
+  <div class="runner" data-prog="for"></div>
+  <div class="ex"><p>الحلقة <code>for</code> تكرر الأسطر المزاحة <b>مرة لكل عنصر</b>.</p><p><code>range(1, 5)</code> تعطي الأرقام 1، 2، 3، 4 (الرقم 5 غير داخل، مثل التقطيع).</p><p>في كل دورة يأخذ <code>i</code> الرقم التالي، ونضيفه إلى <code>total</code>. بعد الدورات الأربع يصبح المجموع 10.</p><p>السطر الأخير <code>print(total)</code> غير مزاح، لذلك يعمل <b>مرة واحدة</b> بعد انتهاء الحلقة. اضغط Step وتابع.</p></div>
+</section>
+
+<!-- 11 · while -->
+<section class="slide" data-sec="Loops" aria-label="while loops">
+  <header class="hd">
+    <h2><code style="font-size:.86em;background:none;padding:0">while</code> repeats as long as a condition is True</h2>
+    <p class="lede">Something inside the loop has to change, or it never stops. <code>break</code> leaves the loop early and <code>continue</code> skips to the next round.</p>
+  </header>
+  <div class="wside">
+    <div class="runner compact" data-prog="while"></div>
+    <div>
+      <div class="mini"><h3>break stops the loop</h3>
+<pre class="code nonum">
+for n in range(1, 10):
+    if n == 4:
+        break
+    print(n)
+</pre><div class="out">1 2 3</div></div>
+      <div class="mini"><h3>continue skips one round</h3>
+<pre class="code nonum">
+for n in range(1, 6):
+    if n == 3:
+        continue
+    print(n)
+</pre><div class="out">1 2 4 5</div></div>
+    </div>
+  </div>
+  <div class="ex"><p><code>while</code> تعني «طالما». تكرر الأسطر <b>طالما الشرط صحيح</b>.</p><p>هنا نبدأ بـ <code>n = 3</code>، وفي كل دورة نطبع n ثم ننقص منه 1. عندما يصبح 0 يصير الشرط <code>0 &gt; 0</code> خطأ فتتوقف الحلقة.</p><p>احذر: إذا نسينا <code>n = n - 1</code> فلن يتوقف البرنامج أبداً (حلقة لا نهائية).</p><p><code>break</code> تخرج من الحلقة فوراً. <code>continue</code> تتخطى بقية الدورة الحالية وتنتقل للدورة التالية.</p></div>
+</section>
+
+<!-- 12 · lists -->
+<section class="slide" data-sec="Collections" aria-label="Lists">
+  <header class="hd">
+    <h2>A list keeps items in order</h2>
+    <p class="lede">Square brackets make a list. Positions start at 0, and <code>-1</code> means the last item. Run a method and watch the list change.</p>
+  </header>
+  <div class="lists">
+    <div>
+      <div class="shelf"><span class="cap mono" id="listDecl">fruits</span><div class="row" id="listRow"></div></div>
+      <div class="reads" id="reads"></div>
+      <button class="btn" type="button" id="listReset" style="margin-top:16px">Reset the list</button>
+    </div>
+    <div>
+      <div class="lbtns" id="lbtns">
+        <button class="btn code-btn" type="button" data-a="append"></button>
+        <button class="btn code-btn" type="button" data-a="insert">fruits.insert(0, "fig")</button>
+        <button class="btn code-btn" type="button" data-a="pop">fruits.pop()</button>
+        <button class="btn code-btn" type="button" data-a="sort">fruits.sort()</button>
+      </div>
+      <div class="con" id="listOut" style="height:290px;--mh:236px"><span class="cap">Shell</span><div class="out"></div></div>
+    </div>
+  </div>
+  <div class="ex"><p><b>القائمة (list)</b> تخزن عدة قيم في متغير واحد وبترتيب ثابت، وتُكتب بين أقواس مربعة <code>[ ]</code>.</p><p>نصل للعنصر برقمه: <code>fruits[0]</code> أول عنصر، و <code>fruits[-1]</code> آخر عنصر.</p><p><code>append</code> تضيف في النهاية. <code>insert(0, ...)</code> تضيف في البداية. <code>pop()</code> تحذف آخر عنصر وتعيده. <code>sort()</code> ترتب أبجدياً. <code>len()</code> تعطي عدد العناصر.</p><p>اضغط الأزرار وراقب الأرقام تحت كل عنصر.</p></div>
+</section>
+
+<!-- 13 · dictionaries -->
+<section class="slide" data-sec="Collections" aria-label="Dictionaries">
+  <header class="hd">
+    <h2>A dictionary looks things up by key</h2>
+    <p class="lede">Each key points to a value. Put the key in square brackets to read it, and use <code>.get()</code> when the key might be missing.</p>
+  </header>
+  <div class="dict">
+    <div>
+<pre class="code" id="dictCode">
+student = {
+    "name": "Sara",
+    "age": 20,
+    "city": "Basra",
+}
+</pre>
+      <div class="kbox"><span class="cap">Pick a key to read its value</span><div id="keys" role="group" aria-label="Keys"></div></div>
+    </div>
+    <div>
+      <div class="lbtns" id="dbtns" style="grid-template-columns:1fr">
+        <button class="btn code-btn" type="button" data-a="add">student["grade"] = "A"</button>
+        <button class="btn code-btn" type="button" data-a="miss">student["phone"]</button>
+        <button class="btn code-btn" type="button" data-a="get">student.get("phone", "none")</button>
+        <button class="btn code-btn" type="button" data-a="len">len(student)</button>
+      </div>
+      <div class="con" id="dictOut" style="height:206px;--mh:152px"><span class="cap">Shell</span><div class="out"></div></div>
+    </div>
+  </div>
+  <div class="ex"><p><b>القاموس (dict)</b> يخزن أزواجاً: <b>مفتاح</b> وقيمته، مثل اسم الحقل وما فيه. يُكتب بين <code>{ }</code>.</p><p>في القائمة نصل للعنصر برقمه، أما في القاموس فنصل له باسمه: <code>student["age"]</code> يعطي 20.</p><p>لإضافة مفتاح جديد نكتب <code>student["grade"] = "A"</code>.</p><p>إذا طلبنا مفتاحاً غير موجود تظهر <code>KeyError</code>. الدالة <code>.get()</code> أكثر أماناً: تعيد قيمة بديلة بدلاً من الخطأ.</p></div>
+</section>
+
+<!-- 14 · functions -->
+<section class="slide" data-sec="Functions and errors" aria-label="Functions">
+  <header class="hd">
+    <h2>A function is a reusable recipe with a name</h2>
+    <p class="lede"><code>def</code> gives a block of code a name and inputs, called parameters. Call it with values, and <code>return</code> sends the result back.</p>
+  </header>
+  <div class="fnx">
+    <div>
+<pre class="code" id="fnCode">
+def area(width, height):
+    result = width * height
+    return result
+
+size = area(4, 3)
+print(size)
+</pre>
+      <div class="con" id="fnOut" style="margin-top:16px;min-height:76px"><span class="cap">Output</span><div class="out"></div></div>
+    </div>
+    <div>
+      <div class="fctl">
+        <div class="stepper"><span class="nm">width</span><output id="wVal">4</output><button class="sq" type="button" data-v="w" data-d="-1" aria-label="Decrease width">−</button><button class="sq" type="button" data-v="w" data-d="1" aria-label="Increase width">+</button></div>
+        <div class="stepper"><span class="nm">height</span><output id="hVal">3</output><button class="sq" type="button" data-v="h" data-d="-1" aria-label="Decrease height">−</button><button class="sq" type="button" data-v="h" data-d="1" aria-label="Increase height">+</button></div>
+        <button class="btn pri" type="button" id="fnRun">Call area</button>
+      </div>
+      <ol class="trace" id="trace"></ol>
+    </div>
+  </div>
+  <div class="ex"><p><b>الدالة (function)</b> مجموعة أسطر لها اسم، نكتبها مرة واحدة ونستخدمها كلما احتجنا.</p><p><code>def</code> تعني «عرّف دالة». بين القوسين نضع <b>المدخلات</b> (parameters): هنا العرض والارتفاع.</p><p>عندما نكتب <code>area(4, 3)</code> يأخذ width القيمة 4 و height القيمة 3، ثم تُحسب المساحة 12.</p><p><code>return</code> تعني «أرجِع النتيجة» إلى مكان الاستدعاء، فتُخزن في <code>size</code>. غيّر القيم واضغط Call area.</p></div>
+</section>
+
+<!-- 15 · errors -->
+<section class="slide" data-sec="Functions and errors" aria-label="Errors and try/except">
+  <header class="hd">
+    <h2>Errors tell you what went wrong</h2>
+    <p class="lede">Read the last line of an error first. Wrap code you expect to fail in <code>try</code>, and say what to do instead in <code>except</code>.</p>
+  </header>
+  <div class="errs">
+    <div>
+<pre class="code" id="errCode">
+try:
+    age = int(input("Age: "))
+    print("Next year:", age + 1)
+except ValueError:
+    print("Please type a number.")
+</pre>
+      <form class="ask" id="askForm"><label for="ageIn">Age:</label><input id="ageIn" value="19" maxlength="10" spellcheck="false" autocomplete="off"><button class="btn pri" type="submit">Run</button></form>
+      <div class="con" id="errOut"><span class="cap">Output</span><div class="out"></div></div>
+    </div>
+    <div>
+      <p class="tinfo" id="errInfo" style="margin-top:0"></p>
+      <table class="tt elist">
+        <tr><td>NameError</td><td>You used a name before giving it a value, or misspelled it.</td></tr>
+        <tr><td>TypeError</td><td>The types don't fit, like <code>"age" + 5</code>.</td></tr>
+        <tr><td>ValueError</td><td>Right type, wrong value, like <code>int("abc")</code>.</td></tr>
+        <tr><td>ZeroDivisionError</td><td>You divided by 0.</td></tr>
+        <tr><td>IndexError</td><td>You asked for a list position that doesn't exist.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ex"><p>الأخطاء طبيعية جداً في البرمجة، ورسالة الخطأ <b>تساعدك</b>. اقرأ دائماً <b>السطر الأخير</b> منها: فيه نوع الخطأ وسببه.</p><p><code>input()</code> تقرأ ما يكتبه المستخدم، لكنها تعطيه دائماً كنص. <code>int()</code> تحوله إلى رقم، وإذا كتب المستخدم حروفاً يحدث <code>ValueError</code>.</p><p><code>try</code> تعني «جرّب». إذا حدث خطأ داخلها لا يتوقف البرنامج، بل ينتقل إلى <code>except</code> وينفذ البديل.</p><p>اكتب رقماً ثم اكتب كلمة، واضغط Run في كل مرة.</p></div>
+</section>
+
+<!-- 16 · recap -->
+<section class="slide dark recap" data-sec="Recap" aria-label="Recap">
+  <header class="hd" style="grid-template-columns:1fr;margin-bottom:30px">
+    <h2>What you can write now</h2>
+  </header>
+  <div class="sheet">
+    <div class="sh"><span class="cap">Variables</span><pre class="code">
+name = "Sara"
+age = 20
+</pre></div>
+    <div class="sh"><span class="cap">Strings</span><pre class="code">
+msg = f"Hi, {name}"
+msg[0:2]   # 'Hi'
+</pre></div>
+    <div class="sh"><span class="cap">Decisions</span><pre class="code">
+if age &gt;= 18:
+    print("Adult")
+else:
+    print("Minor")
+</pre></div>
+    <div class="sh"><span class="cap">for loops</span><pre class="code">
+for i in range(3):
+    print(i)
+</pre></div>
+    <div class="sh"><span class="cap">while loops</span><pre class="code">
+while n &gt; 0:
+    n = n - 1
+</pre></div>
+    <div class="sh"><span class="cap">Lists and dictionaries</span><pre class="code">
+nums = [3, 1, 2]
+nums.append(4)
+user = {"id": 7}
+</pre></div>
+    <div class="sh"><span class="cap">Functions</span><pre class="code">
+def add(a, b):
+    return a + b
+</pre></div>
+    <div class="sh"><span class="cap">Handling errors</span><pre class="code">
+try:
+    x = int(text)
+except ValueError:
+    x = 0
+</pre></div>
+  </div>
+  <div class="practice">
+    <p>Practice: print the numbers 1 to 20, but print Fizz instead of every multiple of 3.<span>You need for, range, if and %. Try it in the shell before you look anything up.</span></p>
+  </div>
+  <div class="ex"><p>هذا ملخص كل ما تعلمناه في بطاقات صغيرة: المتغيرات، النصوص، الشروط، حلقتا for و while، القوائم والقواميس، الدوال، ومعالجة الأخطاء.</p><p><b>تمرين:</b> اطبع الأرقام من 1 إلى 20، وكلما كان الرقم من مضاعفات 3 اطبع كلمة Fizz بدلاً منه.</p><p>تلميح: استخدم <code>for</code> مع <code>range(1, 21)</code>، وداخلها <code>if i % 3 == 0</code>.</p><p>أفضل طريقة لتعلم البرمجة: اكتب الكود بيدك وجرّب وأخطئ، ثم اقرأ رسالة الخطأ.</p></div>
+</section>
+
+</div>
+</div>

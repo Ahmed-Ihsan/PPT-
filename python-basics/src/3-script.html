@@ -1,0 +1,540 @@
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.2,.75,.2,1)';
+const stage = $('#stage');
+let S = 1;
+const anim = (el, kf, o) => (RM || !el.animate) ? null : el.animate(kf, o);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- syntax highlighting ---------- */
+const KW = new Set('if elif else for while in def return and or not True False None break continue try except pass is import from as lambda'.split(' '));
+const BI = new Set('print range len type int float str input list dict bool round sum max min'.split(' '));
+function hl(line) {
+  const re = /(#.*$)|(f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index)); last = re.lastIndex;
+    const t = m[0], call = line[last] === '(';
+    if (m[1]) out += `<span class="c">${esc(t)}</span>`;
+    else if (m[2]) out += `<span class="s">${esc(t)}</span>`;
+    else if (m[3]) out += `<span class="n">${t}</span>`;
+    else if (KW.has(t)) out += `<span class="k">${t}</span>`;
+    else if (call && BI.has(t)) out += `<span class="f">${t}</span>`;
+    else if (call && line[m.index - 1] !== '.') out += `<span class="fn">${t}</span>`;
+    else out += t;
+  }
+  return out + esc(line.slice(last));
+}
+function renderCode(pre, text) {
+  const src = (text ?? pre.textContent).replace(/^\n/, '').replace(/\n\s*$/, '');
+  pre.innerHTML = src.split('\n').map((l, i) => `<div class="ln"><i>${i + 1}</i><span>${hl(l) || ' '}</span></div>`).join('');
+  return $$('.ln', pre);
+}
+function setLine(ln, text) { ln.lastElementChild.innerHTML = hl(text); }
+$$('pre.code').forEach(p => { if (!p.closest('.runner')) renderCode(p); });
+
+/* ---------- console helper ---------- */
+function Con(el) {
+  const out = $('.out', el);
+  return {
+    clear() { out.innerHTML = ''; },
+    add(text, cls = '', animate = true) {
+      const s = document.createElement('span');
+      s.className = 'o ' + cls; s.textContent = text; out.appendChild(s);
+      if (animate) anim(s, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+      while (out.children.length > 9) out.firstChild.remove();
+      return s;
+    },
+    cmd(code, result, cls) { this.add('>>> ' + code, 'p'); if (result !== undefined) this.add(result, cls); }
+  };
+}
+
+/* ---------- step-through runner ---------- */
+const PROGS = {};
+PROGS.vars = {
+  code: 'x = 5\ny = x\nx = x + 1\nname = "Sara"\nprint(x, y, name)',
+  steps: [
+    { l: -1, n: 'Nothing has run yet. Press <b>Step</b> to run line 1.' },
+    { l: 0, v: { x: ['5', 'int'] }, n: 'Python makes the value <code>5</code>, then ties the name <code>x</code> to it.' },
+    { l: 1, v: { x: ['5', 'int'], y: ['5', 'int'] }, n: '<code>y = x</code> does not make a copy. The name <code>y</code> is tied to the same value as <code>x</code>.' },
+    { l: 2, v: { x: ['6', 'int'], y: ['5', 'int'] }, n: 'Python works out <code>x + 1</code> first, which is <code>6</code>. Then only the tag <code>x</code> moves. <code>y</code> still means <code>5</code>.' },
+    { l: 3, v: { x: ['6', 'int'], y: ['5', 'int'], name: ['"Sara"', 'str'] }, n: 'Text goes inside quotes. This value is a string, type <code>str</code>.' },
+    { l: 4, v: { x: ['6', 'int'], y: ['5', 'int'], name: ['"Sara"', 'str'] }, p: '6 5 Sara', n: '<code>print</code> shows the values the names point to, with a space between them.' }
+  ]
+};
+(() => {
+  const st = [{ l: -1, it: -1, n: 'Press <b>Step</b> to start the program.' }];
+  let tot = 0;
+  st.push({ l: 0, it: -1, v: { total: ['0', 'int'] }, n: '<code>total</code> starts at 0. It will collect the sum.' });
+  for (let i = 1; i <= 4; i++) {
+    st.push({ l: 1, it: i - 1, v: { total: [tot + '', 'int'], i: [i + '', 'int'] }, n: `The loop takes the next number from the range. <code>i</code> is now ${i}.` });
+    const old = tot; tot += i;
+    st.push({ l: 2, it: i - 1, v: { total: [tot + '', 'int'], i: [i + '', 'int'] }, n: `<code>total + i</code> is ${old} + ${i} = ${tot}. The tag <code>total</code> moves to ${tot}.` + (tot === i ? ' Both names now point at the same 1.' : '') });
+  }
+  st.push({ l: 1, it: 4, v: { total: ['10', 'int'], i: ['4', 'int'] }, n: 'The range has no numbers left, so the loop ends. Python jumps past the indented block.' });
+  st.push({ l: 3, it: 4, v: { total: ['10', 'int'], i: ['4', 'int'] }, p: '10', n: 'This line is not indented, so it runs once, after the loop.' });
+  PROGS.for = { code: 'total = 0\nfor i in range(1, 5):\n    total = total + i\nprint(total)', iter: { label: 'range(1, 5)', items: [1, 2, 3, 4] }, steps: st };
+})();
+(() => {
+  const st = [{ l: -1, n: 'Press <b>Step</b> to start the countdown.' }];
+  st.push({ l: 0, v: { n: ['3', 'int'] }, n: '<code>n</code> starts at 3.' });
+  for (let n = 3; n >= 0; n--) {
+    const ok = n > 0;
+    st.push({ l: 1, v: { n: [n + '', 'int'] }, n: `Check the condition: <code>${n} &gt; 0</code> is <span class="chip ${ok ? 't' : 'f'}">${ok ? 'True' : 'False'}</span>` + (ok ? ' so the block runs.' : ' so the loop stops.') });
+    if (!ok) break;
+    st.push({ l: 2, v: { n: [n + '', 'int'] }, p: n + '', n: `Print the current value, ${n}.` });
+    st.push({ l: 3, v: { n: [n - 1 + '', 'int'] }, n: `<code>n</code> goes down to ${n - 1}. Back to the top of the loop.` });
+  }
+  st.push({ l: 4, v: { n: ['0', 'int'] }, p: 'Lift off!', n: 'Outside the loop now. This line runs once.' });
+  PROGS.while = { code: 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1\nprint("Lift off!")', steps: st };
+})();
+
+const runners = [];
+function Runner(host, P) {
+  const uid = 'a' + Math.random().toString(36).slice(2, 7);
+  host.innerHTML = `
+    <pre class="code"></pre>
+    <div class="mem">${P.iter ? '<div class="iter"></div>' : ''}<span class="cap">Names</span><span class="cap">Values</span><div class="names"></div><div class="objs"></div>
+      <svg class="wires" aria-hidden="true"><defs><marker id="${uid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0F2A2E"/></marker></defs><g></g></svg></div>
+    <div class="con"><span class="cap">Output</span><div class="out"></div></div>
+    <div class="ctl"><div class="note" aria-live="polite"></div>
+      <div class="btns"><button class="btn" type="button" data-a="back">Back</button><button class="btn pri" type="button" data-a="step">Step</button><button class="btn" type="button" data-a="play">Run all</button><button class="btn" type="button" data-a="reset">Reset</button><span class="stepc"></span></div></div>`;
+  const lines = renderCode($('.code', host), P.code);
+  const mem = $('.mem', host), names = $('.names', host), objs = $('.objs', host), g = $('.wires g', host);
+  const con = Con($('.con', host)), note = $('.note', host), stepc = $('.stepc', host);
+  const B = Object.fromEntries($$('.btn', host).map(b => [b.dataset.a, b]));
+  const iter = $('.iter', host);
+  if (iter) iter.innerHTML = `<span class="lab">${P.iter.label}</span>` + P.iter.items.map(v => `<span class="cell">${v}</span>`).join('');
+  const order = [];
+  P.steps.forEach(s => Object.values(s.v || {}).forEach(([val, ty, id]) => { const k = id || ty + ':' + val; if (!order.includes(k)) order.push(k); }));
+  let k = 0, prev = {}, prevObjs = new Set(), timer = null;
+  const N = P.steps.length - 1;
+
+  function render(animate) {
+    const st = P.steps[k];
+    lines.forEach((ln, i) => ln.classList.toggle('cur', i === st.l));
+    const v = st.v || {}, ents = Object.entries(v);
+    names.innerHTML = ''; objs.innerHTML = '';
+    if (!ents.length) names.innerHTML = '<span class="empty">No names yet</span>';
+    const bind = {}, used = new Map();
+    ents.forEach(([nm, [val, ty, id]]) => { const key = id || ty + ':' + val; bind[nm] = key; used.set(key, [val, ty]); });
+    const tagEl = {}, objEl = {};
+    ents.forEach(([nm]) => {
+      const t = document.createElement('div'); t.className = 'tag'; t.textContent = nm; names.appendChild(t); tagEl[nm] = t;
+      if (animate && prev[nm] === undefined) anim(t, [{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE });
+    });
+    order.filter(key => used.has(key)).forEach(key => {
+      const [val, ty] = used.get(key);
+      const o = document.createElement('div'); o.className = 'obj';
+      o.innerHTML = `<span>${esc(val)}</span><small>${ty}</small>`; objs.appendChild(o); objEl[key] = o;
+      if (animate && !prevObjs.has(key)) anim(o, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+    });
+    const changed = new Set(Object.keys(bind).filter(nm => prev[nm] !== bind[nm]));
+    if (animate) changed.forEach(nm => { if (prev[nm] !== undefined) anim(tagEl[nm], [{ transform: 'translateX(10px)' }, { transform: 'none' }], { duration: 420, easing: EASE }); });
+    wire = () => {
+      g.innerHTML = '';
+      Object.entries(bind).forEach(([nm, key]) => {
+        const a = tagEl[nm], b = objEl[key];
+        const x1 = a.offsetLeft + a.offsetWidth + 4, y1 = a.offsetTop + a.offsetHeight / 2;
+        const x2 = b.offsetLeft - 4, y2 = b.offsetTop + b.offsetHeight / 2;
+        const dx = Math.max(30, (x2 - x1) * .5);
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`);
+        p.setAttribute('marker-end', `url(#${uid})`);
+        g.appendChild(p);
+        if (animate && changed.has(nm) && !RM) {
+          const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+          p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 520, delay: 120, easing: EASE, fill: 'forwards' }).onfinish = () => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; };
+        }
+      });
+    };
+    requestAnimationFrame(wire);
+    prev = bind; prevObjs = new Set(used.keys());
+    con.clear();
+    P.steps.slice(0, k + 1).forEach((s, i) => { if (s.p !== undefined) con.add(s.p, '', animate && i === k); });
+    note.innerHTML = st.n;
+    if (iter) $$('.cell', iter).forEach((c, i) => { c.classList.toggle('at', i === st.it); c.classList.toggle('used', i < st.it); });
+    B.back.disabled = k === 0; B.step.disabled = k === N;
+    B.play.textContent = timer ? 'Pause' : 'Run all'; B.play.disabled = k === N && !timer;
+    stepc.textContent = `Step ${k} of ${N}`;
+  }
+  let wire = () => {};
+  function stop() { clearInterval(timer); timer = null; }
+  function to(n, a = true) { k = Math.max(0, Math.min(N, n)); if (k === N) stop(); render(a); }
+  B.step.onclick = () => { stop(); to(k + 1); };
+  B.back.onclick = () => { stop(); to(k - 1); };
+  B.reset.onclick = () => { stop(); prev = {}; prevObjs = new Set(); to(0); };
+  B.play.onclick = () => {
+    if (timer) { stop(); render(false); return; }
+    if (k === N) to(0);
+    timer = setInterval(() => to(k + 1), 1100); to(k + 1);
+  };
+  render(false);
+  const api = { redraw: () => wire(), stop };
+  runners.push(api);
+  return api;
+}
+$$('.runner[data-prog]').forEach(h => Runner(h, PROGS[h.dataset.prog]));
+
+/* ---------- slide 1: shell typing ---------- */
+const replEl = $('#replLines');
+const REPL = [['in', 'name = "Sara"'], ['in', 'print(f"Hello, {name}")'], ['out', 'Hello, Sara'], ['in', '7 * 6'], ['out', '42'], ['in', 'type(name)'], ['out', "<class 'str'>"]];
+let replDone = false;
+function playRepl() {
+  if (replDone) return; replDone = true;
+  replEl.innerHTML = '';
+  const mk = (kind, text) => {
+    const d = document.createElement('div'); d.className = 'l';
+    if (kind === 'in') d.innerHTML = '<span class="pp">&gt;&gt;&gt; </span><span class="tx"></span>';
+    else { d.className = 'l res'; d.textContent = text; }
+    replEl.appendChild(d); return d;
+  };
+  if (RM) { REPL.forEach(([k, t]) => { const d = mk(k, t); if (k === 'in') $('.tx', d).innerHTML = hl(t); }); return; }
+  let i = 0;
+  const next = () => {
+    if (i >= REPL.length) return;
+    const [kind, text] = REPL[i++];
+    const d = mk(kind, text);
+    if (kind === 'out') { setTimeout(next, 420); return; }
+    const tx = $('.tx', d); let c = 0;
+    const type = () => { c++; tx.innerHTML = hl(text.slice(0, c)); if (c < text.length) setTimeout(type, 38 + Math.random() * 40); else setTimeout(next, 380); };
+    setTimeout(type, 260);
+  };
+  setTimeout(next, 500);
+}
+
+/* ---------- slide 2: interpreter flow ---------- */
+const flowLines = $$('#flowCode .ln'), flowStatus = $('#flowStatus'), flowCon = Con($('#flowOut'));
+let flowT = [];
+function playFlow() {
+  flowT.forEach(clearTimeout); flowT = [];
+  flowCon.clear(); flowLines.forEach(l => l.classList.remove('cur'));
+  const seq = [[0, 'Line 1 is a comment, so it is skipped', null], [1, 'Line 2: print the text', 'Hello!'], [2, 'Line 3: work out 2 + 3, then print', '5'], [3, 'Line 4: print the text', 'Bye']];
+  const gap = RM ? 0 : 1100;
+  seq.forEach(([i, s, o], n) => flowT.push(setTimeout(() => {
+    flowLines.forEach((l, j) => l.classList.toggle('cur', j === i));
+    flowStatus.textContent = s; if (o) flowCon.add(o);
+  }, 400 + n * gap)));
+  flowT.push(setTimeout(() => { flowLines.forEach(l => l.classList.remove('cur')); flowStatus.textContent = 'End of file. Done.'; }, 400 + seq.length * gap));
+}
+
+/* ---------- slide 4: types ---------- */
+const TYPES = [
+  ['42', "<class 'int'>", 'An <b>int</b> is a whole number. It can be negative, and it has no size limit.'],
+  ['3.14', "<class 'float'>", 'A <b>float</b> is a number with a decimal point. <code>2.0</code> is a float too.'],
+  ['"hello"', "<class 'str'>", 'A <b>str</b> (string) is text inside quotes. Single or double quotes both work.'],
+  ['True', "<class 'bool'>", 'A <b>bool</b> is either <code>True</code> or <code>False</code>. Comparisons give you one.'],
+  ['None', "<class 'NoneType'>", '<b>None</b> means “no value yet”. A function that returns nothing gives None.'],
+  ['[1, 2, 3]', "<class 'list'>", 'A <b>list</b> holds several values in order. More on lists later.']
+];
+const typeCon = Con($('#typeOut')), typeInfo = $('#typeInfo');
+function pickType(i, a = true) {
+  $$('#vals .val').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  typeCon.clear(); typeCon.add('>>> type(' + TYPES[i][0] + ')', 'p', a); typeCon.add(TYPES[i][1], 'ok', a);
+  typeInfo.innerHTML = TYPES[i][2];
+}
+$$('#vals .val').forEach((b, i) => b.onclick = () => pickType(i));
+pickType(0, false);
+
+/* ---------- slide 5: operators ---------- */
+const OPV = { a: 17, b: 5 }, LIM = { a: [-20, 20], b: [-5, 10] };
+function pyFloat(x) {
+  if (!isFinite(x)) return x > 0 ? 'inf' : '-inf';
+  if (x === 0) return '0.0';
+  const ax = Math.abs(x);
+  if (ax < 1e-4 || ax >= 1e16) return x.toExponential().replace(/e([+-])(\d)$/, 'e$10$2');
+  const s = String(x); return Number.isInteger(x) ? s + '.0' : s;
+}
+function renderOps() {
+  const { a, b } = OPV;
+  $('#aVal').textContent = a; $('#bVal').textContent = b;
+  const zero = 'ZeroDivisionError';
+  const fd = b === 0 ? zero : String(Math.floor(a / b));
+  const md = b === 0 ? zero : String(a - b * Math.floor(a / b));
+  let pw = b >= 0 ? String(Math.pow(a, b)) : (a === 0 ? zero : pyFloat(Math.pow(a, b)));
+  const rows = [
+    ['a + b', String(a + b), 'add'], ['a - b', String(a - b), 'subtract'], ['a * b', String(a * b), 'multiply'],
+    ['a / b', b === 0 ? zero : pyFloat(a / b), 'divide, always a float'],
+    ['a // b', fd, 'divide, keep the whole part'], ['a % b', md, 'the remainder'], ['a ** b', pw, 'a to the power b']
+  ];
+  $('#opTable').innerHTML = rows.map(([e, r, m]) => `<tr><td>${e}</td><td class="r"${r === zero ? ' style="color:var(--no-ink);font-size:16px"' : ''}>${r}</td><td class="m">${m}</td></tr>`).join('');
+}
+$$('.ops .sq').forEach(btn => btn.onclick = () => {
+  const v = btn.dataset.v; OPV[v] = Math.max(LIM[v][0], Math.min(LIM[v][1], OPV[v] + +btn.dataset.d)); renderOps();
+});
+renderOps();
+
+/* ---------- slide 6: strings ---------- */
+const WORD = 'Python';
+$('#letters').innerHTML = [...WORD].map((c, i) => `<div class="lt"><b>${c}</b><span>${i}</span><span class="neg">${i - WORD.length}</span></div>`).join('');
+const sStart = $('#sStart'), sStop = $('#sStop');
+function renderSlice() {
+  const a = +sStart.value, b = +sStop.value;
+  $('#sStartV').textContent = a; $('#sStopV').textContent = b;
+  $$('#letters .lt').forEach((l, i) => l.classList.toggle('in', i >= a && i < b));
+  $('#sRes').innerHTML = `word[${a}:${b}]  <span style="color:#7E9EA1">→</span>  <span class="s">'${WORD.slice(a, Math.max(a, b))}'</span>`;
+}
+sStart.oninput = sStop.oninput = renderSlice; renderSlice();
+const fName = $('#fName');
+fName.oninput = () => { $('#fRes').textContent = `'Hi, ${fName.value}!'`; };
+
+/* ---------- slide 7: booleans ---------- */
+const swT = $('#swT'), swA = $('#swA');
+const chip = v => `<span class="chip ${v ? 't' : 'f'}">${v ? 'True' : 'False'}</span>`;
+function renderLogic() {
+  const t = swT.getAttribute('aria-pressed') === 'true', a = swA.getAttribute('aria-pressed') === 'true';
+  $('.v', swT).innerHTML = chip(t); $('.v', swA).innerHTML = chip(a);
+  $('#logic').innerHTML = [
+    ['has_ticket and is_adult', t && a, 'True only if both are True'],
+    ['has_ticket or is_adult', t || a, 'True if at least one is True'],
+    ['not is_adult', !a, 'flips True and False']
+  ].map(([e, v, m]) => `<tr><td><code style="background:none;padding:0;font-size:1em">${e}</code></td><td class="r">${chip(v)}</td><td class="m">${m}</td></tr>`).join('');
+}
+[swT, swA].forEach(s => s.onclick = () => { s.setAttribute('aria-pressed', s.getAttribute('aria-pressed') !== 'true'); renderLogic(); });
+renderLogic();
+
+/* ---------- slide 8: if / elif / else ---------- */
+const ifLines = $$('#ifCode .ln'), tempIn = $('#temp'), checks = $$('#checks .chk'), ifCon = Con($('#ifOut'));
+let lastBranch = -1;
+function renderIf() {
+  const t = +tempIn.value, c1 = t >= 30, c2 = !c1 && t >= 18;
+  const br = c1 ? 0 : c2 ? 1 : 2;
+  $('#tempV').textContent = t;
+  setLine(ifLines[0], `temp = ${t}`);
+  ifLines.forEach(l => l.classList.remove('run', 'skip'));
+  [[1, 2], [3, 4], [5, 6]].forEach(([h, body], i) => {
+    ifLines[body].classList.add(i === br ? 'run' : 'skip');
+    if (i > br) ifLines[h].classList.add('skip');
+  });
+  checks[0].querySelector('.ev').innerHTML = `temp &gt;= 30 <s>→</s> ${t} &gt;= 30`;
+  checks[0].querySelector('.res').innerHTML = chip(c1);
+  checks[1].querySelector('.ev').innerHTML = `temp &gt;= 18 <s>→</s> ${t} &gt;= 18`;
+  checks[1].querySelector('.res').innerHTML = c1 ? '<span class="chip n">not checked</span>' : chip(c2);
+  checks[2].querySelector('.res').innerHTML = br === 2 ? '<span class="chip t">runs</span>' : '<span class="chip n">skipped</span>';
+  checks.forEach((c, i) => { c.classList.toggle('win', i === br); c.classList.toggle('off', i > br); });
+  if (br !== lastBranch) {
+    ifCon.clear(); ifCon.add(['Hot day. Drink water.', 'Nice weather.', 'Take a jacket.'][br], '', lastBranch !== -1);
+    lastBranch = br;
+  }
+}
+tempIn.oninput = renderIf; renderIf();
+
+/* ---------- slide 9: indentation guides ---------- */
+$$('#indOk .ln').forEach((l, i) => { if (i === 2 || i === 3) l.classList.add('blk'); });
+$$('#indBad .ln')[2].classList.add('bad');
+
+/* ---------- slide 12: lists ---------- */
+const START = ['apple', 'banana', 'cherry'], POOL = ['kiwi', 'mango', 'grape', 'pear', 'lime'];
+let fruits, pool, uidN = 0;
+const listRow = $('#listRow'), listCon = Con($('#listOut')), appendBtn = $('#lbtns [data-a="append"]');
+function listReset(a) { fruits = START.map(n => ({ n, id: uidN++ })); pool = 0; listCon.clear(); listCon.cmd('fruits = ["apple", "banana", "cherry"]', undefined); renderList(a, null); }
+const pyList = arr => '[' + arr.map(f => `'${f.n}'`).join(', ') + ']';
+function renderList(a, bornId) {
+  const before = new Map($$('.it', listRow).map(el => [el.dataset.id, el.getBoundingClientRect()]));
+  listRow.innerHTML = fruits.map((f, i) => `<div class="it" data-id="${f.id}"><b>"${f.n}"</b><span>${i}</span><span>${i - fruits.length}</span></div>`).join('') || '<span class="empty">The list is empty: []</span>';
+  if (a && !RM) $$('.it', listRow).forEach(el => {
+    const b = before.get(el.dataset.id), r = el.getBoundingClientRect();
+    if (b) { const dx = (b.left - r.left) / S; if (dx) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 450, easing: EASE }); }
+    else el.animate([{ opacity: 0, transform: 'translateY(-16px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+  });
+  const L = fruits.length;
+  $('#reads').innerHTML = `<div class="rd">fruits[0]<b>${L ? `'${fruits[0].n}'` : 'IndexError'}</b></div><div class="rd">fruits[-1]<b>${L ? `'${fruits[L - 1].n}'` : 'IndexError'}</b></div><div class="rd">len(fruits)<b>${L}</b></div>`;
+  appendBtn.textContent = `fruits.append("${POOL[pool % POOL.length]}")`;
+  appendBtn.disabled = L >= 7; $('#lbtns [data-a="insert"]').disabled = L >= 7;
+}
+$$('#lbtns .btn').forEach(b => b.onclick = () => {
+  const act = b.dataset.a;
+  if (act === 'append') { const n = POOL[pool++ % POOL.length]; fruits.push({ n, id: uidN++ }); listCon.cmd(`fruits.append("${n}")`); }
+  if (act === 'insert') { fruits.unshift({ n: 'fig', id: uidN++ }); listCon.cmd('fruits.insert(0, "fig")'); }
+  if (act === 'pop') {
+    if (!fruits.length) { listCon.cmd('fruits.pop()', 'IndexError: pop from empty list', 'err'); return; }
+    const f = fruits.pop(); listCon.cmd('fruits.pop()', `'${f.n}'`);
+  }
+  if (act === 'sort') { fruits.sort((x, y) => x.n < y.n ? -1 : x.n > y.n ? 1 : 0); listCon.cmd('fruits.sort()'); }
+  listCon.cmd('fruits', pyList(fruits));
+  renderList(true);
+});
+$('#listReset').onclick = () => listReset(true);
+listReset(false);
+
+/* ---------- slide 13: dictionaries ---------- */
+const dictCon = Con($('#dictOut')), dictLines = () => $$('#dictCode .ln');
+let student;
+function dictInit() {
+  student = [['name', '"Sara"'], ['age', '20'], ['city', '"Basra"']];
+  renderCode($('#dictCode'), 'student = {\n' + student.map(([k, v]) => `    "${k}": ${v},`).join('\n') + '\n}');
+  renderKeys();
+}
+const pyRepr = v => v.startsWith('"') ? `'${v.slice(1, -1)}'` : v;
+function renderKeys() {
+  $('#keys').innerHTML = student.map(([k, v], i) => `<button class="krow" type="button" data-i="${i}" aria-pressed="false"><span class="tag">"${k}"</span><span class="wire"></span><span class="obj"><span>${esc(v)}</span></span></button>`).join('');
+  $$('#keys .krow').forEach(b => b.onclick = () => {
+    const [k, v] = student[+b.dataset.i];
+    $$('#keys .krow').forEach(x => x.setAttribute('aria-pressed', x === b));
+    dictLines().forEach((l, j) => l.classList.toggle('cur', j === +b.dataset.i + 1));
+    dictCon.cmd(`student["${k}"]`, pyRepr(v));
+  });
+}
+$$('#dbtns .btn').forEach(b => b.onclick = () => {
+  const act = b.dataset.a;
+  if (act === 'add') {
+    if (!student.some(([k]) => k === 'grade')) {
+      student.push(['grade', '"A"']);
+      const lns = renderCode($('#dictCode'), 'student = {\n' + student.map(([k, v]) => `    "${k}": ${v},`).join('\n') + '\n}');
+      lns[student.length].classList.add('run');
+      renderKeys();
+      const last = $$('#keys .krow').pop(); anim(last, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: EASE });
+    }
+    dictCon.cmd('student["grade"] = "A"');
+  }
+  if (act === 'miss') dictCon.cmd('student["phone"]', "KeyError: 'phone'", 'err');
+  if (act === 'get') dictCon.cmd('student.get("phone", "none")', "'none'", 'ok');
+  if (act === 'len') dictCon.cmd('len(student)', String(student.length));
+});
+dictInit();
+
+/* ---------- slide 14: functions ---------- */
+const FV = { w: 4, h: 3 };
+const fnLines = $$('#fnCode .ln'), fnCon = Con($('#fnOut')), traceEl = $('#trace');
+let fnT = [];
+function fnSync() {
+  $('#wVal').textContent = FV.w; $('#hVal').textContent = FV.h;
+  setLine(fnLines[4], `size = area(${FV.w}, ${FV.h})`);
+  $('#fnRun').textContent = `Call area(${FV.w}, ${FV.h})`;
+}
+function fnRun(a = true) {
+  fnT.forEach(clearTimeout); fnT = [];
+  const { w, h } = FV, r = w * h;
+  const steps = [
+    [4, `area(${w}, ${h})`, 'Python jumps into the function.'],
+    [0, `width = ${w}, height = ${h}`, 'The parameters take the values you passed.'],
+    [1, `result = ${r}`, `${w} * ${h} is worked out inside the function.`],
+    [2, `return ${r}`, 'The result goes back to where the call was.'],
+    [4, `size = ${r}`, 'The returned value is stored in size.'],
+    [5, `print(size)`, `Prints ${r}.`]
+  ];
+  traceEl.innerHTML = steps.map(([, c, m]) => `<li><code>${esc(c)}</code><span>${m}</span></li>`).join('');
+  const lis = $$('li', traceEl);
+  fnCon.clear(); fnLines.forEach(l => l.classList.remove('cur'));
+  const gap = (a && !RM) ? 700 : 0;
+  steps.forEach(([ln], i) => fnT.push(setTimeout(() => {
+    lis[i].classList.add('on'); fnLines.forEach((l, j) => l.classList.toggle('cur', j === ln));
+    if (i === steps.length - 1) fnCon.add(String(r), '', a);
+  }, i * gap)));
+  if (gap) fnT.push(setTimeout(() => fnLines.forEach(l => l.classList.remove('cur')), steps.length * gap + 400));
+  else fnT.push(setTimeout(() => fnLines.forEach(l => l.classList.remove('cur')), 0));
+}
+$$('.fnx .sq').forEach(btn => btn.onclick = () => { const v = btn.dataset.v; FV[v] = Math.max(1, Math.min(12, FV[v] + +btn.dataset.d)); fnSync(); });
+$('#fnRun').onclick = () => fnRun(true);
+fnSync(); fnRun(false);
+
+/* ---------- slide 15: errors ---------- */
+const errLines = $$('#errCode .ln'), errCon = Con($('#errOut')), ageIn = $('#ageIn');
+function errRun(a = true) {
+  const raw = ageIn.value, ok = /^\s*[+-]?\d+\s*$/.test(raw);
+  errLines.forEach(l => l.classList.remove('run', 'skip', 'bad'));
+  errCon.clear(); errCon.add('Age: ' + raw, 'p', a);
+  if (ok) {
+    const n = parseInt(raw, 10);
+    [0, 1, 2].forEach(i => errLines[i].classList.add('run')); [3, 4].forEach(i => errLines[i].classList.add('skip'));
+    errCon.add('Next year: ' + (n + 1), '', a);
+    $('#errInfo').innerHTML = `<code>int("${esc(raw.trim())}")</code> works, so the <code>try</code> block runs to the end and <code>except</code> is skipped.`;
+  } else {
+    errLines[0].classList.add('run'); errLines[1].classList.add('bad'); errLines[2].classList.add('skip'); [3, 4].forEach(i => errLines[i].classList.add('run'));
+    errCon.add('Please type a number.', '', a);
+    $('#errInfo').innerHTML = `<code>int("${esc(raw)}")</code> raises <b>ValueError</b>: invalid literal for int(). Python stops the <code>try</code> block and jumps to <code>except</code>.`;
+  }
+}
+$('#askForm').onsubmit = e => { e.preventDefault(); errRun(true); };
+errRun(false);
+
+/* ---------- deck navigation ---------- */
+const slides = $$('.slide'), nav = $('#nav'), count = $('#count'), secLabel = $('#secLabel');
+const drawer = $('#drawer'), exBody = $('#exBody'), exBtn = $('#exBtn');
+let cur = -1;
+slides.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'tick'; b.type = 'button';
+  b.setAttribute('aria-label', `Slide ${i + 1}: ${s.getAttribute('aria-label')}`); b.title = s.getAttribute('aria-label');
+  if (i && s.dataset.sec !== slides[i - 1].dataset.sec) b.classList.add('gap');
+  b.onclick = () => go(i);
+  nav.appendChild(b);
+});
+const ticks = $$('.tick', nav);
+const ENTER = { 0: playRepl, 1: playFlow };
+function build(slide) {
+  if (RM) return;
+  const items = [...$$('.hd > *', slide), ...[...slide.children].filter(c => !c.matches('.hd,.ex'))];
+  items.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 90 + i * 80, easing: EASE, fill: 'backwards' }));
+}
+function go(n, first) {
+  n = Math.max(0, Math.min(slides.length - 1, n));
+  if (n === cur) return;
+  const dir = n > cur ? 1 : -1, from = slides[cur], to = slides[n];
+  runners.forEach(r => r.stop());
+  if (from) {
+    from.classList.remove('active'); from.classList.add('leaving');
+    const o = anim(from, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-50 * dir}px)` }], { duration: 380, easing: 'cubic-bezier(.5,0,.75,0)' });
+    const done = () => from.classList.remove('leaving');
+    o ? (o.onfinish = done) : done();
+  }
+  to.classList.add('active');
+  if (!first) anim(to, [{ opacity: 0, transform: `translateX(${60 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 120, easing: EASE, fill: 'backwards' });
+  build(to);
+  cur = n;
+  stage.classList.toggle('on-dark', to.classList.contains('dark'));
+  count.textContent = `${n + 1} / ${slides.length}`;
+  secLabel.textContent = to.dataset.sec;
+  ticks.forEach((t, i) => { t.classList.toggle('done', i < n); t.classList.toggle('cur', i === n); t.toggleAttribute('aria-current', i === n); });
+  $('#prev').disabled = n === 0; $('#next').disabled = n === slides.length - 1;
+  exBody.innerHTML = $('.ex', to)?.innerHTML || '';
+  history.replaceState(null, '', '#' + (n + 1));
+  if (ENTER[n]) setTimeout(ENTER[n], first ? 200 : 500);
+  setTimeout(() => runners.forEach(r => r.redraw()), 760);
+}
+function toggleEx(v) {
+  const open = v ?? !drawer.classList.contains('open');
+  drawer.classList.toggle('open', open); exBtn.setAttribute('aria-pressed', open);
+}
+$('#prev').onclick = () => go(cur - 1);
+$('#next').onclick = () => go(cur + 1);
+exBtn.onclick = () => toggleEx();
+$('#exClose').onclick = () => toggleEx(false);
+$('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+document.addEventListener('keydown', e => {
+  const tg = e.target, typing = tg.matches('input:not([type=range]),textarea'), ranged = tg.matches('input[type=range]');
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if ((k === 'ArrowRight' || k === 'ArrowLeft') && ranged) return;
+  if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !tg.matches('button'))) { e.preventDefault(); go(cur + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  else if (k === 'Home') go(0);
+  else if (k === 'End') go(slides.length - 1);
+  else if (k === 's' || k === 'S') toggleEx();
+  else if (k === 'f' || k === 'F') $('#fs').click();
+  else if (k === 'Escape') toggleEx(false);
+});
+let tx = null;
+stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+stage.addEventListener('touchend', e => {
+  if (tx === null || e.target.closest('input,button')) return;
+  const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
+});
+function fit() {
+  S = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.setProperty('--s', S);
+  runners.forEach(r => r.redraw());
+}
+addEventListener('resize', fit);
+fit();
+go(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1), true);
+document.fonts?.ready.then(() => runners.forEach(r => r.redraw()));
+})();
+</script>
+</body>
+</html>
